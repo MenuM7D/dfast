@@ -319,6 +319,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
 
                 }
                 formatCard.setOnClickListener{
+                    if (QualityScaleBinder.ladderOn(formatCard)) return@setOnClickListener
                     if (parentFragmentManager.findFragmentByTag("formatSheet") == null){
                         formatViewModel.setItem(downloadItem, !nonSpecific)
                         val bottomSheet = FormatSelectionBottomSheetDialog(listener)

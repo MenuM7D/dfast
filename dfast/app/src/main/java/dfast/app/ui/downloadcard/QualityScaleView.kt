@@ -24,18 +24,22 @@ class QualityScaleView @JvmOverloads constructor(c: Context, a: AttributeSet? = 
 
     private var onPick: ((Int) -> Unit)? = null
 
-    fun setLadder(l: List<String>, sel: Int, pick: ((Int) -> Unit)? = null) { labels = l; selected = sel; ladder = true; onPick = pick; requestLayout(); invalidate() }
+    fun setLadder(l: List<String>, sel: Int, pick: ((Int) -> Unit)? = null) { labels = l; selected = sel; startSelected = sel; ladder = true; onPick = pick; requestLayout(); invalidate() }
 
-    /** a tap on a rung picks it (ladder only); every other scale stays display-only and lets the card take the tap */
+    /** Ladder only: a tap or a drag along the bar picks a rung (the dot follows the finger, the pick is reported once when the finger lifts). Every other scale stays display-only and lets the card take the tap. */
     override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
         if (!ladder || onPick == null || labels.size < 2) return super.onTouchEvent(e)
-        if (e.action == android.view.MotionEvent.ACTION_UP) {
-            val pad = 24 * d; val slot = (width - 2 * pad) / (labels.size - 1)
-            val i = Math.round((e.x - pad) / slot).coerceIn(0, labels.size - 1)
-            onPick?.invoke(i)
+        fun rung(): Int { val pad = 24 * d; val slot = (width - 2 * pad) / (labels.size - 1); return Math.round((e.x - pad) / slot).coerceIn(0, labels.size - 1) }
+        when (e.action) {
+            android.view.MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); picked = rung(); selected = picked; invalidate() }
+            android.view.MotionEvent.ACTION_MOVE -> { val r = rung(); if (r != selected) { selected = r; picked = r; invalidate() } }
+            android.view.MotionEvent.ACTION_UP -> { parent?.requestDisallowInterceptTouchEvent(false); val r = rung(); selected = r; invalidate(); onPick?.invoke(r) }
+            android.view.MotionEvent.ACTION_CANCEL -> { parent?.requestDisallowInterceptTouchEvent(false); selected = startSelected; invalidate() }
         }
-        return e.action == android.view.MotionEvent.ACTION_DOWN || e.action == android.view.MotionEvent.ACTION_UP
+        return true
     }
+    private var picked = 0
+    private var startSelected = 0
 
     override fun onMeasure(w: Int, h: Int) {
         setMeasuredDimension(MeasureSpec.getSize(w), ((if (ladder) 76 else 52) * d).toInt())

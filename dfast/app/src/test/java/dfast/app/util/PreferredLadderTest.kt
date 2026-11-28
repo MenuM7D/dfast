@@ -73,4 +73,30 @@ class PreferredLadderTest {
         val h = l.substring(l.indexOf("android:id=\"@+id/quality_pref_hint\""), l.indexOf("android:id=\"@+id/quality_pref_hint\"") + 500)
         assertFalse(h.contains("maxLines") || h.contains("singleLine") || h.contains("ellipsize"))
     }
+
+    @Test fun everyRungMapsToItsIdAndBack() {
+        for (start in listOf("ba", "best")) {
+            val l = QualityScaleBinder.ladderFor(start, best)!!
+            for ((i, id) in l.ids.withIndex()) assertEquals("$start rung $i $id", i, QualityScaleBinder.ladderFor(id, best)!!.selected)
+        }
+        assertEquals(listOf("64kbps_dfastgeneric", "96kbps_dfastgeneric", "128kbps_dfastgeneric", "160kbps_dfastgeneric", "192kbps_dfastgeneric", "320kbps_dfastgeneric", "ba"), QualityScaleBinder.ladderFor("ba", best)!!.ids)
+        assertEquals(listOf("144p_dfastgeneric", "240p_dfastgeneric", "360p_dfastgeneric", "480p_dfastgeneric", "720p_dfastgeneric", "1080p_dfastgeneric", "1440p_dfastgeneric", "2160p_dfastgeneric", "best"), QualityScaleBinder.ladderFor("best", best)!!.ids)
+        // 2160p_dfastgeneric is the 4K rung and is an id from the app's own array
+        assertEquals("4K", QualityScaleBinder.ladderFor("2160p_dfastgeneric", best)!!.labels[7])
+    }
+
+    @Test fun barDragsAndTheCardDoesNotOpenTheSheetOnTheLadder() {
+        val v = src("java/dfast/app/ui/downloadcard/QualityScaleView.kt")
+        assertTrue(v.contains("ACTION_MOVE") && v.contains("ACTION_UP") && v.contains("ACTION_CANCEL") && v.contains("requestDisallowInterceptTouchEvent(true)"))
+        assertTrue(v.contains("if (!ladder || onPick == null || labels.size < 2) return super.onTouchEvent(e)")) // real-level scales: untouched behaviour
+        // the ladder draws and hit-tests left to right in every language, so the lowest rung is always on the left
+        assertFalse(v.substring(v.indexOf("private fun drawLadder")).contains("LAYOUT_DIRECTION_RTL"))
+        assertFalse(v.substring(v.indexOf("override fun onTouchEvent"), v.indexOf("override fun onMeasure")).contains("RTL"))
+        for (f in listOf("DownloadAudioFragment", "DownloadVideoFragment")) {
+            val t = src("java/dfast/app/ui/downloadcard/$f.kt")
+            assertTrue(f, t.contains("if (QualityScaleBinder.ladderOn(formatCard)) return@setOnClickListener"))
+            assertTrue(f, t.contains("formatCard.setTag(R.id.quality_pref_hint"))
+            assertTrue(f, t.contains("QualityScaleBinder.noteFor(requireContext(), id)"))
+        }
+    }
 }

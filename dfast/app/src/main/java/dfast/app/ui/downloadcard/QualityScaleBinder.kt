@@ -39,6 +39,9 @@ object QualityScaleBinder {
         v.visibility = View.VISIBLE; hint(card, if (lad.video) R.string.quality_pref_hint else R.string.quality_pref_hint_audio); chips(card, true)
     }
 
+    /** true while the card shows the preferred-quality ladder (new source, no real levels); its own bar picks the quality, so the card does not open the format sheet */
+    fun ladderOn(card: View) = card.getTag(R.id.container) == true
+
     private fun hint(card: MaterialCardView, res: Int?) {
         card.findViewById<android.widget.TextView>(R.id.quality_pref_hint)?.apply { if (res != null) { setText(res); visibility = View.VISIBLE } else visibility = View.GONE }
     }
