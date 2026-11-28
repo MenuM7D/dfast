@@ -36,6 +36,21 @@ object ApkCache {
     fun stale(names: List<String>, keep: String): List<String> =
         names.filter { isOurs(it) && it != keep && it != "$keep.part" }
 
+    private fun nums(v: String): List<Int>? =
+        Regex("^(\\d+(?:\\.\\d+)*)").find(v)?.value?.split('.')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.isNotEmpty() }
+
+    /** true when [a] is older than or equal to [b] (numeric parts only, missing parts count as 0). */
+    fun notNewer(a: List<Int>, b: List<Int>): Boolean {
+        for (i in 0 until maxOf(a.size, b.size)) { val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }; if (x != y) return x < y }
+        return true
+    }
+
+    /** DFast APKs (and parts) in the folder whose version in the file name is the installed one or older: already installed or superseded. Unknown names are kept. */
+    fun installedOrOlder(names: List<String>, installedVersionName: String): List<String> {
+        val inst = nums(installedVersionName) ?: return emptyList()
+        return names.filter { isOurs(it) && (nums(it.removePrefix("DFast-"))?.let { v -> notNewer(v, inst) } ?: false) }
+    }
+
     /** Expected SHA-256 of [assetName] from a "hash  name" checksum list, or null. */
     fun expectedSha(sums: String, assetName: String): String? =
         sums.lineSequence().map { it.trim().split(Regex("\\s+"), limit = 2) }

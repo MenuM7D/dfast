@@ -160,7 +160,8 @@ class UpdateUtil(var context: Context) {
                 }
 
                 ApkDownloader.download(sharedClient, releaseVersion.browser_download_url, dir, finalName, expected,
-                    verify = { verified(it, expectedSha) }, alive = { isActive }, onProgress = onProgress)
+                    verify = { verified(it, expectedSha) }, alive = { isActive }, onProgress = onProgress,
+                    verifySha = { f, sha -> verified(f, expectedSha, sha) })
 
                 Result.success(tempApk)
             } catch (e: Exception) {
@@ -170,8 +171,8 @@ class UpdateUtil(var context: Context) {
     }
 
     /** Checksum (when the release lists one), and the APK must be this app, signed by the same key. Android re-checks at install. */
-    private fun verified(f: File, expectedSha: String?): Boolean = try {
-        if (expectedSha != null && ApkCache.sha256(f) != expectedSha) false
+    private fun verified(f: File, expectedSha: String?, knownSha: String? = null): Boolean = try {
+        if (expectedSha != null && (knownSha ?: ApkCache.sha256(f)) != expectedSha) false
         else if (Build.VERSION.SDK_INT >= 28) {
             val pm = context.packageManager
             val flag = android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES

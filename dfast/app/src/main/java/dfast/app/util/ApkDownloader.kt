@@ -13,6 +13,7 @@ import java.io.FileOutputStream
  */
 object ApkDownloader {
     class Failure(msg: String) : Exception(msg)
+    private const val BUF = 65536
 
     /**
      * Downloads [url] into [dir]/[finalName] (through [finalName].part, resumed when a partial file exists).
@@ -21,7 +22,8 @@ object ApkDownloader {
      */
     fun download(
         client: OkHttpClient, url: String, dir: File, finalName: String, expected: Long,
-        verify: (File) -> Boolean, alive: () -> Boolean = { true }, onProgress: (Long) -> Unit = {}
+        verify: (File) -> Boolean, alive: () -> Boolean = { true }, onProgress: (Long) -> Unit = {},
+        verifySha: ((File, String) -> Boolean)? = null
     ): File {
         val target = File(dir, finalName); val part = File(dir, "$finalName.part")
         var from = (ApkCache.plan(0, part.length(), expected) as? ApkCache.Plan.Resume)?.from ?: 0L
@@ -34,24 +36,34 @@ object ApkDownloader {
                 resp = client.newCall(Request.Builder().url(url).build()).execute()
             }
         }
+        var streamedSha: String? = null
         resp.use { r ->
             if (!r.isSuccessful) throw Failure(r.body.string())
             val total = if (expected > 0) expected else from + r.body.contentLength()
             var done = from
+            var lastPct = -1L
+            // the checksum is computed while the bytes arrive (a resumed part is hashed first), so no second pass over the file afterwards
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            if (from > 0) part.inputStream().use { i -> val b = ByteArray(BUF); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
             r.body.byteStream().use { input ->
                 FileOutputStream(part, from > 0).use { out ->
-                    val buf = ByteArray(8192)
+                    val buf = ByteArray(BUF)
                     while (true) {
                         val n = input.read(buf); if (n < 0) break
                         if (!alive()) throw java.util.concurrent.CancellationException("Download cancelled by user")
-                        out.write(buf, 0, n); done += n
-                        if (total > 0) onProgress(((done * 100) / total).coerceIn(0, 100))
+                        out.write(buf, 0, n); md.update(buf, 0, n); done += n
+                        if (total > 0) {
+                            val pct = ((done * 100) / total).coerceIn(0, 100)
+                            if (pct != lastPct) { lastPct = pct; onProgress(pct) } // only when the percent changes
+                        }
                     }
                 }
             }
+            streamedSha = md.digest().joinToString("") { "%02x".format(it) }
         }
         if (expected > 0 && part.length() != expected) throw Failure("Incomplete download") // part kept: resumes next time
-        if (!verify(part)) { part.delete(); throw Failure("Downloaded file failed verification") }
+        val ok = if (verifySha != null && streamedSha != null) verifySha(part, streamedSha!!) else verify(part)
+        if (!ok) { part.delete(); throw Failure("Downloaded file failed verification") }
         target.delete()
         if (!part.renameTo(target)) throw Failure("Could not save the update")
         return target

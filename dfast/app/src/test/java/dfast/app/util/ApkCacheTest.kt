@@ -23,4 +23,10 @@ class ApkCacheTest {
         val f = File.createTempFile("apk", ".bin"); f.writeText("abc")
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", ApkCache.sha256(f)); f.delete()
     }
+    @Test fun installedOrOlderApksAreRemovedNewerKept() {
+        val names = listOf("DFast-1.0.2.13-beta-arm64-v8a-release-github.apk", "DFast-1.0.2.12-beta-arm64-v8a-release-github.apk.part",
+            "DFast-1.0.2.14-beta-arm64-v8a-release-github.apk", "DFast-1.0.1-arm64-v8a-release-github.apk", "other-app.apk", "DFast-notes.txt")
+        assertEquals(listOf(names[0], names[1], names[3]), ApkCache.installedOrOlder(names, "1.0.2.13-beta"))
+        assertEquals(emptyList<String>(), ApkCache.installedOrOlder(names, "weird"))
+    }
 }

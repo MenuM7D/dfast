@@ -54,6 +54,11 @@ class App : Application() {
             try {
                 // open the database now, in parallel with the rest of start-up, so the first screen does not wait for it
                 DBManager.getInstance(this@App)
+                // a finished update APK that is already installed (or older) is only taking space: remove it. Never fails start-up.
+                try {
+                    val d = java.io.File(dfast.app.util.FileUtil.getDefaultApksPath())
+                    dfast.app.util.ApkCache.installedOrOlder(d.list()?.toList().orEmpty(), BuildConfig.VERSION_NAME).forEach { java.io.File(d, it).delete() }
+                } catch (_: Throwable) {}
                 createNotificationChannels()
                 initLibraries()
 

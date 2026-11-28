@@ -2953,7 +2953,8 @@ object UiUtil {
                 val fileResp = updateUtil.downloadReleaseApk(v) { progress ->
                     lifecycleScope.launch {
                         withContext(Dispatchers.Main) {
-                            positiveButton.text = "$progress%"
+                            // at 100% the file is being checked before the installer opens: say so instead of a frozen "100%"
+                            positiveButton.text = if (progress >= 100) context.getString(R.string.please_wait) else "$progress%"
                         }
                     }
                 }

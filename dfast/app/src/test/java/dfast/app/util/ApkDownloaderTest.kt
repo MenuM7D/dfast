@@ -87,4 +87,15 @@ class ApkDownloaderTest {
         assertTrue(ApkCache.contentRangeOk("bytes 100-299/300", 100, 300)); assertFalse(ApkCache.contentRangeOk("bytes 0-299/300", 100, 300))
         assertFalse(ApkCache.contentRangeOk("bytes 100-299/999", 100, 300)); assertFalse(ApkCache.contentRangeOk(null, 100, 300)); assertTrue(ApkCache.contentRangeOk("bytes 100-299/300", 100, 0))
     }
+    @Test fun streamedChecksumEqualsFileChecksumAlsoWhenResumed() {
+        var got: String? = null
+        File(dir, "DFast-x.apk.part").writeBytes(data.copyOf(70_000))
+        ApkDownloader.download(client, url(), dir, "DFast-x.apk", data.size.toLong(), verify, verifySha = { _, s -> got = s; true })
+        assertEquals(sha, got)
+    }
+    @Test fun progressOnlyWhenPercentChanges() {
+        val seen = mutableListOf<Long>()
+        ApkDownloader.download(client, url(), dir, "DFast-x.apk", data.size.toLong(), verify, onProgress = { seen.add(it) })
+        assertEquals(seen.distinct(), seen); assertEquals(100L, seen.last())
+    }
 }

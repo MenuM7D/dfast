@@ -11,6 +11,7 @@
 - صفحتان جداد في الإعدادات: "التشغيل" و"استخدام البيانات" (توفير البيانات والسرعة والاتصال). الخيارات اتنقلت لأماكنها الصح ومفيش حاجة متكررة، والمظهر بقى للشكل بس.
 - مصدر جديد بالخطوات الموجهة بس: الشيت القديم و"شاشة المصدر الكلاسيكية" اتشالوا.
 - زر التشغيل التلقائي في المشغّل بيتطبق في اللحظة من غير ما تخرج وتدخل.
+- التحديث من جوه التطبيق بقى أسرع: البصمة بتتحسب أثناء التحميل مش بعده، وشريط التقدم بيتحدّث مرة لكل 1% بدل كل جزء صغير، وبيكتب "انتظر" وقت التحقق بدل ما يتجمد على 100%. والملف بتاع التحديث بيتمسح تلقائياً أول ما تفتح التطبيق بعد التثبيت.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -25,4 +26,5 @@
 - Two new Settings pages: "Playback" and "Data usage" (save data, speed, connection). Options moved to where they belong with nothing duplicated, and Appearance is for looks only.
 - New source uses the guided steps only: the old sheet and the "Classic source sheet" setting are gone.
 - The player's autoplay switch applies instantly, without leaving and re-entering.
+- The in-app update is faster: the checksum is computed while downloading (not in a second pass), the progress bar updates once per 1% instead of every small chunk, and it shows "Please wait" while verifying instead of a frozen 100%. The update file is removed automatically the first time you open the app after installing.
 <!-- /whatsnew -->
