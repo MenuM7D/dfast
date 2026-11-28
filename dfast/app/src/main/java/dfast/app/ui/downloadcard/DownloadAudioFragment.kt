@@ -239,6 +239,12 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                 val scaleFetched = QualityScaleBinder.Fetched()
                 val scaleSource: () -> List<Format> = { QualityScaleBinder.levelsSource(downloadItem.allFormats.toList(), scaleFetched.list) }
                 formatCard.setTag(R.id.quality_scale, scaleSource)
+                // the preferred-quality bar (sources without real levels only) picks a generic format on tap
+                formatCard.setTag(R.id.quality_pref_hint, { id: String ->
+                    downloadItem.format = downloadItem.format.copy(format_id = id, format_note = QualityScaleBinder.noteFor(requireContext(), id))
+                    val fs = UiUtil.populateFormatCard(requireContext(), formatCard, downloadItem.format, null, showSize = downloadItem.downloadSections.isEmpty())
+                    formatViewModel.checkFreeSpace(fs, downloadItem.downloadPath)
+                })
                 val chosenFormat = downloadItem.format
                 val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, chosenFormat, null, showSize = downloadItem.downloadSections.isEmpty())
                 formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)

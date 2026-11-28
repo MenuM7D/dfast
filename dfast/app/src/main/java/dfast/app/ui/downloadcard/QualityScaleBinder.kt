@@ -29,33 +29,56 @@ object QualityScaleBinder {
             rank = if (generic(chosen)) null else Math.round(tbr(chosen)).toInt().takeIf { it > 0 }
         }
         val r = QualityScale.build(levels, rank)
-        if (r != null) { v.set(r.labels, r.selected); v.visibility = View.VISIBLE; hint(card, false); return }
+        if (r != null) { v.set(r.labels, r.selected); v.visibility = View.VISIBLE; hint(card, null); chips(card, false); return }
         // no real list (a channel, a playlist, a new source): the app's own preferred-quality steps, labelled as a preference
-        val p = preferredLadder(chosen)
-        if (p == null) { v.visibility = View.GONE; hint(card, false) } else { v.set(p.labels, p.selected); v.visibility = View.VISIBLE; hint(card, true) }
+        val best = card.context.getString(R.string.best_quality).replaceFirst(" ", "\n")
+        val lad = ladderFor(chosen.format_id, best)
+        if (lad == null) { v.visibility = View.GONE; hint(card, null); chips(card, false); return }
+        val pick = card.getTag(R.id.quality_pref_hint) as? ((String) -> Unit)
+        v.setLadder(lad.labels, lad.selected, pick?.let { f -> { i: Int -> f(lad.ids[i]) } })
+        v.visibility = View.VISIBLE; hint(card, if (lad.video) R.string.quality_pref_hint else R.string.quality_pref_hint_audio); chips(card, true)
     }
 
-    private fun hint(card: MaterialCardView, on: Boolean) { card.findViewById<View>(R.id.quality_pref_hint)?.visibility = if (on) View.VISIBLE else View.GONE }
+    private fun hint(card: MaterialCardView, res: Int?) {
+        card.findViewById<android.widget.TextView>(R.id.quality_pref_hint)?.apply { if (res != null) { setText(res); visibility = View.VISIBLE } else visibility = View.GONE }
+    }
 
-    /** The generic steps of the download screen (arrays video_formats_values / audio_formats_values, best first): 2160 1440 1080 720 480 360 240 144 and 192 160 128 96 64 kbps. */
-    fun preferredLadder(chosen: Format): QualityScale.Result? = ladderFor(chosen.format_id)
+    /** The ladder card has no container or codec chip: it is a preference, not a real stream. They come back when real levels arrive. */
+    private fun chips(card: MaterialCardView, hide: Boolean) {
+        val c = card.findViewById<View>(R.id.container); val k = card.findViewById<android.widget.TextView>(R.id.codec)
+        if (c == null || k == null) return
+        if (hide) { c.visibility = View.GONE; k.visibility = View.GONE; card.setTag(R.id.container, true) }
+        else if (card.getTag(R.id.container) == true) { card.setTag(R.id.container, null); c.visibility = View.VISIBLE; k.visibility = if (k.text.isNullOrBlank()) View.GONE else View.VISIBLE }
+    }
 
-    fun ladderFor(formatId: String): QualityScale.Result? {
+    /** The generic steps of the download screen (arrays video_formats_values / audio_formats_values, best first). The ladder adds 320k for audio, which the download code already handles as an abr preference. */
+    val VIDEO_STEPS = listOf(2160, 1440, 1080, 720, 480, 360, 240, 144)
+    val AUDIO_STEPS = listOf(192, 160, 128, 96, 64)
+    val AUDIO_LADDER = listOf(320, 192, 160, 128, 96, 64)
+
+    /** Lowest rung first, Best last. ids are the existing generic ids (320kbps_dfastgeneric is handled by the same abr rule). */
+    class Ladder(val labels: List<String>, val ids: List<String>, val selected: Int, val video: Boolean)
+
+    fun ladderFor(formatId: String, bestLabel: String): Ladder? {
         val vh = Regex("^(\\d+)p_dfastgeneric$").find(formatId)?.groupValues?.get(1)?.toIntOrNull()
         val ak = Regex("^(\\d+)kbps_dfastgeneric$").find(formatId)?.groupValues?.get(1)?.toIntOrNull()
-        // every step is shown (a preference ladder never drops a rung); best = the top rung, worst = the bottom one
-        fun pick(steps: List<Int>, label: (Int) -> String, chosen: Int?, last: Boolean): QualityScale.Result {
-            val sel = if (last) steps.size - 1 else if (chosen == null) 0 else steps.indices.minByOrNull { Math.abs(steps[it] - chosen) } ?: 0
-            return QualityScale.Result(steps.map(label), sel)
+        fun <T> build(steps: List<T>, num: (T) -> Int, label: (T) -> String, id: (T) -> String, best: String, chosen: Int?, bestSel: Boolean, worstSel: Boolean, video: Boolean): Ladder {
+            val low = steps.sortedBy(num)
+            val sel = when { bestSel -> low.size; worstSel -> 0; chosen == null -> low.size; else -> low.indices.minByOrNull { Math.abs(num(low[it]) - chosen) } ?: 0 }
+            return Ladder(low.map(label) + bestLabel, low.map(id) + best, sel, video)
         }
         return when {
-            vh != null || formatId == "best" || formatId == "worst" -> pick(VIDEO_STEPS, { if (it >= 2160) "4K" else "${it}p" }, vh, formatId == "worst")
-            ak != null || formatId == "ba" || formatId == "wa" -> pick(AUDIO_STEPS, { "${it}k" }, ak, formatId == "wa")
+            vh != null || formatId == "best" || formatId == "worst" ->
+                build(VIDEO_STEPS, { it }, { if (it >= 2160) "4K" else "${it}p" }, { "${it}p_dfastgeneric" }, "best", vh, formatId == "best", formatId == "worst", true)
+            ak != null || formatId == "ba" || formatId == "wa" ->
+                build(AUDIO_LADDER, { it }, { "${it}k" }, { "${it}kbps_dfastgeneric" }, "ba", ak, formatId == "ba", formatId == "wa", false)
             else -> null
         }
     }
-    val VIDEO_STEPS = listOf(2160, 1440, 1080, 720, 480, 360, 240, 144)
-    val AUDIO_STEPS = listOf(192, 160, 128, 96, 64)
+
+    /** the note a generic format carries in the app's own arrays: "~720p", "~192kbps", or the Best quality text */
+    fun noteFor(ctx: android.content.Context, id: String): String =
+        if (id == "best" || id == "ba") ctx.getString(R.string.best_quality) else "~" + id.removeSuffix("_dfastgeneric")
 
     /** the real quality levels fetched in the background for this sheet (never saved, never changes the chosen format) */
     class Fetched { @Volatile var list: List<Format> = emptyList() }

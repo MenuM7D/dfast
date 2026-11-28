@@ -976,4 +976,5 @@
     <string name="o_pg_playback">التشغيل</string>
     <string name="o_g_bgplay">التشغيل في الخلفية</string>
     <string name="quality_pref_hint">الجودة المفضلة. لكل فيديو تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
+    <string name="quality_pref_hint_audio">الجودة المفضلة. لكل مقطع تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
 </resources>

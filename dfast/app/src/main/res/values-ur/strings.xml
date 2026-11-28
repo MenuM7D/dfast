@@ -358,4 +358,5 @@
     <string name="o_pg_playback">پلے بیک</string>
     <string name="o_g_bgplay">پس منظر میں پلے بیک</string>
     <string name="quality_pref_hint">پسندیدہ معیار۔ ہر ویڈیو کے لیے اس کے برابر یا اس سے کم میں دستیاب بہترین معیار استعمال ہوتا ہے۔</string>
+    <string name="quality_pref_hint_audio">پسندیدہ معیار۔ ہر کلپ کے لیے اس کے برابر یا اس سے کم میں دستیاب بہترین معیار استعمال ہوتا ہے۔</string>
 </resources>

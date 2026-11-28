@@ -801,4 +801,5 @@
     <string name="o_pg_playback">再生</string>
     <string name="o_g_bgplay">バックグラウンド再生</string>
     <string name="quality_pref_hint">優先する画質です。各動画では、この画質以下で利用できる最高の画質が使われます。</string>
+    <string name="quality_pref_hint_audio">優先する音質です。各クリップでは、この音質以下で利用できる最高の音質が使われます。</string>
 </resources>
