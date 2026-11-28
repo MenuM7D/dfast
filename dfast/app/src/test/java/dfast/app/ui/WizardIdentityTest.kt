@@ -24,7 +24,7 @@ class WizardIdentityTest {
         assertFalse(w.contains("singleLine=\"true\""))
         assertFalse(Regex("maxLines=\"1\"").containsMatchIn(w))
         assertFalse(Regex("layout_margin(Left|Right)|paddingLeft|paddingRight|gravity=\"(left|right)\"").containsMatchIn(w))
-        assertTrue(w.contains("@drawable/ic_app_icon")) // the logo mark (as in the drawer), not the DFast word
+        assertTrue(w.contains("@drawable/ic_wordmark_h2")) // the same stylized wordmark as the drawer and the Search tab
         assertFalse(w.contains("ic_dfast_wordmark"))
         assertFalse(w.any { it.code in 0x2600..0x27BF || it.isSurrogate() })
     }

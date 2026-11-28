@@ -14,7 +14,7 @@
 - التحديث من جوه التطبيق بقى أسرع: البصمة بتتحسب أثناء التحميل مش بعده، وشريط التقدم بيتحدّث مرة لكل 1% بدل كل جزء صغير، وبيكتب "انتظر" وقت التحقق بدل ما يتجمد على 100%. والملف بتاع التحديث بيتمسح تلقائياً أول ما تفتح التطبيق بعد التثبيت.
 - التشغيل: العشوائي والتكرار بقوا حالة واحدة ثابتة في الشاشة والإشعار والودجت وسماعة الأذن. تالي وسابق من الشاشة بقوا بدون فتح شاشة جديدة والأغنية الحالية تكمل لحد ما الجاية تجهز (أول ثانية من الجاية بتتحمّل مسبقاً على الواي فاي)، وآخر ضغطة هي اللي تنفّذ، وعند خطأ بيعيد المحاولة مرة وبعدها يروح للي بعدها.
 - تغيير أيقونة التطبيق: الأيقونة الجديدة بتتفعّل الأول وبعدين القديمة تتقفل، والاختيار بيتحفظ قبل التغيير.
-- شاشة إضافة مصدر: علامة DFast اتبدلت بشعار التطبيق.
+- شاشة إضافة مصدر: كلمة DFast العادية اتبدلت بنفس الشعار المزخرف بتاع القائمة الجانبية وتبويب البحث.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -32,5 +32,5 @@
 - The in-app update is faster: the checksum is computed while downloading (not in a second pass), the progress bar updates once per 1% instead of every small chunk, and it shows "Please wait" while verifying instead of a frozen 100%. The update file is removed automatically the first time you open the app after installing.
 - Playback: shuffle and repeat are now one steady state across the screen, the notification, the widget and the headset. Next and Previous from the screen no longer open a new screen, the current song keeps playing until the next one is ready (the first second of the next song is loaded ahead on Wi-Fi), the last tap wins, and an error retries once and then moves on.
 - Changing the app icon: the new icon is switched on first and the old one off after, and the choice is saved before the change.
-- Add-source screen: the DFast word is replaced by the app logo.
+- Add-source screen: the plain DFast text is replaced by the same stylized wordmark as the drawer and the Search tab.
 <!-- /whatsnew -->
