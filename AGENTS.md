@@ -20,3 +20,4 @@ Every change must follow the design and the professionalism of the rest of DFast
 4. Keep changes small, additive and isolated. Nothing that works today may break. List what you could not verify without a device.
 5. Use the skills in the table above automatically: `writing-plans` before non-trivial work, `diagnosing-bugs` for faults, `frontend-design` for any UI. Design changes get lettered options for the owner's pick before building.
 6. Name the reference feature you used in the commit message or plan.
+7. When no similar finished feature exists, build from scratch but still use the app's own design system as the reference: the existing logos and wordmark, Tabler icons, colours and theme attributes, IBM Plex Sans Arabic type styles, spacing, shared components and card styles. The whole app must keep one consistent, professional design, and nothing may look random or new-for-its-own-sake.
