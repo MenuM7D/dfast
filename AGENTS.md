@@ -9,6 +9,7 @@ Skills live in `skills/<name>/SKILL.md`. Read the matching one and follow it aut
 | `frontend-design` | Building or changing UI, screens, layouts, colours or typography. Avoid generic, templated looks. |
 | `find-skills` | A task needs a capability no skill here covers. Search skills.sh (`npx skills find`) instead of guessing. |
 | `supabase-postgres-best-practices` | Anything touching a Postgres or Supabase database: schema, queries, migrations, RLS. |
+| `playwright` | A task needs a real browser driven from the terminal: open a web page, click, fill forms, take snapshots or screenshots, extract data, or debug a web UI flow (for example checking a page a fix or release note links to, or reproducing a web-side bug). Run the wrapper `skills/playwright/scripts/playwright_cli.sh` (needs Node `npx`; it fetches `@playwright/cli` from npm when first run). Ask the owner before signing in to any account, never enter or store secrets, and keep screenshots in `output/playwright/`. Not for the Android app itself (CI is the only compiler) and not for writing `@playwright/test` files unless asked. |
 
 ## Build like the rest of the app (standing instruction from the owner)
 

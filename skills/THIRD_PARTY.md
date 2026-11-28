@@ -9,6 +9,7 @@ These skills are copied unmodified from the public repositories below. Each keep
 | frontend-design | https://github.com/anthropics/skills/tree/main/skills/frontend-design | e4bb5d9 | Apache-2.0 (see skills/frontend-design/LICENSE.txt) |
 | find-skills | https://github.com/vercel-labs/skills/tree/main/skills/find-skills | 57217cf | MIT |
 | supabase-postgres-best-practices | https://github.com/supabase/agent-skills/tree/main/skills/supabase-postgres-best-practices | c9be0e9 | MIT |
+| playwright | https://github.com/openai/skills/tree/main/skills/.curated/playwright | a511969 | Apache-2.0 (see skills/playwright/LICENSE.txt and NOTICE.txt) |
 
 MIT license texts of the upstream repositories:
 
