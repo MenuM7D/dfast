@@ -186,16 +186,27 @@ object ThemeUtil {
         val pkg = activity.packageName
         val all = availableIcons.map { it.activityAlias } + legacyAliases
         val target = IconSwitch.targetAlias(appIconMode)
-        fun state(a: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(pkg, "dfast.app.$a"))) {
+        fun state(a: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)))) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> false
             else -> a == "Default" // not set: the manifest value (only Default is enabled there)
         }
         val steps = IconSwitch.iconSteps(target, all.associateWith { state(it) })
         for ((a, on) in steps) {
-            pm.setComponentEnabledSetting(ComponentName(pkg, "dfast.app.$a"),
+            pm.setComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)),
                 if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP)
         }
+    }
+
+    /** Restart the app through the launcher alias that is now the icon, so the home screen and the app agree. The saved choice is already on disk. */
+    fun restartIntoIcon(activity: Activity, appIconMode: String) {
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            .setComponent(ComponentName(activity.packageName, IconSwitch.componentName(IconSwitch.targetAlias(appIconMode))))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        activity.startActivity(intent)
+        activity.finishAffinity()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ kotlin.system.exitProcess(0) }, 250)
     }
 }

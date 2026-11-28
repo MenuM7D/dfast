@@ -3,6 +3,8 @@ package dfast.app.ui.adapter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dfast.app.R
 import dfast.app.databinding.AppIconItemBinding
 import dfast.app.ui.more.settings.SettingHost
 import dfast.app.util.ThemeUtil
@@ -31,7 +33,13 @@ class IconsSheetAdapter(val host: SettingHost) : RecyclerView.Adapter<IconsSheet
                 val theme = preferences.getString("dfast_theme", "System")!!
                 ThemeUtil.updateAppIcon(host.getHostContext(), theme,appIcon.activityAlias)
                 host.refreshUI()
-                host.getHostContext().recreate()
+                // The launcher may keep showing the old icon until the app is restarted, so ask for a restart (the choice is already saved and applied either way).
+                val act = host.getHostContext()
+                MaterialAlertDialogBuilder(act)
+                    .setTitle(act.getString(R.string.app_icon_change))
+                    .setNegativeButton(act.getString(R.string.cancel), null)
+                    .setPositiveButton(act.getString(R.string.restart)) { _, _ -> ThemeUtil.restartIntoIcon(act, appIcon.activityAlias) }
+                    .show()
             }
         }
     }

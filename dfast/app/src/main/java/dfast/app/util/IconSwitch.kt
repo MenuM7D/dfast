@@ -5,6 +5,9 @@ object IconSwitch {
     /** The alias that must be the launcher icon for a saved choice. "Default" (and anything unknown) is the Default alias. */
     fun targetAlias(appIconMode: String): String = if (appIconMode == "LightIcon" || appIconMode == "DarkIcon") appIconMode else "Default"
 
+    /** The manifest component of an alias (the same name updateAppIcon switches). */
+    fun componentName(alias: String): String = "dfast.app.$alias"
+
     /**
      * What to change so that exactly [target] is enabled: the new alias is enabled FIRST (so a launcher never sees no icon, and if the
      * app is closed halfway the new icon is already on), then every other one that is on is disabled. Nothing already in the right
