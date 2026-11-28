@@ -130,11 +130,14 @@ object ThemeUtil {
             activity.theme.applyStyle(R.style.Pure, true)
         }
 
-        // Orbit is a dark-glass identity: it always renders in the dark palette.
+        // Light / dark: the Theme setting (dfast_theme) decides. Only the default palette has a light version; the coloured palettes are dark glass and stay dark.
         val theme = sharedPreferences.getString("dfast_theme", "System")!!
-        // default palette follows the system (black in dark, white in light); coloured palettes stay dark
-        val followSystem = sharedPreferences.getString("orbit_palette", "black") == "black"
-        AppCompatDelegate.setDefaultNightMode(if (followSystem) AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM else AppCompatDelegate.MODE_NIGHT_YES)
+        val night = when (NightMode.pick(theme, sharedPreferences.getString("orbit_palette", "black"))) {
+            NightMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+            NightMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        AppCompatDelegate.setDefaultNightMode(night)
 
 
         val savedIcon = sharedPreferences.getString("dfast_icon", "Default")
@@ -196,6 +199,19 @@ object ThemeUtil {
             pm.setComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)),
                 if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP)
+        }
+    }
+
+    /** Developer-mode text: the enabled state the system reports for each launcher alias (to tell "not applied" from "applied but the launcher shows the old icon"). */
+    fun iconReadback(activity: Activity): String {
+        val pm = activity.packageManager
+        return (availableIcons.map { it.activityAlias }).joinToString("\n") { a ->
+            val st = when (pm.getComponentEnabledSetting(ComponentName(activity.packageName, IconSwitch.componentName(a)))) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> "enabled"
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> "disabled"
+                else -> "manifest default"
+            }
+            "$a: $st"
         }
     }
 

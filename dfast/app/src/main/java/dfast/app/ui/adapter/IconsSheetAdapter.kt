@@ -37,6 +37,7 @@ class IconsSheetAdapter(val host: SettingHost) : RecyclerView.Adapter<IconsSheet
                 val act = host.getHostContext()
                 MaterialAlertDialogBuilder(act)
                     .setTitle(act.getString(R.string.app_icon_change))
+                    .apply { if (preferences.getBoolean("developer_mode", false)) setMessage(ThemeUtil.iconReadback(act)) } // Developer mode: what the system says is enabled right now
                     .setNegativeButton(act.getString(R.string.cancel), null)
                     .setPositiveButton(act.getString(R.string.restart)) { _, _ -> ThemeUtil.restartIntoIcon(act, appIcon.activityAlias) }
                     .show()
