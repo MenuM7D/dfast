@@ -99,8 +99,7 @@ class HomeAdapter(onItemClickListener: OnItemClickListener, activity: Activity) 
 
         // PLAY: the big play button opens the player screen (video on top, actions below)
         card.findViewById<View>(R.id.btn_preview).setOnClickListener {
-            activity.startActivity(dfast.app.ui.play.PlayerActivity.intent(activity,
-                dfast.app.util.MediaRef(video.url, video.title, video.author, video.thumb, video.duration), emptyList(), video))
+            dfast.app.util.PlaylistQueue.open(activity, video) // a pasted playlist link queues the whole playlist
         }
 
         card.setOnLongClickListener {

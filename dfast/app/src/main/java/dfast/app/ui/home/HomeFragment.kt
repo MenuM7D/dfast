@@ -1145,8 +1145,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     override fun onCardDetailsClick(item: ResultItem) {
-        startActivity(dfast.app.ui.play.PlayerActivity.intent(requireActivity(),
-            dfast.app.util.MediaRef(item.url, item.title, item.author, item.thumb, item.duration), emptyList(), item))
+        dfast.app.util.PlaylistQueue.open(requireActivity(), item) // a pasted playlist link queues the whole playlist
     }
 
     override fun onClick(v: View) {
