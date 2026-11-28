@@ -782,7 +782,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // 1) the real m4a stream, copied as it is (no conversion): fast
                 auds.filter { isM4a(it) }.maxByOrNull { tbrOf(it) }?.let { m ->
                     val (sz, ap) = sizeOf(m, dur)
-                    out.add(Lvl("${Math.round(tbrOf(m)).toInt().coerceAtLeast(1)}k m4a", m, sz, ap, getString(R.string.tag_fast), "m4a", ""))
+                    out.add(Lvl("${dfast.app.util.NominalBitrate.label(tbrOf(m))}k m4a", m, sz, ap, getString(R.string.tag_fast), "m4a", ""))
                 }
                 // 2) mp3 presets made from the best source stream (re-encoded, so sizes are estimates)
                 val src = runCatching { fu.sortAudioFormats(auds, true).first() }.getOrDefault(auds.first())
