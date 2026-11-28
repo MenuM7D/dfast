@@ -12,8 +12,8 @@ object StreamWarm {
     const val BYTES = 1_000_000L
     private val done = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
-    /** only on an unmetered network, at most [BYTES] per stream */
-    fun allowed(metered: Boolean) = !metered
+    /** any network (the user accepted about 2 MB per song change on mobile data for a Next that starts at once), at most [BYTES] per stream */
+    fun allowed(@Suppress("UNUSED_PARAMETER") metered: Boolean) = true
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     suspend fun warm(ctx: Context, urls: List<String>) {

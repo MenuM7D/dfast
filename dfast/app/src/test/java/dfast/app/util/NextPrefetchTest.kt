@@ -23,7 +23,7 @@ class NextPrefetchTest {
         assertNull(NextPrefetch.take("A", false))
     }
     @Test fun lessAheadOnMobileData() {
-        assertEquals(1, PlayChain.aheadFor(true)); assertEquals(1, PlayChain.aheadFor(false))
+        assertEquals(3, PlayChain.aheadFor(true)); assertEquals(3, PlayChain.aheadFor(false))
         val act = File(File("src/main/java").let { if (it.exists()) it else File("app/src/main/java") }, "dfast/app/ui/play/PlayerActivity.kt").readText()
         assertTrue(act.contains("shuffleOn = !shuffleOn; dfast.app.util.NextPrefetch.clear()"))
     }
@@ -36,7 +36,7 @@ class NextPrefetchTest {
         val chain = File(j, "dfast/app/util/PlayChain.kt").readText()
         assertTrue(chain.contains("NextPrefetch.take(base.url, shuffle) ?: pickNext(base)") && chain.contains("fun warm()"))
         assertTrue(!act.contains("PlayChain.rollAhead"))
-        assertTrue(chain.contains("fun rollAhead") && chain.contains("AHEAD = 1"))
+        assertTrue(chain.contains("fun rollAhead") && chain.contains("AHEAD = 3"))
         assertTrue(File(j, "dfast/app/services/PlaybackService.kt").readText().contains("PlayChain.warm()"))
     }
 }

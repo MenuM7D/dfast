@@ -47,6 +47,6 @@ class PlayStateTest {
         assertTrue(src("services/PlaybackService.kt").contains("!dfast.app.util.PlayChain.navigating()"))
     }
     @Test fun streamWarmIsWifiOnlyAndSmall() {
-        assertTrue(StreamWarm.allowed(false)); assertFalse(StreamWarm.allowed(true)); assertTrue(StreamWarm.BYTES <= 1_500_000L)
+        assertTrue(StreamWarm.allowed(false)); assertTrue(StreamWarm.allowed(true)); assertTrue(StreamWarm.BYTES <= 1_500_000L)
     }
 }

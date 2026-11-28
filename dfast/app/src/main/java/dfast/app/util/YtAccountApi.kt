@@ -212,7 +212,7 @@ object YtAccountApi {
     private fun mThumb(o: JSONObject?): String =
         lastThumb(o?.optJSONObject("musicThumbnailRenderer")?.optJSONObject("thumbnail") ?: o?.optJSONObject("croppedSquareThumbnailRenderer")?.optJSONObject("thumbnail"))
 
-    private fun parseShelf(sh: JSONObject): MShelf? {
+    internal fun parseShelf(sh: JSONObject): MShelf? {
         val title = txt(sh.optJSONObject("header")?.optJSONObject("musicCarouselShelfBasicHeaderRenderer")?.optJSONObject("title"))
         val contents = sh.optJSONArray("contents") ?: return null
         val songs = ArrayList<dfast.app.database.models.ResultItem>()
@@ -225,6 +225,16 @@ object YtAccountApi {
                 val cols = rl.optJSONArray("flexColumns")
                 fun col(k: Int) = txt(cols?.optJSONObject(k)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text"))
                 if (id.isNotEmpty()) songs.add(item(id, col(0), col(1), "", mThumb(rl.optJSONObject("thumbnail"))))
+                else {
+                    // a list row that is a playlist or an album (no video id) used to be dropped, which made its whole shelf vanish: keep it as a card
+                    val nav = rl.optJSONObject("navigationEndpoint")
+                    var pl = nav?.optJSONObject("watchPlaylistEndpoint")?.optString("playlistId").orEmpty()
+                    if (pl.isEmpty()) {
+                        val b = nav?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
+                        if (b.startsWith("VL")) pl = b.substring(2) else if (b.startsWith("MPRE") || b.startsWith("OLAK")) pl = b
+                    }
+                    if (pl.isNotEmpty()) cards.add(MCard(col(0), col(1), mThumb(rl.optJSONObject("thumbnail")), pl))
+                }
                 continue
             }
             val tr = e.optJSONObject("musicTwoRowItemRenderer") ?: continue

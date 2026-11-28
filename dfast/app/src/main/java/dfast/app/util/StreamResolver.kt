@@ -77,6 +77,9 @@ object StreamResolver {
     /** [video link, audio link] (or one muxed link) for exactly this label, from the listing; empty when the listing has none. */
     private fun pairFor(fs: List<dfast.app.database.models.Format>, label: Int): List<String> = QualityPick.pairFor(fs.map { toFmt(it) }, label)
 
+    /** true when a fresh resolved link for this song is already cached (the Developer-mode Next timing uses it) */
+    fun isCached(url: String, audioOnly: Boolean = false): Boolean = cache[key(url, audioOnly)]?.let { SystemClock.elapsedRealtime() - it.at < TTL_MS } == true
+
     fun forget(url: String) { fCache.remove(url);  NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("$url|h") }.forEach { cache.remove(it) } }
 
     /** yt-dlp for the first play of a video: the ONE shared listing (it also feeds the quality list and every pick), and only if that gives nothing the old single-pick run. */

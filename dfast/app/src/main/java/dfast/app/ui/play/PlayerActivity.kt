@@ -202,6 +202,8 @@ class PlayerActivity : AppCompatActivity() {
                     android.util.Log.d("DFastAutoplay", "prefetched ${n.url}")
                 }
             }
+            // the songs after the next one (links only) and the refresh of an old link: once the next song is prepared the chain walks on. Cheap when nothing is missing.
+            if (p != null && p.isPlaying && dfast.app.util.NextPrefetch.has(ref.url, shuffleOn) && dfast.app.util.PlayChain.owns(PlaybackService.player)) dfast.app.util.PlayChain.warm()
             saveResume()
             handler.postDelayed(tick, 3000)
         }

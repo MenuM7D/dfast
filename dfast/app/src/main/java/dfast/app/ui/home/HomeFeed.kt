@@ -164,7 +164,12 @@ object HomeFeed {
                 text = ctx.getString(R.string.o_music_signin_note); textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx))
                 setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
             })
+            val dev = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
             page.shelves.forEach { sh ->
+                if (dev) body.addView(TextView(ctx).apply { // Developer mode: what the parser made of this shelf (to read an empty or missing shelf from a screenshot)
+                    text = "shelf: songs ${sh.songs.size} | cards ${sh.cards.size} | ${if (sh.list) "rows" else "cards"} | thumbs ${sh.songs.count { it.thumb.isNotEmpty() } + sh.cards.count { it.thumb.isNotEmpty() }}"
+                    textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
+                })
                 body.addView(TextView(ctx).apply {
                     text = sh.title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())

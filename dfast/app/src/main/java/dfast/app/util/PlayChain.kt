@@ -68,9 +68,9 @@ object PlayChain {
 
     @Volatile private var warming = ""
 
-    const val AHEAD = 1
-    /** Mobile data (metered): only the next song is prepared, to keep data use minimal; [AHEAD] is one: a pick for a song further on would be made without the history of the songs in between. */
-    fun aheadFor(metered: Boolean) = if (metered) 1 else AHEAD
+    /** Songs prepared ahead (links and picks), on every network. Only the NEXT one also gets its first bytes loaded. The pick for a song further on is made with the autoplay memory as it will be once the songs in between have played ([AutoplayState.after]), so it is the pick the live algorithm makes then. */
+    const val AHEAD = 3
+    fun aheadFor(@Suppress("UNUSED_PARAMETER") metered: Boolean) = AHEAD
 
     /** While the song plays: keep the next [AHEAD] songs picked and their streams resolved, so Next (even tapped repeatedly) only has to switch. Safe to call often. */
     fun warm() {
@@ -80,23 +80,44 @@ object PlayChain {
         scope.launch { try { rollAhead(c, shuffle) } finally { if (warming == c.url) warming = "" } }
     }
 
-    /** Walks the chain from [from]: an entry already stored is skipped, a missing one is picked from the previous song's Related and resolved. Stops at a repeat or a failure. */
+    /** Walks the chain from [from]: an entry already stored is skipped (re-resolved when it is getting old), a missing one is picked from the previous song's Related and resolved. Stops at a repeat or a failure. */
     suspend fun rollAhead(from: MediaRef, sh: Boolean) {
         val ctx = app ?: return
         var x = from
         val seen = hashSetOf(from.url)
-        val metered = runCatching { (ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered }.getOrDefault(false)
-        for (i in 0 until aheadFor(metered)) {
-            val have = NextPrefetch.take(x.url, sh)
-            if (have != null) { if (!seen.add(have.url)) return; x = have; continue }
-            val n = pickNext(x) ?: return
-            if (!seen.add(n.url)) return
+        var mem = AutoplayState.memNow()
+        for (i in 0 until AHEAD) {
+            val stamp = NextPrefetch.stampOf(mem)
+            val have = NextPrefetch.take(x.url, sh, stamp)
+            val n: MediaRef
+            if (have != null) {
+                n = have
+                if (!seen.add(n.url)) return
+                if (NextPrefetch.ageMs(x.url) < NextPrefetch.REFRESH_MS) { mem = AutoplayState.after(mem, n.url, n.author, n.title); x = n; continue }
+                StreamResolver.forget(n.url) // the link is getting old (they last about 25 minutes): resolve it again while the screen still has time
+            } else {
+                // the first step is the live pick; further steps are made with the memory as it will be after the songs in between
+                n = (if (i == 0) pickNext(x) else pickNext(x, mem, durOf(x))) ?: return
+                if (!seen.add(n.url)) return
+            }
             val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(ctx, n.url, false, false) }.getOrDefault(emptyList()) }
             if (urls.none { it.isNotBlank() }) return
-            NextPrefetch.store(x.url, n, sh)
-            StreamWarm.warm(ctx, urls)
+            NextPrefetch.store(x.url, n, sh, stamp)
+            if (i == 0) StreamWarm.warm(ctx, urls) // first bytes of the next song only; the ones after it are links only
+            mem = AutoplayState.after(mem, n.url, n.author, n.title)
             x = n
         }
+    }
+
+    /** lengths the picks saw (seconds), so a song further ahead is picked with the same length context the live pick will have */
+    private val durMemo = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun durOf(c: MediaRef): Long = durMemo[c.url] ?: AutoplayPick.parseDuration(c.duration).coerceAtLeast(0L)
+
+    /** the prepared pick for [base]: made under the live memory, or (a quick second tap while the first switch is still on its way) under the memory after the song that tap is heading to */
+    private fun prepared(base: MediaRef, forward: Boolean): MediaRef? {
+        if (!forward) return null
+        return NextPrefetch.take(base.url, shuffle)
+            ?: NextPrefetch.take(base.url, shuffle, NextPrefetch.stampOf(AutoplayState.after(AutoplayState.memNow(), base.url, base.author, base.title)))
     }
 
     /**
@@ -106,11 +127,14 @@ object PlayChain {
      */
     private fun go(forward: Boolean) {
         val t = NavGate.begin()
+        val t0 = android.os.SystemClock.elapsedRealtime()
         val base = NavGate.pending ?: cur ?: return
         scope.launch {
             try {
                 val ctx = app ?: return@launch
+                val pickPrepared = forward && (isQueueNext(base) || prepared(base, true) != null)
                 var target: MediaRef? = pickFor(base, forward)
+                val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
                 var urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty()
                 if (target != null && urls.isEmpty() && forward) { // one retry with a fresh resolve, then the pick after it
                     StreamResolver.forget(target.url)
@@ -124,6 +148,9 @@ object PlayChain {
                 val tt = target.copy(audio = audio)
                 cur = tt; mediaId = tt.url; pool = emptyList()
                 PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true)
+                // Developer mode: how long this Next took to reach the switch, and what was ready
+                if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false))
+                    android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"}", android.widget.Toast.LENGTH_SHORT).show()
                 // the autoplay memory follows every switch, exactly as the player screen records a song it opens; without it A->B->C from the notification forgot B and bounced back to it
                 AutoplayState.played(tt.url); AutoplayState.playedMeta(tt.author, tt.title)
                 NavGate.settle(t)
@@ -137,8 +164,10 @@ object PlayChain {
         try { StreamResolver.resolve(ctx, url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
 
     private suspend fun pickFor(base: MediaRef, forward: Boolean): MediaRef? =
-        if (forward) (if (queue.indexOfFirst { it.url == base.url } >= 0 && queue.size > 1) pickNext(base) else (NextPrefetch.take(base.url, shuffle) ?: pickNext(base)))
+        if (forward) (if (isQueueNext(base)) pickNext(base) else (prepared(base, true) ?: pickNext(base)))
         else (if (PlayerActivity.history.canBack()) PlayerActivity.history.pop() else queue.getOrNull(queue.indexOfFirst { it.url == base.url } - 1))
+
+    private fun isQueueNext(base: MediaRef) = queue.indexOfFirst { it.url == base.url } >= 0 && queue.size > 1
 
     private val retried = hashSetOf<String>()
 
@@ -164,7 +193,7 @@ object PlayChain {
     /** a Next/Previous is still working: the service must not shut down meanwhile */
     fun navigating() = NavGate.active()
 
-    private suspend fun pickNext(c: MediaRef): MediaRef? {
+    private suspend fun pickNext(c: MediaRef, mem: AutoplayState.Mem? = null, durSec: Long? = null): MediaRef? {
         val idx = queue.indexOfFirst { it.url == c.url }
         if (idx >= 0 && queue.size > 1) return if (shuffle) queue.filter { it.url != c.url }.randomOrNull() else queue.getOrNull(idx + 1)
         val related: List<AutoCand> = withTimeoutOrNull(9000) {
@@ -174,11 +203,11 @@ object PlayChain {
             }
         }.orEmpty()
         val local = pool.map { AutoCand(it.url, it.title, it.author, it.thumb, AutoplayPick.parseDuration(it.duration), false) }
-        val dur = (PlaybackService.player?.duration ?: 0L).let { if (it > 0) it / 1000 else 0L }
-        val pick = AutoplayPick.pick(related, local, c.url, AutoplayState.recent(), AutoplayPick.Ctx(c.title, c.author, dur),
-            AutoplayPick.Opts(music = audio || c.author.endsWith("- Topic"), recentAuthors = AutoplayState.recentAuthors(),
-                recentTitles = AutoplayState.recentTitles(), shuffle = shuffle))
-        if (pick != null) return MediaRef(pick.url, pick.title, pick.author, pick.thumb, "")
+        val dur = durSec ?: (PlaybackService.player?.duration ?: 0L).let { if (it > 0) it / 1000 else 0L }
+        val pick = AutoplayPick.pick(related, local, c.url, mem?.recent ?: AutoplayState.recent(), AutoplayPick.Ctx(c.title, c.author, dur),
+            AutoplayPick.Opts(music = audio || c.author.endsWith("- Topic"), recentAuthors = mem?.authors ?: AutoplayState.recentAuthors(),
+                recentTitles = mem?.titles ?: AutoplayState.recentTitles(), shuffle = shuffle))
+        if (pick != null) { if (pick.durationSec > 0) durMemo[pick.url] = pick.durationSec; return MediaRef(pick.url, pick.title, pick.author, pick.thumb, "") }
         return pool.firstOrNull { it.url != c.url } ?: queue.firstOrNull { it.url != c.url }
     }
 }

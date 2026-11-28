@@ -123,4 +123,15 @@ object AutoplayState {
     @Synchronized fun recentTitles(): List<String> = titles.toList()
     @Synchronized fun recent(): List<String> = played.toList()
     fun touch() { lastTouchMs = System.currentTimeMillis() }
+
+    /** A copy of the memory the picks read. */
+    data class Mem(val recent: List<String>, val authors: List<String>, val titles: List<String>)
+    @Synchronized fun memNow() = Mem(played.toList(), authors.toList(), titles.toList())
+    /** The memory after [played] and [playedMeta] ran for one more song (same rules, same limits), without touching the real memory: lets a pick for the song after next be made exactly as the live algorithm will make it. */
+    fun after(m: Mem, url: String, author: String, title: String): Mem {
+        val r = ArrayList(m.recent); r.remove(url); r.add(url); while (r.size > 40) r.removeAt(0)
+        val a = ArrayList(m.authors); a.add(author); while (a.size > 10) a.removeAt(0)
+        val t = ArrayList(m.titles); t.add(title); while (t.size > 6) t.removeAt(0)
+        return Mem(r, a, t)
+    }
 }

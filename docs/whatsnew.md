@@ -20,6 +20,12 @@
 - قوائم التشغيل: عند تشغيل أغنية من قائمة، تستمر القائمة نفسها بعد الأغنية الأولى ولا ينتقل التشغيل إلى المقترحات.
 - تغيير أيقونة التطبيق: بعد الاختيار يظهر سؤال لإعادة تشغيل التطبيق ليظهر التغيير على الشاشة الرئيسية.
 - "ذات صلة" تعرض الآن ما يعيده يوتيوب نفسه بترتيبه دون تغيير: في وضع الصوت راديو يوتيوب ميوزك (الأغاني)، وفي الفيديو الشريط الجانبي، وتبويب "تجميعات" لعرض الآخر، مع تحميل مزيد من العناصر. الاعتماد على الحساب غير مفعّل. التشغيل التلقائي و"التالي" لم يتغيرا.
+- المظهر: خيار "السمة" (تلقائي/داكن/فاتح) أصبح يعمل فعلاً. كان يُقرأ ولا يُطبَّق، فكان التطبيق يبقى داكناً. الألوان غير الافتراضية تبقى داكنة.
+- أيقونة التطبيق: في وضع المطوّر يظهر بعد الاختيار ما يُبلغ عنه النظام لكل أيقونة، لتحديد سبب عدم ظهور التغيير.
+- قوائم التشغيل في كل مكان: عند التشغيل من أي قائمة (البحث، القنوات، المكتبة، رابط قائمة ملصوق) تستمر القائمة نفسها في "التالي" وعند انتهاء الأغنية وفي بطاقة "التالي". المقترحات غير القوائم تبقى على "ذات صلة".
+- "التالي" أسرع: تجهيز روابط الأغاني الثلاث التالية على كل أنواع الاتصال، وتحميل أول جزء من الأغنية التالية مسبقاً حتى على بيانات الجوال (نحو 2 ميغابايت لكل أغنية)، وتجديد الرابط قبل انتهاء صلاحيته. اختيارات التشغيل التلقائي كما هي. في وضع المطوّر يظهر زمن كل "التالي" وما كان جاهزاً.
+- إزالة تبويبات "المرفوعة حديثاً" و"مباشر" و"Shorts" من نتائج البحث.
+- الموسيقى: صفوف القوائم والألبومات في رفوف الموسيقى صارت تظهر كبطاقات بدل أن يختفي الرف كله، وفي وضع المطوّر سطر تشخيص فوق كل رف.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -43,4 +49,10 @@
 - Playlists: when you play a song from a playlist, the same playlist continues after the first song instead of jumping to suggestions.
 - Changing the app icon: after you pick one, a prompt offers to restart the app so the home screen shows it.
 - "Related" now shows exactly what YouTube returns, in YouTube's order: in audio mode the YouTube Music radio (Songs), in video mode the watch-page sidebar, with a "Mixes" tab for the other one and more items loaded. No account is used. Autoplay and "Next" are unchanged.
+- Appearance: the Theme setting (System/Dark/Light) now works. It was read and ignored, so the app stayed dark. Non-default palettes stay dark.
+- App icon: in Developer mode, after picking an icon the dialog shows what the system reports for each icon, to find why a change does not show.
+- Playlists everywhere: playing from any playlist (search, channels, library, a pasted playlist link) keeps that playlist for Next, at the end of a song and in the Up next card. Shelves that are not playlists stay on Related.
+- Faster Next: the next three songs' links are prepared on every connection, the first part of the next song is loaded ahead even on mobile data (about 2 MB per song), and a link is refreshed before it expires. Autoplay picks are unchanged. In Developer mode each Next shows how long it took and what was ready.
+- The Recently uploaded, Live and Shorts tabs are removed from search results.
+- Music: playlist and album rows in Music shelves now show as cards instead of making the whole shelf vanish, and Developer mode adds a diagnostic line above each shelf.
 <!-- /whatsnew -->
