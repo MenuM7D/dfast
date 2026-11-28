@@ -14,7 +14,7 @@ Skills live in `skills/<name>/SKILL.md`. Read the matching one and follow it aut
 
 Principle: work smartly, on one professional, unified design path across the whole app, with a professional process: plan first, reference similar work, make small safe changes, add tests, and report honestly what is unverified.
 
-Every change must follow the design and the professionalism of the rest of DFast. Do not build a new feature from scratch.
+Every change must follow the design and the professionalism of the rest of DFast. Do not build from scratch before searching the whole app (rules 1 and 7).
 
 1. Before building, search the WHOLE app (every screen, sheet, card, list, setting, worker, service, helper, util, style and test) for anything that helps: a similar feature, or even only parts of one (components, helpers, patterns, behaviour, loading, empty and error states). Use what you find as the reference and reuse its code and resources before writing new ones. Reuse partial matches too, not only complete features.
 2. A feature that is still in development takes the similar finished features next to it as its reference, and so on. New work must look and act as if it was always part of the app.
