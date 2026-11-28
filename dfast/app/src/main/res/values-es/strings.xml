@@ -915,4 +915,5 @@
     <string name="o_g_bgplay">Reproducción en segundo plano</string>
     <string name="quality_pref_hint">Calidad preferida. En cada vídeo se usa la mejor disponible igual o inferior a ella.</string>
     <string name="quality_pref_hint_audio">Calidad preferida. En cada clip se usa la mejor disponible igual o inferior a ella.</string>
+    <string name="o_rel_mixes">Mixes</string>
 </resources>

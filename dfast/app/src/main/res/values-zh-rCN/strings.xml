@@ -971,4 +971,5 @@
     <string name="o_g_bgplay">后台播放</string>
     <string name="quality_pref_hint">首选画质。每个视频会使用不高于此画质的最佳可用画质。</string>
     <string name="quality_pref_hint_audio">首选音质。每个片段会使用不高于此音质的最佳可用音质。</string>
+    <string name="o_rel_mixes">合辑</string>
 </resources>

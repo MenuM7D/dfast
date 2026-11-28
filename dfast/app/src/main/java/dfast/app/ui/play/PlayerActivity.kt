@@ -1326,6 +1326,11 @@ class PlayerActivity : AppCompatActivity() {
 
     private suspend fun loadRelated(box: LinearLayout) {
         relatedFor = ref.url
+        // what YouTube itself returns, shown as it is (display only: autoplay and Next keep using ytRelated and relatedPool below)
+        val feedJob = lifecycleScope.async(Dispatchers.IO) {
+            val vid = dfast.app.util.UrlIds.of(ref.url)
+            if (vid.isEmpty()) null else runCatching { dfast.app.util.YtRelatedFeed.load(vid) }.getOrNull()
+        }
         val yt = kotlinx.coroutines.withTimeoutOrNull(12000) { ytRelated?.await() }.orEmpty()
             .filter { it.url != ref.url && !it.live && it.title.isNotBlank() && !dfast.app.util.AutoplayPick.nearDuplicate(it.title, ref.title) }
             .let { l -> dfast.app.util.AutoplayPick.dedupe(l) { it.title } }
@@ -1335,26 +1340,42 @@ class PlayerActivity : AppCompatActivity() {
             .map { MediaRef(it.url, it.title, it.author, it.thumb, it.duration) }
         // a YouTube video shows YouTube's related only: the old fallback listed the queue/feed/recents under "related", which is what looked unrelated
         val pool = if (yt.isNotEmpty()) yt else if (ref.url.isYoutubeURL()) emptyList() else (queueRefs + results + PlayStore.recents(this)).filter { it.url != ref.url }.distinctBy { it.url }.take(14)
-        if (pool.isEmpty()) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
-        relatedPool = pool
-        publishChain()
+        val feed = kotlinx.coroutines.withTimeoutOrNull(12000) { feedJob.await() }
+        fun toRef(c: dfast.app.util.AutoCand) = MediaRef(c.url, c.title, c.author, c.thumb, if (c.durationSec > 0) fmtDurSec(c.durationSec) else "")
+        val songs = feed?.songs.orEmpty().map { toRef(it) }
+        val mixes = feed?.mixes.orEmpty().map { toRef(it) }
+        val native = songs.isNotEmpty() || mixes.isNotEmpty()
+        if (pool.isEmpty() && !native) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
+        if (pool.isNotEmpty()) { relatedPool = pool; publishChain() }
         val dl: Set<String> = withContext(Dispatchers.IO) {
             runCatching { DBManager.getInstance(this@PlayerActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
         }
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false)) {
+            // developer label (not translated): which source filled the list
+            box.addView(TextView(this).apply {
+                text = if (native) "related source: YouTube Music radio ${songs.size} + YouTube sidebar ${mixes.size}" else "related source: current list (fallback) ${pool.size}"
+                textSize = 10f; setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(2), dp(16), dp(2))
+            })
+        }
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val sameCh = pool.filter { it.author.isNotBlank() && it.author == ref.author }
+        val everything = (songs + mixes).distinctBy { it.url }
+        val sameCh = (if (native) everything else pool).filter { it.author.isNotBlank() && it.author == ref.author }
         val otherCh = pool.filter { it.author.isBlank() || it.author != ref.author }
-        var mode = "all"
+        // music (audio mode) opens on the radio, video mode on the sidebar; the other one is a chip away
+        var mode = if (native) (if (audioOnly && songs.isNotEmpty() || mixes.isEmpty()) "songs" else "mixes") else "all"
         fun fill() {
             rows.removeAllViews()
-            val shown = when (mode) { "same" -> sameCh; "other" -> otherCh; else -> pool }
+            val shown = when (mode) { "songs" -> songs; "mixes" -> mixes; "same" -> sameCh; "other" -> otherCh; else -> pool }
             shown.forEach { rows.addView(relatedRow(it, dl)) }
         }
-        if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) {
+        val specs: List<Pair<String, String>> = if (native)
+            listOfNotNull(if (songs.isNotEmpty()) "songs" to getString(R.string.o_songs) else null, if (mixes.isNotEmpty()) "mixes" to getString(R.string.o_rel_mixes) else null, if (sameCh.isNotEmpty()) "same" to getString(R.string.o_rel_same) else null)
+        else if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)) else emptyList()
+        if (specs.size > 1) {
             val chipsRow = LinearLayout(this).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }
             fun paint() {
                 chipsRow.removeAllViews()
-                listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)).forEach { (k, label) ->
+                specs.forEach { (k, label) ->
                     val on = k == mode
                     chipsRow.addView(chip(label, on).apply {
                         setTextColor(if (on) OrbitColors.pillText(this@PlayerActivity) else OrbitColors.ink(this@PlayerActivity))

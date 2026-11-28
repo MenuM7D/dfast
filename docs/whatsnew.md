@@ -16,6 +16,10 @@
 - تغيير أيقونة التطبيق: الأيقونة الجديدة بتتفعّل الأول وبعدين القديمة تتقفل، والاختيار بيتحفظ قبل التغيير.
 - شاشة إضافة مصدر: كلمة DFast العادية اتبدلت بنفس الشعار المزخرف بتاع القائمة الجانبية وتبويب البحث.
 - كارت الجودة لمصدر من غير جودات حقيقية (قناة أو قايمة أو مصدر جديد): شريط تفضيل جودة بترتيب من الأقل على الشمال لحد الأعلى، وفي الآخر "أفضل جودة"، بتختار بالضغط أو بالسحب، والتعبئة من الأقل للمختار. الفيديو من 144p إلى 4K، والصوت من 64k إلى 320k، والبداية 720p للفيديو و192k للصوت. بدون أزرار صيغة، والكارت ده مبيفتحش شيت الصيغ. الكروت اللي ليها جودات حقيقية زي ما هي.
+- إصلاح انهيار شاشة إضافة مصدر جديد عند الخروج من التطبيق إلى تطبيق آخر ثم العودة.
+- قوائم التشغيل: عند تشغيل أغنية من قائمة، تستمر القائمة نفسها بعد الأغنية الأولى ولا ينتقل التشغيل إلى المقترحات.
+- تغيير أيقونة التطبيق: بعد الاختيار يظهر سؤال لإعادة تشغيل التطبيق ليظهر التغيير على الشاشة الرئيسية.
+- "ذات صلة" تعرض الآن ما يعيده يوتيوب نفسه بترتيبه دون تغيير: في وضع الصوت راديو يوتيوب ميوزك (الأغاني)، وفي الفيديو الشريط الجانبي، وتبويب "تجميعات" لعرض الآخر، مع تحميل مزيد من العناصر. الاعتماد على الحساب غير مفعّل. التشغيل التلقائي و"التالي" لم يتغيرا.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -35,4 +39,8 @@
 - Changing the app icon: the new icon is switched on first and the old one off after, and the choice is saved before the change.
 - Add-source screen: the plain DFast text is replaced by the same stylized wordmark as the drawer and the Search tab.
 - Quality card for a source without real levels (a channel, a playlist or a new source): a preferred-quality bar ordered from the lowest on the left up to the highest, with Best last. Pick by tap or drag, and the fill runs from the lowest up to your pick. Video goes 144p to 4K and audio 64k to 320k, starting on 720p for video and 192k for audio. No format chips, and this card does not open the format sheet. Cards with real levels are unchanged.
+- Fixed a crash in the add-source screen when you leave the app for another app and come back.
+- Playlists: when you play a song from a playlist, the same playlist continues after the first song instead of jumping to suggestions.
+- Changing the app icon: after you pick one, a prompt offers to restart the app so the home screen shows it.
+- "Related" now shows exactly what YouTube returns, in YouTube's order: in audio mode the YouTube Music radio (Songs), in video mode the watch-page sidebar, with a "Mixes" tab for the other one and more items loaded. No account is used. Autoplay and "Next" are unchanged.
 <!-- /whatsnew -->
