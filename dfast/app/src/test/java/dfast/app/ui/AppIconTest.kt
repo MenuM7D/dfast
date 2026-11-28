@@ -71,4 +71,18 @@ class AppIconTest {
         assertTrue(File(main, "res/drawable/ic_launcher_background_dark.xml").readText().contains("#0B0B10"))
         assertTrue(File(main, "res/drawable/ic_launcher_background_light.xml").readText().contains("#F6F6F9"))
     }
+
+    @Test fun newIconIsEnabledFirstAndNothingIsTouchedWhenAlreadyRight() {
+        val all = listOf("Default", "LightIcon", "DarkIcon", "BlueIcon", "GreenIcon")
+        fun st(on: String) = all.associateWith { it == on }
+        assertEquals(listOf("LightIcon" to true, "Default" to false), dfast.app.util.IconSwitch.iconSteps("LightIcon", st("Default")))
+        assertEquals(emptyList<Pair<String, Boolean>>(), dfast.app.util.IconSwitch.iconSteps("Default", st("Default")))
+        assertEquals(listOf("Default" to true, "BlueIcon" to false), dfast.app.util.IconSwitch.iconSteps("Default", st("BlueIcon")))
+        assertEquals(listOf("DarkIcon" to true), dfast.app.util.IconSwitch.iconSteps("DarkIcon", all.associateWith { false }))
+        assertEquals("Default", dfast.app.util.IconSwitch.targetAlias("Default")); assertEquals("DarkIcon", dfast.app.util.IconSwitch.targetAlias("DarkIcon"))
+    }
+    @Test fun choiceIsSavedSynchronouslyBeforePackageChange() {
+        val a = File(main, "java/dfast/app/ui/adapter/IconsSheetAdapter.kt").readText()
+        assertTrue(a.indexOf("commit()") in 1 until a.indexOf("updateAppIcon"))
+    }
 }

@@ -67,8 +67,19 @@ class PlayerActivity : AppCompatActivity() {
     private var offlineSaved = false
     private val handler = Handler(Looper.getMainLooper())
     private var audioOnly = false
-    private var shuffleOn = false
-    private var repeatIdx = 0
+    // shuffle and repeat are one app-wide state (PlayState): a new screen, the media card, the widget and the headset all see the same value
+    private var shuffleOn: Boolean
+        get() = dfast.app.util.PlayState.shuffleOn()
+        set(v) { dfast.app.util.PlayState.setShuffle(v) }
+    private var repeatIdx: Int
+        get() = dfast.app.util.PlayState.repeatIdx()
+        set(v) { dfast.app.util.PlayState.setRepeat(v) }
+    private val stateListener: () -> Unit = {
+        runOnUiThread {
+            if (::disc.isInitialized) { disc.shuffleOn = shuffleOn; disc.repeatMode = repeatIdx }
+            if (::dock.isInitialized) { dock.shuffleOn = shuffleOn; dock.repeatIdx = repeatIdx }
+        }
+    }
     private var relatedPool: List<MediaRef> = emptyList()
     private val endListener = object : androidx.media3.common.Player.Listener {
         override fun onPlaybackStateChanged(state: Int) {
@@ -184,6 +195,7 @@ class PlayerActivity : AppCompatActivity() {
                         val r1 = runCatching { StreamResolver.resolve(this@PlayerActivity, n.url, false, false) }.getOrDefault(emptyList())
                         if (audioOnly) runCatching { StreamResolver.resolve(this@PlayerActivity, n.url, true, false) }
                         if (r1.any { it.isNotBlank() }) dfast.app.util.NextPrefetch.store(forUrl, n, sh)
+                        if (r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm(this@PlayerActivity, r1) // first bytes in the disk cache (Wi-Fi only): the switch starts at once
                         // its own Related list too, so the next screen shows it at once
                         runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil.cachedInfo(n.url) }
                     }
@@ -206,6 +218,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun fmtDurSec(sec: Long): String = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec % 3600 / 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
 
     private fun openAuto(n: MediaRef) {
+        if (!isFinishing && dfast.app.util.PlayChain.next(PlaybackService.player)) return
         history.push(ref)
         startActivity(navIntent(n.copy(audio = dfast.app.util.AutoplayPick.audioFor(audioOnly, false)), queueRefs))
         finish()
@@ -733,6 +746,8 @@ class PlayerActivity : AppCompatActivity() {
      * (its own YouTube Related, same rules). Never disabled: when nothing fits, the first related item is used.
      */
     private fun goNext() {
+        // same screen, same song keeps playing until the next one is ready (no new screen, no stop); falls back to the old way when the chain does not own the song
+        if (!isFinishing && dfast.app.util.PlayChain.next(PlaybackService.player)) return
         lifecycleScope.launch {
             val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: relatedPool.firstOrNull { it.url != ref.url } ?: queueRefs.firstOrNull { it.url != ref.url }
             if (n == null) { Toast.makeText(this@PlayerActivity, getString(R.string.o_no_related), Toast.LENGTH_SHORT).show(); return@launch }
@@ -746,6 +761,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun canPrev(): Boolean = history.canBack() || queueRefs.indexOfFirst { it.url == ref.url } > 0
 
     private fun goPrev() {
+        if (!isFinishing && dfast.app.util.PlayChain.prev(PlaybackService.player)) return
         val r = if (history.canBack()) history.pop() else queueRefs.getOrNull(queueRefs.indexOfFirst { it.url == ref.url } - 1)
         if (r == null) { activePlayer?.seekTo(0); return }
         startActivity(navIntent(r.copy(audio = audioOnly), queueRefs))
@@ -863,10 +879,9 @@ class PlayerActivity : AppCompatActivity() {
     // --- shuffle / repeat (one place, both the dock and the audio disc follow it) ---
     private fun toggleShuffle() { shuffleOn = !shuffleOn; dfast.app.util.NextPrefetch.clear(); prefetchedFor = ""; publishChain(); if (::disc.isInitialized) disc.shuffleOn = shuffleOn; if (::dock.isInitialized) dock.shuffleOn = shuffleOn }
     private fun cycleRepeat() {
-        repeatIdx = (repeatIdx + 1) % 3
+        repeatIdx = (repeatIdx + 1) % 3 // PlayState mirrors it onto the player
         if (::disc.isInitialized) disc.repeatMode = repeatIdx
         if (::dock.isInitialized) dock.repeatIdx = repeatIdx
-        activePlayer?.repeatMode = when (repeatIdx) { 1 -> Player.REPEAT_MODE_ALL; 2 -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
     }
     private fun togglePlayPause() {
         val p = activePlayer ?: return
@@ -976,6 +991,7 @@ class PlayerActivity : AppCompatActivity() {
         live.forEach { it.get()?.takeIf { o -> !o.isFinishing }?.finish() }
         live.clear(); live.add(java.lang.ref.WeakReference(this))
         dfast.app.util.PlayNavHook.register(this, { navFromCard(true) }, { navFromCard(false) })
+        dfast.app.util.PlayState.shuffle.listen(stateListener); dfast.app.util.PlayState.repeat.listen(stateListener)
         val i = intent
         ref = MediaRef(i.getStringExtra("url").orEmpty(), i.getStringExtra("title").orEmpty(), i.getStringExtra("author").orEmpty(),
             i.getStringExtra("thumb").orEmpty(), i.getStringExtra("duration").orEmpty(), i.getBooleanExtra("audio", false))
@@ -1016,6 +1032,7 @@ class PlayerActivity : AppCompatActivity() {
         cover = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.BLACK); visibility = View.GONE }
         frame.addView(cover, android.widget.FrameLayout.LayoutParams(-1, h))
         dock = PlayerDock(this).apply {
+            shuffleOn = this@PlayerActivity.shuffleOn; repeatIdx = this@PlayerActivity.repeatIdx
             playerProvider = { activePlayer }
             onPrev = { goPrev() }; onNext = { goNext() }
             onShuffle = { toggleShuffle() }; onRepeat = { cycleRepeat() }
@@ -1045,7 +1062,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         frame.addView(failBox, android.widget.FrameLayout.LayoutParams(-1, h))
         buildNextCard()
-        disc = DiscView(this).apply { visibility = View.GONE; playerProvider = { activePlayer }; setThumb(ref.thumb); shownArt = ref.thumb; accent = 0xFF9D86FF.toInt()
+        disc = DiscView(this).apply { shuffleOn = this@PlayerActivity.shuffleOn; repeatMode = this@PlayerActivity.repeatIdx; visibility = View.GONE; playerProvider = { activePlayer }; setThumb(ref.thumb); shownArt = ref.thumb; accent = 0xFF9D86FF.toInt()
             onNext = { goNext() }; onPrev = { goPrev() }
             onShuffle = { toggleShuffle() }
             onRepeat = { cycleRepeat() }
@@ -1465,6 +1482,7 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         dfast.app.util.PlayNavHook.unregister(this)
+        dfast.app.util.PlayState.shuffle.unlisten(stateListener); dfast.app.util.PlayState.repeat.unlisten(stateListener)
         if (live.none { it.get() != null && it.get() !== this }) dfast.app.util.PlayNavHook.screenFront = false
         live.removeAll { it.get() == null || it.get() === this }
         releaseHold()

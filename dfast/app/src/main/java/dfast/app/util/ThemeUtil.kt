@@ -182,47 +182,20 @@ object ThemeUtil {
 
 
     fun updateAppIcon(activity: Activity, theme: String, appIconMode: String) {
-        //disable old icons
-        for (alias in availableIcons.map { it.activityAlias } + legacyAliases) {
-            val activityClass = "dfast.app." + alias
-
-            // remove old icons
-            activity.packageManager.setComponentEnabledSetting(
-                ComponentName(activity.packageName, activityClass),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
-            )
+        val pm = activity.packageManager
+        val pkg = activity.packageName
+        val all = availableIcons.map { it.activityAlias } + legacyAliases
+        val target = IconSwitch.targetAlias(appIconMode)
+        fun state(a: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(pkg, "dfast.app.$a"))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> false
+            else -> a == "Default" // not set: the manifest value (only Default is enabled there)
         }
-
-        var iconMode = appIconMode
-        if (appIconMode == "Default") {
-            iconMode = theme
-        }
-
-        when (iconMode) {
-            "LightIcon" -> {
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "dfast.app.LightIcon"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            "DarkIcon" -> {
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "dfast.app.DarkIcon"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-            // or "System"
-            else -> {
-                //set dynamic icon
-                activity.packageManager.setComponentEnabledSetting(
-                    ComponentName(activity.packageName, "dfast.app.Default"),
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
+        val steps = IconSwitch.iconSteps(target, all.associateWith { state(it) })
+        for ((a, on) in steps) {
+            pm.setComponentEnabledSetting(ComponentName(pkg, "dfast.app.$a"),
+                if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP)
         }
     }
 }

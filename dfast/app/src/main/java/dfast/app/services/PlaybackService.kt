@@ -57,6 +57,7 @@ class PlaybackService : MediaSessionService() {
                 if (dfast.app.util.PlayQueue.isPending(p.currentMediaItem)) return
                 if (dfast.app.util.PlayQueue.willRecover(p.currentMediaItem)) return
                 if (p.hasNextMediaItem()) { p.seekToNextMediaItem(); p.prepare(); p.play() }
+                else if (dfast.app.util.PlayChain.recover(p)) { /* retry once, then the next song */ }
                 else android.widget.Toast.makeText(applicationContext, "Playback failed", android.widget.Toast.LENGTH_SHORT).show()
             }
         })
@@ -74,8 +75,8 @@ class PlaybackService : MediaSessionService() {
             }
             override fun onCustomCommand(s: MediaSession, c: MediaSession.ControllerInfo, cmd: androidx.media3.session.SessionCommand, args: android.os.Bundle): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> {
                 when (cmd.customAction) {
-                    "dfast_shuffle" -> p.shuffleModeEnabled = !p.shuffleModeEnabled
-                    "dfast_repeat" -> p.repeatMode = when (p.repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
+                    "dfast_shuffle" -> dfast.app.util.PlayState.setShuffle(!dfast.app.util.PlayState.shuffleOn())
+                    "dfast_repeat" -> dfast.app.util.PlayState.setRepeat(dfast.app.util.PlayState.idxOf(p.repeatMode) + 1)
                 }
                 return com.google.common.util.concurrent.Futures.immediateFuture(androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_SUCCESS))
             }
@@ -188,7 +189,7 @@ class PlaybackService : MediaSessionService() {
         // if nothing starts playing (error, no focus), do not leave the service hanging
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val p = player
-            if (p == null || p.playbackState == Player.STATE_IDLE) {
+            if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
                 stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
             }
         }, 20000)
@@ -207,6 +208,7 @@ class PlaybackService : MediaSessionService() {
                     dfast.app.util.PlayQueue.markRestored(saved.items[saved.index].mediaId, saved.positionMs)
                     p.shuffleModeEnabled = saved.shuffle
                     p.repeatMode = saved.repeat
+                    dfast.app.util.PlayState.shuffle.set(saved.shuffle)
                     p.playWhenReady = false
                     p.setMediaItems(saved.items, saved.index, saved.positionMs)
                     dfast.app.util.PlayQueue.rotateToFront()
@@ -241,6 +243,7 @@ class PlaybackService : MediaSessionService() {
                 cur.addMediaItem(at, items[0]); cur.seekTo(at, 0L); cur.prepare(); cur.play()
                 return super.onStartCommand(intent, flags, startId)
             }
+            dfast.app.util.PlayState.shuffle.set(intent.getBooleanExtra("q_shuffle", false)) // a queue started from the app says shuffle or not: that is the shared state now
             player?.apply {
                 shuffleModeEnabled = intent.getBooleanExtra("q_shuffle", false)
                 setMediaItems(items, intent.getIntExtra("q_start", 0).coerceIn(0, items.size - 1), 0L)
@@ -273,8 +276,7 @@ class PlaybackService : MediaSessionService() {
                     exo.addMediaSource(at, src); exo.seekTo(at, startMs); exo.prepare(); exo.play()
                     return super.onStartCommand(intent, flags, startId)
                 }
-                p.shuffleModeEnabled = false
-                p.repeatMode = Player.REPEAT_MODE_OFF
+                dfast.app.util.PlayState.mirror() // the one shared shuffle / repeat state, not a reset
                 if (streams.size >= 2) exo.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(first, factory.createMediaSource(MediaItem.fromUri(Uri.parse(streams[1])))), startMs)
                 else exo.setMediaSource(first, startMs)
                 exo.prepare(); exo.play()
@@ -286,8 +288,6 @@ class PlaybackService : MediaSessionService() {
             val title = intent.getStringExtra("title") ?: ""
             val art = intent.getStringExtra("art")
             player?.apply {
-                shuffleModeEnabled = false
-                repeatMode = Player.REPEAT_MODE_OFF
                 setMediaItem(
                     MediaItem.Builder().setUri(Uri.parse(uri))
                         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).apply { if (!art.isNullOrBlank()) setArtworkUri(Uri.parse(art)) }.build()).build()

@@ -25,11 +25,10 @@ object PlayChain {
     @Volatile private var queue: List<MediaRef> = emptyList()
     @Volatile private var pool: List<MediaRef> = emptyList()
     @Volatile private var audio = false
-    @Volatile private var shuffle = false
-    @Volatile private var busy = false
+    private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
 
     fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean) {
-        app = ctx.applicationContext; mediaId = playing; cur = ref; queue = q; pool = relatedPool; audio = audioOnly; shuffle = shuffleOn
+        app = ctx.applicationContext; mediaId = playing; cur = ref; queue = q; pool = relatedPool; audio = audioOnly
     }
     fun clear() { mediaId = ""; cur = null; queue = emptyList(); pool = emptyList() }
 
@@ -95,31 +94,75 @@ object PlayChain {
             val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(ctx, n.url, false, false) }.getOrDefault(emptyList()) }
             if (urls.none { it.isNotBlank() }) return
             NextPrefetch.store(x.url, n, sh)
+            StreamWarm.warm(ctx, urls)
             x = n
         }
     }
 
+    /**
+     * Next / Previous. The latest tap wins: this one supersedes any navigation still resolving, and starts from the song the last tap
+     * was heading to. The song that plays keeps playing until the new one is resolved; then the switch is one call (its first bytes are
+     * already in the disk cache when it was prepared ahead).
+     */
     private fun go(forward: Boolean) {
-        if (busy) return
-        busy = true
+        val t = NavGate.begin()
+        val base = NavGate.pending ?: cur ?: return
         scope.launch {
             try {
-                val c = cur ?: return@launch
                 val ctx = app ?: return@launch
-                val target: MediaRef? = if (forward) (if (queue.indexOfFirst { it.url == c.url } >= 0 && queue.size > 1) pickNext(c) else (NextPrefetch.take(c.url, shuffle) ?: pickNext(c))) else (if (PlayerActivity.history.canBack()) PlayerActivity.history.pop() else queue.getOrNull(queue.indexOfFirst { it.url == c.url } - 1))
-                if (target == null) return@launch
-                val urls = try { StreamResolver.resolve(ctx, target.url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
-                if (urls.isEmpty()) return@launch
-                if (forward) PlayerActivity.history.push(c)
-                val t = target.copy(audio = audio)
-                cur = t; mediaId = t.url; pool = emptyList()
-                PlaybackService.playStream(ctx, urls, t.title, t.author, t.thumb, t.url, viewer = true)
+                var target: MediaRef? = pickFor(base, forward)
+                var urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty()
+                if (target != null && urls.isEmpty() && forward) { // one retry with a fresh resolve, then the pick after it
+                    StreamResolver.forget(target.url)
+                    urls = resolveUrls(ctx, target.url)
+                    if (urls.isEmpty()) { val skipped = target; target = pickNext(skipped); urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty() }
+                }
+                if (target == null || urls.isEmpty()) { NavGate.settle(t); return@launch }
+                if (!NavGate.isLatest(t)) return@launch // a later tap took over
+                NavGate.pending = target
+                if (forward) PlayerActivity.history.push(base)
+                val tt = target.copy(audio = audio)
+                cur = tt; mediaId = tt.url; pool = emptyList()
+                PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true)
                 // the autoplay memory follows every switch, exactly as the player screen records a song it opens; without it A->B->C from the notification forgot B and bounced back to it
-                AutoplayState.played(t.url); AutoplayState.playedMeta(t.author, t.title)
+                AutoplayState.played(tt.url); AutoplayState.playedMeta(tt.author, tt.title)
+                NavGate.settle(t)
                 if (!PlayNavHook.screenFront) { kotlinx.coroutines.delay(2000); warm() } // the song after this one, ready before the next tap
-            } finally { busy = false }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: Exception) { NavGate.settle(t) }
         }
     }
+
+    private suspend fun resolveUrls(ctx: Context, url: String): List<String> =
+        try { StreamResolver.resolve(ctx, url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
+
+    private suspend fun pickFor(base: MediaRef, forward: Boolean): MediaRef? =
+        if (forward) (if (queue.indexOfFirst { it.url == base.url } >= 0 && queue.size > 1) pickNext(base) else (NextPrefetch.take(base.url, shuffle) ?: pickNext(base)))
+        else (if (PlayerActivity.history.canBack()) PlayerActivity.history.pop() else queue.getOrNull(queue.indexOfFirst { it.url == base.url } - 1))
+
+    private val retried = hashSetOf<String>()
+
+    /** A playback error with no screen in front: one retry of the same song with a fresh link, then on to the next song. false = not ours. */
+    fun recover(p: Player?): Boolean {
+        if (PlayNavHook.screenFront || !owns(p)) return false
+        val c = cur ?: return false
+        val ctx = app ?: return false
+        val pos = (p?.currentPosition ?: 0L).coerceAtLeast(0L)
+        scope.launch {
+            if (retried.add(c.url)) {
+                StreamResolver.forget(c.url)
+                val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(ctx, c.url, false, false, skipNewPipe = true) }.getOrDefault(emptyList()) }.filter { it.isNotBlank() }
+                    .ifEmpty { resolveUrls(ctx, c.url) }
+                if (urls.isNotEmpty()) { PlaybackService.playStream(ctx, urls, c.title, c.author, c.thumb, c.url, viewer = true, startMs = pos); return@launch }
+            }
+            if (retried.size > 50) retried.clear()
+            go(true)
+        }
+        return true
+    }
+
+    /** a Next/Previous is still working: the service must not shut down meanwhile */
+    fun navigating() = NavGate.active()
 
     private suspend fun pickNext(c: MediaRef): MediaRef? {
         val idx = queue.indexOfFirst { it.url == c.url }

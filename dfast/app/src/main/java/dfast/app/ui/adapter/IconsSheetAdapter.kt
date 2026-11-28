@@ -27,7 +27,7 @@ class IconsSheetAdapter(val host: SettingHost) : RecyclerView.Adapter<IconsSheet
             iconName.text = root.context.getString(appIcon.nameResource)
             root.setOnClickListener {
                 val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
-                preferences.edit().putString("dfast_icon", appIcon.activityAlias).apply()
+                preferences.edit().putString("dfast_icon", appIcon.activityAlias).commit() // written to disk BEFORE any package change: the app can be closed by it, and the saved choice must survive that
                 val theme = preferences.getString("dfast_theme", "System")!!
                 ThemeUtil.updateAppIcon(host.getHostContext(), theme,appIcon.activityAlias)
                 host.refreshUI()
