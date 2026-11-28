@@ -795,4 +795,5 @@
     <string name="o_g_savedata">Daten sparen</string>
     <string name="o_pg_playback">Wiedergabe</string>
     <string name="o_g_bgplay">Wiedergabe im Hintergrund</string>
+    <string name="quality_pref_hint">Bevorzugte Qualität. Für jedes Video wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
 </resources>

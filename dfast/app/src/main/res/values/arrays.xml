@@ -54,6 +54,7 @@
         <item>~480p</item>
         <item>~360p</item>
         <item>~240p</item>
+        <item>~144p</item>
         <item>@string/worst_quality</item>
     </string-array>
 
@@ -66,6 +67,7 @@
         <item>480p_dfastgeneric</item>
         <item>360p_dfastgeneric</item>
         <item>240p_dfastgeneric</item>
+        <item>144p_dfastgeneric</item>
         <item>worst</item>
     </string-array>
 

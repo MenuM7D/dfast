@@ -29,8 +29,33 @@ object QualityScaleBinder {
             rank = if (generic(chosen)) null else Math.round(tbr(chosen)).toInt().takeIf { it > 0 }
         }
         val r = QualityScale.build(levels, rank)
-        if (r == null) v.visibility = View.GONE else { v.set(r.labels, r.selected); v.visibility = View.VISIBLE }
+        if (r != null) { v.set(r.labels, r.selected); v.visibility = View.VISIBLE; hint(card, false); return }
+        // no real list (a channel, a playlist, a new source): the app's own preferred-quality steps, labelled as a preference
+        val p = preferredLadder(chosen)
+        if (p == null) { v.visibility = View.GONE; hint(card, false) } else { v.set(p.labels, p.selected); v.visibility = View.VISIBLE; hint(card, true) }
     }
+
+    private fun hint(card: MaterialCardView, on: Boolean) { card.findViewById<View>(R.id.quality_pref_hint)?.visibility = if (on) View.VISIBLE else View.GONE }
+
+    /** The generic steps of the download screen (arrays video_formats_values / audio_formats_values, best first): 2160 1440 1080 720 480 360 240 144 and 192 160 128 96 64 kbps. */
+    fun preferredLadder(chosen: Format): QualityScale.Result? = ladderFor(chosen.format_id)
+
+    fun ladderFor(formatId: String): QualityScale.Result? {
+        val vh = Regex("^(\\d+)p_dfastgeneric$").find(formatId)?.groupValues?.get(1)?.toIntOrNull()
+        val ak = Regex("^(\\d+)kbps_dfastgeneric$").find(formatId)?.groupValues?.get(1)?.toIntOrNull()
+        // every step is shown (a preference ladder never drops a rung); best = the top rung, worst = the bottom one
+        fun pick(steps: List<Int>, label: (Int) -> String, chosen: Int?, last: Boolean): QualityScale.Result {
+            val sel = if (last) steps.size - 1 else if (chosen == null) 0 else steps.indices.minByOrNull { Math.abs(steps[it] - chosen) } ?: 0
+            return QualityScale.Result(steps.map(label), sel)
+        }
+        return when {
+            vh != null || formatId == "best" || formatId == "worst" -> pick(VIDEO_STEPS, { if (it >= 2160) "4K" else "${it}p" }, vh, formatId == "worst")
+            ak != null || formatId == "ba" || formatId == "wa" -> pick(AUDIO_STEPS, { "${it}k" }, ak, formatId == "wa")
+            else -> null
+        }
+    }
+    val VIDEO_STEPS = listOf(2160, 1440, 1080, 720, 480, 360, 240, 144)
+    val AUDIO_STEPS = listOf(192, 160, 128, 96, 64)
 
     /** the real quality levels fetched in the background for this sheet (never saved, never changes the chosen format) */
     class Fetched { @Volatile var list: List<Format> = emptyList() }

@@ -787,4 +787,5 @@
     <string name="o_g_savedata">節省流量</string>
     <string name="o_pg_playback">播放</string>
     <string name="o_g_bgplay">背景播放</string>
+    <string name="quality_pref_hint">偏好畫質。每部影片會使用不高於此畫質的最佳可用畫質。</string>
 </resources>

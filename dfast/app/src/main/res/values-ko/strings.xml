@@ -958,4 +958,5 @@
     <string name="o_g_savedata">데이터 절약</string>
     <string name="o_pg_playback">재생</string>
     <string name="o_g_bgplay">백그라운드 재생</string>
+    <string name="quality_pref_hint">선호 화질입니다. 각 영상에서는 이 화질 이하에서 사용할 수 있는 최고 화질이 쓰입니다.</string>
 </resources>

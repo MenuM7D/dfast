@@ -882,4 +882,5 @@
     <string name="o_g_savedata">Économiser les données</string>
     <string name="o_pg_playback">Lecture</string>
     <string name="o_g_bgplay">Lecture en arrière-plan</string>
+    <string name="quality_pref_hint">Qualité préférée. Pour chaque vidéo, la meilleure qualité disponible égale ou inférieure est utilisée.</string>
 </resources>

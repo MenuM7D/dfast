@@ -777,4 +777,5 @@
     <string name="o_g_savedata">डेटा बचाएँ</string>
     <string name="o_pg_playback">प्लेबैक</string>
     <string name="o_g_bgplay">बैकग्राउंड प्लेबैक</string>
+    <string name="quality_pref_hint">पसंदीदा गुणवत्ता। हर वीडियो के लिए इसके बराबर या इससे कम में उपलब्ध सबसे अच्छी गुणवत्ता इस्तेमाल होती है।</string>
 </resources>
