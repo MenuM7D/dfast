@@ -159,7 +159,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun startNextFlow() {
         autoJob?.cancel()
         autoJob = lifecycleScope.launch {
-            val n = computePick() ?: return@launch
+            val n = queueNext() ?: computePick() ?: return@launch // inside a playlist the song that follows it in the list (same rule as the Next button); elsewhere unchanged
             if (suggestOnly) { if (inFront() && endedNow()) showNextCard(n); return@launch }
             if (audioOnly) { if (stillEnded()) openAuto(n); return@launch } // audio mode: straight to the next one, no wait
             showNextCard(n)
