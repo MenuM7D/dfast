@@ -121,6 +121,7 @@ jobs:
         run: |
           grep -n -m 12 -E "^(e: |w: .*error)|error:|FAILURE:|Caused by:|Execution failed for task" "$RUNNER_TEMP/gradle.log" \
             | while IFS= read -r line; do echo "::error::$line"; done
+          grep -n -A8 -m1 "What went wrong" "$RUNNER_TEMP/gradle.log" | while IFS= read -r line; do echo "::error::$line"; done
           echo "::error::see the tail of the debug job log for the full trace"
 
       - name: List built APKs
