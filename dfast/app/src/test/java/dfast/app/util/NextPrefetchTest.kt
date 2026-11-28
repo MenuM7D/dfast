@@ -34,7 +34,7 @@ class NextPrefetchTest {
         assertTrue(act.contains("NextPrefetch.store(forUrl"))
         assertTrue(!act.contains("p.duration - p.currentPosition <= 20_000 && prefetchedFor"))
         val chain = File(j, "dfast/app/util/PlayChain.kt").readText()
-        assertTrue(chain.contains("NextPrefetch.take(c.url, shuffle) ?: pickNext(c)") && chain.contains("fun warm()"))
+        assertTrue(chain.contains("NextPrefetch.take(base.url, shuffle) ?: pickNext(base)") && chain.contains("fun warm()"))
         assertTrue(!act.contains("PlayChain.rollAhead"))
         assertTrue(chain.contains("fun rollAhead") && chain.contains("AHEAD = 1"))
         assertTrue(File(j, "dfast/app/services/PlaybackService.kt").readText().contains("PlayChain.warm()"))

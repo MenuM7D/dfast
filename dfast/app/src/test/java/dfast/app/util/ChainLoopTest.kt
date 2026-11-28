@@ -39,7 +39,7 @@ class ChainLoopTest {
     @Test fun chainGoRecordsEverySwitch() {
         val chain = File(j, "dfast/app/util/PlayChain.kt").readText()
         val go = chain.substring(chain.indexOf("private fun go("), chain.indexOf("private suspend fun pickNext"))
-        assertTrue(go.contains("AutoplayState.played(t.url)") && go.contains("AutoplayState.playedMeta(t.author, t.title)"))
+        assertTrue(go.contains("AutoplayState.played(tt.url)") && go.contains("AutoplayState.playedMeta(tt.author, tt.title)"))
         assertTrue(go.indexOf("playStream") < go.indexOf("AutoplayState.played"))
     }
     @Test fun autoplayToggleAppliesAtOnce() {
