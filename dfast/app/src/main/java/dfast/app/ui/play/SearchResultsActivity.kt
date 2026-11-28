@@ -409,7 +409,10 @@ class SearchResultsActivity : AppCompatActivity() {
         row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-            startActivity(PlayerActivity.intent(this, queue[i], queue.drop(i + 1), ri))
+            // a playlist keeps the WHOLE list with the opened song inside it: the player continues from that playlist (next, end of song, previous).
+            // Other lists (search results, a channel) keep passing only what follows, so their autoplay is unchanged.
+            val q = if (playlistUrl != null) queue else queue.drop(i + 1)
+            startActivity(PlayerActivity.intent(this, queue[i], q, ri))
         }
         dfast.app.util.Press.card(row)
         return row
