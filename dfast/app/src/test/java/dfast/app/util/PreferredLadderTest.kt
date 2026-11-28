@@ -99,4 +99,22 @@ class PreferredLadderTest {
             assertTrue(f, t.contains("QualityScaleBinder.noteFor(requireContext(), id)"))
         }
     }
+
+    @Test fun freshLadderCardStartsOn720pAnd192k() {
+        assertEquals("720p_dfastgeneric", QualityScaleBinder.defaultPick(true, "best", false))
+        assertEquals("192kbps_dfastgeneric", QualityScaleBinder.defaultPick(false, "ba", false))
+        // the default ids select the 720p and 192k rungs
+        assertEquals(4, QualityScaleBinder.ladderFor("720p_dfastgeneric", best)!!.selected)
+        assertEquals(4, QualityScaleBinder.ladderFor("192kbps_dfastgeneric", best)!!.selected)
+        // nothing is overridden once the user picked (even Best), or when another quality is already chosen (a saved setting)
+        assertNull(QualityScaleBinder.defaultPick(true, "best", true))
+        assertNull(QualityScaleBinder.defaultPick(false, "ba", true))
+        assertNull(QualityScaleBinder.defaultPick(true, "1080p_dfastgeneric", false))
+        assertNull(QualityScaleBinder.defaultPick(false, "160kbps_dfastgeneric", false))
+        assertNull(QualityScaleBinder.defaultPick(true, "worst", false))
+        val b = src("java/dfast/app/ui/downloadcard/QualityScaleBinder.kt")
+        val ladderPart = b.substring(b.indexOf("// no real list"))
+        assertTrue(ladderPart.contains("card.post { pick(def) }") && ladderPart.contains("card.setTag(R.id.bitrate, true)"))
+        assertFalse(b.substring(b.indexOf("if (r != null)"), b.indexOf("// no real list")).contains("defaultPick")) // real-level cards never get a default
+    }
 }

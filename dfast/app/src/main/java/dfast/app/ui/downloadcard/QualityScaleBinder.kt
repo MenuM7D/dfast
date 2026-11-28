@@ -35,9 +35,17 @@ object QualityScaleBinder {
         val lad = ladderFor(chosen.format_id, best)
         if (lad == null) { v.visibility = View.GONE; hint(card, null); chips(card, false); return }
         val pick = card.getTag(R.id.quality_pref_hint) as? ((String) -> Unit)
-        v.setLadder(lad.labels, lad.selected, pick?.let { f -> { i: Int -> f(lad.ids[i]) } })
+        // a pick made on the bar is the user's: from then on the card never goes back to the default
+        v.setLadder(lad.labels, lad.selected, pick?.let { f -> { i: Int -> card.setTag(R.id.bitrate, true); f(lad.ids[i]) } })
+        // a fresh card starts on 720p / 192k (only while nothing was picked and the format is still the app's untouched Best)
+        val def = defaultPick(lad.video, chosen.format_id, card.getTag(R.id.bitrate) == true)
+        if (def != null && pick != null) card.post { pick(def) }
         v.visibility = View.VISIBLE; hint(card, if (lad.video) R.string.quality_pref_hint else R.string.quality_pref_hint_audio); chips(card, true)
     }
+
+    /** The generic id a fresh ladder card starts on, or null when it must stay as it is (the user picked, or a quality other than the untouched Best is already chosen, e.g. one saved in the settings). */
+    fun defaultPick(video: Boolean, chosenId: String, userPicked: Boolean): String? =
+        if (userPicked || chosenId != (if (video) "best" else "ba")) null else if (video) "720p_dfastgeneric" else "192kbps_dfastgeneric"
 
     /** true while the card shows the preferred-quality ladder (new source, no real levels); its own bar picks the quality, so the card does not open the format sheet */
     fun ladderOn(card: View) = card.getTag(R.id.container) == true
