@@ -119,8 +119,14 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        val downloadItem = getDownloadItem()
-        arguments?.putSerializable("type", downloadItem.type)
+        // Only the tab is needed here. Reading it from the tab bar cannot fail, unlike reading the
+        // page fragment, which may not be attached when the app goes to the background.
+        if (!::tabLayout.isInitialized) return
+        arguments?.putSerializable("type", when (tabLayout.selectedTabPosition) {
+            0 -> DownloadType.audio
+            1 -> DownloadType.video
+            else -> DownloadType.command
+        })
     }
 
     @SuppressLint("RestrictedApi", "InflateParams", "SetTextI18n")
@@ -627,22 +633,9 @@ class ObserveSourcesBottomSheetDialog : BottomSheetDialogFragment() {
         show(0)
     }
 
-    private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem{
-        return when(selectedTabPosition){
-            0 -> {
-                val f = fragmentManager?.findFragmentByTag("f0") as DownloadAudioFragment
-                f.downloadItem
-            }
-            1 -> {
-                val f = fragmentManager?.findFragmentByTag("f1") as DownloadVideoFragment
-                f.downloadItem
-            }
-            else -> {
-                val f = fragmentManager?.findFragmentByTag("f2") as DownloadCommandFragment
-                f.downloadItem
-            }
-        }
+    private fun getDownloadItem(selectedTabPosition: Int = tabLayout.selectedTabPosition) : DownloadItem {
+        // same page instances the pager shows (the other download sheets read them the same way)
+        return fragmentAdapter.getDownloadItem(selectedTabPosition)
     }
 
 }
-
