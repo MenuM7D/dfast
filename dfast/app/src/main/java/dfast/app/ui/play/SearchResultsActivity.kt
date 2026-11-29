@@ -203,9 +203,11 @@ class SearchResultsActivity : AppCompatActivity() {
 
     override fun onDestroy() { runCatching { web.destroy() }; mini?.release(); mini = null; super.onDestroy() }
 
-    private fun sendToDownload(url: String, ref: MediaRef? = null) {
+    private fun sendToDownload(url: String, ref: MediaRef? = null, wholePlaylist: Boolean = false) {
         runCatching {
             startActivity(Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra(Intent.EXTRA_TEXT, url)
+                // whole list: the picker comes first, and the type follows the tab the list was opened from (Music = audio, Video = video)
+                .apply { if (wholePlaylist) { putExtra("PL_PICK", true); putExtra("PL_TYPE", if (audioOrigin) "audio" else "video"); putExtra("TYPE", if (audioOrigin) "audio" else "video") } }
                 .apply { if (ref != null) { putExtra("pre_title", ref.title); putExtra("pre_author", ref.author); putExtra("pre_thumb", ref.thumb); putExtra("pre_duration", ref.duration); putExtra("TYPE", if (ref.audio) "audio" else "video") } })
         }
     }
@@ -514,7 +516,7 @@ class SearchResultsActivity : AppCompatActivity() {
         fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
             dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
         }
-        row1.addView(pill(getString(R.string.o_download_all), R.drawable.ic_o_download, true) { playlistUrl?.let { sendToDownload(it) } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        row1.addView(pill(getString(R.string.o_download_all), R.drawable.ic_o_download, true) { playlistUrl?.let { sendToDownload(it, wholePlaylist = true) } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         row1.addView(pill(getString(R.string.o_select), R.drawable.ic_o_checkbox, selecting) { selecting = !selecting; selected.clear(); render(lastItems) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         row1.addView(pill(getString(R.string.o_save_offline_n), R.drawable.ic_o_offline, false) { offlineDialog(lastStreams) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         row1.addView(pill(getString(R.string.play_add_to_playlist), R.drawable.ic_o_add, false) {

@@ -1,5 +1,6 @@
 <!-- whatsnew:ar -->
 - إعدادات > التشغيل: جودة الفيديو وجودة الأغاني عند الفتح، منفصلتان للواي فاي وبيانات الجوال. الخيارات الموجودة فعلاً فقط، وإن لم توجد الجودة المختارة تُستخدم الأقرب أدنى منها. تلقائي كما كان.
+- تنزيل قائمة تشغيل كاملة: الاختيار أولًا دون ورقة فارغة قبله، ونوع التنزيل يتبع التبويب (موسيقى = صوت، فيديو = فيديو).
 - الأغلفة دون إنترنت: غلاف كل أغنية محفوظة يُحفظ معها ويظهر دون إنترنت (افتح صفحة «المحفوظ دون إنترنت» مرة واحدة مع الإنترنت للمحفوظات القديمة).
 - قائمة تشغيل محفوظة دون إنترنت: يظهر زر قائمة التشغيل و«التالي» يتابع منها دون إنترنت.
 - لا حلقات في «التالي»: ذاكرة للمشغَّل مؤخرًا تمنع العودة إلى أغنية سبقتها مباشرة (أ ثم ب ثم أ)، مع قوائم بديلة عند امتلاء القائمة. الاختيار لا يتغير حين لا يوجد خطر تكرار.
@@ -49,6 +50,7 @@
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
+- Downloading a whole playlist: the selection comes first with no empty sheet before it, and the type follows the tab (Music = audio, Video = video).
 - Covers offline: the cover of each saved song is kept with it and shows without internet (open the Offline page once with internet for older saves).
 - Playlist saved offline: the playlist chip shows and Next continues inside it without internet.
 - No loops in Next: a memory of what played lately stops a return to the song just before (A, B, A) and tries the other lists when one is exhausted. Picks are unchanged when there is no loop risk.

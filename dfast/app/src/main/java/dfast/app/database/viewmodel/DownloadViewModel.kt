@@ -725,7 +725,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     }
 
 
-    fun turnResultItemsToProcessingDownloads(itemIDs: List<Long>, downloadNow: Boolean = false) = viewModelScope.launch(Dispatchers.IO) {
+    fun turnResultItemsToProcessingDownloads(itemIDs: List<Long>, downloadNow: Boolean = false, givenType: DownloadType? = null) = viewModelScope.launch(Dispatchers.IO) {
         val job = viewModelScope.launch(Dispatchers.IO) {
             repository.deleteProcessing()
             processingItems.emit(true)
@@ -733,7 +733,7 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
                 val toInsert = mutableListOf<DownloadItem>()
                 itemIDs.forEachIndexed { index, id ->
                     val item = resultRepository.getItemByID(id) ?: return@forEachIndexed
-                    val preferredType = getDownloadType(url = item.url).toString()
+                    val preferredType = getDownloadType(givenType, url = item.url).toString()
                     val downloadItem = createDownloadItemFromResult(result = item, givenType = DownloadType.valueOf(
                         preferredType
                     ))

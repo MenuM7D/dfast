@@ -9,6 +9,7 @@ import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
+import dfast.app.database.enums.DownloadType
 import android.widget.TextView
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -225,6 +226,8 @@ class SelectPlaylistItemsDialog : BottomSheetDialogFragment(), PlaylistAdapter.O
             ok.isEnabled = false
             lifecycleScope.launch(Dispatchers.IO) {
                 val selectedIds = getSelectedIDs()
+                // opened from a list in the app: the type is the tab's (Music = audio, Video = video); anywhere else the setting decides, as before
+                val tabType = requireActivity().intent.getStringExtra("PL_TYPE")?.let { runCatching { DownloadType.valueOf(it) }.getOrNull() }
                 if (selectedIds.size == 1){
                     val resultItem = resultViewModel.getByID(selectedIds.first())!!
                     downloadCardViewModel.setResultItem(resultItem)
@@ -232,11 +235,11 @@ class SelectPlaylistItemsDialog : BottomSheetDialogFragment(), PlaylistAdapter.O
                     withContext(Dispatchers.Main){
                         findNavController().navigate(R.id.action_selectPlaylistItemsDialog_to_downloadBottomSheetDialog, bundleOf(
                             Pair("result", resultItem),
-                            Pair("type", downloadViewModel.getDownloadType(url = resultItem.url)),
+                            Pair("type", downloadViewModel.getDownloadType(tabType, url = resultItem.url)),
                         ))
                     }
                 }else{
-                    downloadViewModel.turnResultItemsToProcessingDownloads(selectedIds)
+                    downloadViewModel.turnResultItemsToProcessingDownloads(selectedIds, givenType = tabType)
                     withContext(Dispatchers.Main){
                         findNavController().navigate(R.id.action_selectPlaylistItemsDialog_to_downloadMultipleBottomSheetDialog)
                     }

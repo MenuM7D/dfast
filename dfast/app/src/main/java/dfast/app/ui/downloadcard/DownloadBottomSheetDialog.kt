@@ -74,6 +74,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var resultViewModel: ResultViewModel
     private lateinit var downloadCardViewModel: DownloadCardViewModel
     private lateinit var behavior: BottomSheetBehavior<View>
+    private var hideForPicker = false
+    private fun showAfterPicker() { if (hideForPicker) { hideForPicker = false; (view.parent as? View)?.visibility = View.VISIBLE } }
     private lateinit var commandTemplateViewModel : CommandTemplateViewModel
     private lateinit var sharedPreferences : SharedPreferences
     private lateinit var updateItem : Button
@@ -131,6 +133,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         super.setupDialog(dialog, style)
         view = LayoutInflater.from(context).inflate(R.layout.download_bottom_sheet, null)
         dialog.setContentView(view)
+        // a whole playlist from the app: the sheet stays out of sight while the list loads (the picker comes first); a single result brings it back
+        if (requireActivity().intent.getBooleanExtra("PL_PICK", false)) {
+            hideForPicker = true
+            (view.parent as? View)?.visibility = View.INVISIBLE
+            Toast.makeText(requireContext(), getString(R.string.loading), Toast.LENGTH_SHORT).show()
+            view.postDelayed({ if (isAdded) showAfterPicker() }, 30000)
+        }
         dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
         parentActivity = activity as BaseActivity
 
@@ -586,6 +595,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     lifecycleScope.launch(Dispatchers.Main) {
                         if (result.size == 1 && result[0] != null) {
                             val res = result[0]!!
+                            showAfterPicker()
                             fragmentAdapter.setResultItem(res)
 
                             title.visibility = View.VISIBLE
