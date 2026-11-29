@@ -20,7 +20,7 @@ class PlaylistEntryPointsTest {
     @Test fun searchPlaylistsTabOpensPlaylistScreen() {
         val s = src("ui/play/SearchResultsActivity.kt")
         assertTrue(s.contains("\"playlists\" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }"))
-        assertTrue(s.substringAfter("private fun playlistRow").substringBefore("private fun updateSel").contains("playlistIntent(this, p.url, p.name)"))
+        assertTrue(s.substringAfter("private fun playlistRow").substringBefore("private fun updateSel").contains("playlistIntent(this, p.url, p.name, audioOrigin)"))
     }
     // 2. The playlist screen: tapping a song queues the whole list
     @Test fun playlistScreenPassesWholeQueue() {
@@ -35,7 +35,7 @@ class PlaylistEntryPointsTest {
     }
     // 4. Music tab / featured playlist cards
     @Test fun homeFeaturedCardsOpenPlaylistScreen() {
-        assertTrue(src("ui/home/HomeFeed.kt").contains("SearchResultsActivity.playlistIntent(ctx, \"https://www.youtube.com/playlist?list=\" + c.playlistId, c.title)"))
+        assertTrue(src("ui/home/HomeFeed.kt").contains("SearchResultsActivity.playlistIntent(ctx, \"https://www.youtube.com/playlist?list=\" + c.playlistId, c.title, audio = true)"))
     }
     // 5. Library / own playlists pass the whole list
     @Test fun libraryListsPassWholeList() {
@@ -83,5 +83,22 @@ class PlaylistEntryPointsTest {
         // a list opened from inside it keeps the origin; a normal search or channel does not set it
         assertTrue(s.contains("playlistIntent(this, p.url, p.name, audioOrigin)"))
         assertFalse(h.contains("channelIntent(ctx, \"https://www.youtube.com/channel/\" + c.id, c.name, "))
+    }
+
+    // beta.19: the playlist page has a header (Music family compact with square cover, YouTube family wide cover), Play and Shuffle
+    @Test fun playlistPageHasHeaderForBothFamilies() {
+        val s = src("ui/play/SearchResultsActivity.kt")
+        assertTrue(s.contains("if (playlistUrl != null) { list.addView(playlistHeader(queue)); list.addView(playlistBar()) }"))
+        assertTrue(s.contains("private fun playlistHeader(queue: List<MediaRef>)"))
+        // the family follows where the list was opened from
+        assertTrue(s.contains("image(cover, 110, 110, false)") && s.contains("image(cover, 320, 180, false)"))
+        assertTrue(s.contains("if (playlistUrl != null && audioOrigin && !selecting) musicRow(s, queue, i) else videoRow(s, queue, i)"))
+        // play and shuffle queue the WHOLE playlist; shuffle uses the app-wide shuffle state
+        val h = s.substringAfter("private fun playlistHeader").substringBefore("private fun musicRow")
+        assertTrue(h.contains("playlist = true"))
+        assertTrue(h.contains("PlayState.setShuffle(true)") && h.contains("PlayState.setShuffle(false)"))
+        assertTrue(h.contains("R.string.o_play_all") && h.contains("R.string.o_shuffle_queue"))
+        // the row tap is the same call as videoRow (whole queue, playlist = true)
+        assertTrue(s.substringAfter("private fun musicRow").substringBefore("private fun playlistRow").contains("PlayerActivity.intent(this, queue[i], queue, ri, playlist = true)"))
     }
 }

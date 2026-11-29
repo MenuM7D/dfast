@@ -328,8 +328,8 @@ class SearchResultsActivity : AppCompatActivity() {
             else -> {
                 if (channelUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) items.filterIsInstance<ChannelInfoItem>().firstOrNull()?.let { list.addView(channelCard(it)) }
                 if (streams.isEmpty() && kind != dfast.app.util.SearchFilter.Kind.ALL) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
-                if (playlistUrl != null) list.addView(playlistBar())
-                streams.forEachIndexed { i, s -> list.addView(videoRow(s, queue, i)) }
+                if (playlistUrl != null) { list.addView(playlistHeader(queue)); list.addView(playlistBar()) }
+                streams.forEachIndexed { i, s -> list.addView(if (playlistUrl != null && audioOrigin && !selecting) musicRow(s, queue, i) else videoRow(s, queue, i)) }
             }
         }
     }
@@ -417,6 +417,66 @@ class SearchResultsActivity : AppCompatActivity() {
             // Other lists (search results, a channel) keep passing only what follows, so their autoplay is unchanged.
             val q = if (playlistUrl != null) queue else queue.drop(i + 1)
             startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null))
+        }
+        dfast.app.util.Press.card(row)
+        return row
+    }
+
+    /** Playlist page header. Music family (opened from the Music tab): compact, square cover beside the title. YouTube family: wide cover card. Real data only: title, cover and count come from the list itself. */
+    private fun playlistHeader(queue: List<MediaRef>): View {
+        val title = intent.getStringExtra("channel_name") ?: ""
+        val sub = getString(R.string.o_playlist) + (if (queue.isNotEmpty()) " \u00B7 " + queue.size else "")
+        val cover = queue.firstOrNull()?.thumb.orEmpty()
+        fun play(i: Int) {
+            val s = lastStreams.getOrNull(i) ?: return
+            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+        }
+        fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
+            dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
+        }
+        val buttons = LinearLayout(this).apply {
+            addView(pill(getString(R.string.o_play_all), R.drawable.ic_o_play, true) {
+                if (queue.isNotEmpty()) { dfast.app.util.PlayState.setShuffle(false); play(0) }
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            addView(pill(getString(R.string.o_shuffle_queue), R.drawable.ic_o_shuffle, false) {
+                if (queue.isNotEmpty()) { dfast.app.util.PlayState.setShuffle(true); play(queue.indices.random()) }
+            }, LinearLayout.LayoutParams(-2, -2))
+        }
+        fun titleView() = TextView(this).apply { text = title; textSize = if (audioOrigin) 20f else 19f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        fun subView() = TextView(this).apply { text = sub; textSize = 13f; setTextColor(OrbitColors.inkSoft(context)); setPadding(0, dp(4), 0, dp(10)) }
+        if (audioOrigin) {
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+            row.addView(image(cover, 110, 110, false), LinearLayout.LayoutParams(dp(110), dp(110)))
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(titleView()); col.addView(subView())
+            col.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) })
+            row.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+            return row
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(14))
+            background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(OrbitColors.glass2(this@SearchResultsActivity)) }
+        }
+        card.addView(image(cover, 320, 180, false), LinearLayout.LayoutParams(-1, dp(190)))
+        card.addView(titleView().apply { setPadding(dp(4), dp(12), dp(4), 0) })
+        card.addView(subView().apply { setPadding(dp(4), dp(4), dp(4), dp(10)) })
+        card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) })
+        return FrameLayout(this).apply { setPadding(dp(12), dp(8), dp(12), dp(4)); addView(card) }
+    }
+
+    /** Music family row: square cover, title and artist, length, menu. Same tap as videoRow (whole playlist queued). */
+    private fun musicRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(6), dp(6)) }
+        row.addView(image(queue[i].thumb, 52, 52, false), LinearLayout.LayoutParams(dp(52), dp(52)))
+        row.addView(texts(s.name, queue[i].author, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        val d = fmtDur(s.duration)
+        if (d.isNotEmpty()) row.addView(TextView(this).apply { text = d; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
+        row.addView(moreBtn(queue[i], s.url))
+        row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
+        row.setOnClickListener {
+            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
         }
         dfast.app.util.Press.card(row)
         return row
