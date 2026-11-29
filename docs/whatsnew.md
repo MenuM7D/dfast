@@ -51,7 +51,7 @@
 - قوائم التشغيل: صفحة القائمة تعرض أغاني القائمة نفسها فقط، دون فيديوهات مقترحة من يوتيوب، وعدد الرأس يطابق ما في القائمة.
 - تنزيل القائمة: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بنفس الأغاني الظاهرة في الصفحة (دون إعادة جلب)، و«تنزيل المحدد» يحمّل كل ما حددته وليس أغنية واحدة، وقوائم التشغيل الطويلة تُجلب كاملة.
 - إصلاح انهيار «تنزيل الكل» و«تنزيل المحدد» الذي ظهر في النسخة السابقة.
-- ورقة «تنزيل الكل» و«تنزيل المحدد»: تُقرأ الجودات بالتوازي (أربع أغانٍ معاً) فتظهر الأحجام أسرع بكثير، ولا يبقى المقياس فارغاً أثناء القياس.
+- ورقة «تنزيل الكل» و«تنزيل المحدد»: تُقرأ الجودات بالتوازي (أربع أغانٍ معاً) فتظهر الأحجام أسرع بكثير، ولا يبقى المقياس فارغاً أثناء القياس، وعبارة «جارٍ قياس الأحجام الفعلية» تختفي حين ينتهي القياس.
 - قوائم التشغيل: صفحة قائمة المكتبة تعرض الأغاني نفسها وبنفس العدد الظاهر في بطاقة «من مكتبتك» (كانت تظهر أغانٍ مقترحة وتنقص أغانٍ).
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -107,6 +107,6 @@
 - Playlists: the playlist page shows only the songs in the playlist, no suggested videos from YouTube, and the header count matches the list.
 - Playlist download: Download all and Download selected open at once with the same songs the page shows (no second fetch), Download selected now takes everything you picked instead of one song, and long playlists load in full.
 - Fixed the crash on Download all and Download selected from the previous beta.
-- Download all / Download selected sheet: qualities are now read four songs at a time in parallel, so sizes show up much sooner, and the chart is no longer empty while measuring.
+- Download all / Download selected sheet: qualities are now read four songs at a time in parallel, so sizes show up much sooner, the chart is no longer empty while measuring, and the "measuring real sizes" line clears when measuring is done.
 - Playlists: a library playlist page now shows the same songs and count as its card in "From your library" (it used to add suggested songs and miss some).
 <!-- /whatsnew -->

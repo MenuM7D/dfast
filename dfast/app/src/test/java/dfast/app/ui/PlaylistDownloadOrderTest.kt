@@ -59,4 +59,9 @@ class PlaylistDownloadSheetTest {
         assertTrue(s.contains("resultViewModel.getFormatsMultiple(rest, null)")) // the old loader stays as the fallback
         assertTrue(s.contains("if (any || measuring)") && !s.contains("if (b != null && !measuring)"))
     }
+    @Test fun measuringLineClearsWhenEveryLinkHasAnAnswerOrTheTimeCapHits() {
+        val s = src("java/dfast/app/ui/downloadcard/PlaylistDownloadSheet.kt")
+        assertTrue(s.contains("withTimeoutOrNull(30_000L + 8_000L * rest.size)"))
+        assertTrue(s.contains("if (items.all { synchronized(formats) { it.url in formats } }) measuring = false"))
+    }
 }

@@ -162,7 +162,8 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
                 }
                 rest = missing.filter { synchronized(formats) { it !in formats } }
             }
-            if (rest.isNotEmpty()) runCatching {
+            // the "measuring" line must never outlive the work: a time cap for the slow loader, and it clears as soon as every link has an answer
+            if (rest.isNotEmpty()) runCatching { kotlinx.coroutines.withTimeoutOrNull(30_000L + 8_000L * rest.size) {
                 resultViewModel.getFormatsMultiple(rest, null) { p ->
                     if (p.unavailable) { downloadViewModel.removeUnavailableDownloadAndResultByURL(p.url); synchronized(formats) { formats[p.url] = emptyList() } }
                     else {
@@ -171,9 +172,9 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
                         synchronized(formats) { formats[p.url] = real }
                     }
                     measured++
-                    lifecycleScope.launch(Dispatchers.Main) { if (isAdded) refresh() }
+                    lifecycleScope.launch(Dispatchers.Main) { if (isAdded) { if (items.all { synchronized(formats) { it.url in formats } }) measuring = false; refresh() } }
                 }
-            }
+            } }
             withContext(Dispatchers.Main) { if (isAdded) { measuring = false; refresh() } }
         }
     }
