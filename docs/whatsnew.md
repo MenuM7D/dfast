@@ -1,4 +1,5 @@
 <!-- whatsnew:ar -->
+- إعدادات > التشغيل: جودة الفيديو وجودة الأغاني عند الفتح، منفصلتان للواي فاي وبيانات الجوال. الخيارات الموجودة فعلاً فقط، وإن لم توجد الجودة المختارة تُستخدم الأقرب أدنى منها. تلقائي كما كان.
 - زر "التالي" بقى أسرع: التطبيق بيجهز الأغنية الجاية وإنت سامع الحالية، من غير تحميل صوت أو فيديو. التشغيل التلقائي والعشوائي زي ما هم.
 - كارت الجودة بتصميم جديد (مقياس) للصوت والفيديو، والأحجام ظاهرة، وصلحنا قفلة الصفحة الرئيسية وقص النصوص وشريط الخطوات.
 - زر "التالي" من إشعار التشغيل مبقاش بيلف بين نفس الأغنيتين: كل تبديل من الإشعار بيتسجل في ذاكرة التشغيل التلقائي، والتالي بيحترم ترتيب قايمتك الأول. اختيار "ذات صلة" نفسه ما اتغيرش.
@@ -44,6 +45,7 @@
 - الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة أثناء مشاهدة الفيديو لتخفيف التقطيع واستهلاك البيانات، ويعود التجهيز عند الخروج من التطبيق كالصوت. وعند الخروج من التطبيق يتوقف تحميل الفيديو ويبقى الصوت فقط، وتعود الصورة عند العودة. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
+- Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
 - New quality card (a scale) for audio and video, sizes shown, plus fixes for a Home crash, clipped text and the step bar.
 - "Next" from the playback notification no longer bounces between the same two songs: every switch from the notification is now recorded in the autoplay memory, and Next respects your playlist order first. The "Related" pick itself is unchanged.
