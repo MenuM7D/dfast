@@ -53,4 +53,10 @@ class PlaylistDownloadSheetTest {
         val s = src("java/dfast/app/ui/downloadcard/DownloadBottomSheetDialog.kt")
         assertFalse(s.contains("PlaylistDownloadSheet"))
     }
+    @Test fun sheetReadsQualitiesInParallelAndNeverGoesBlank() {
+        val s = src("java/dfast/app/ui/downloadcard/PlaylistDownloadSheet.kt")
+        assertTrue(s.contains("Semaphore(4)") && s.contains("NewPipeUtil(requireContext().applicationContext).getFormats(u)"))
+        assertTrue(s.contains("resultViewModel.getFormatsMultiple(rest, null)")) // the old loader stays as the fallback
+        assertTrue(s.contains("if (any || measuring)") && !s.contains("if (b != null && !measuring)"))
+    }
 }

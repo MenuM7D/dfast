@@ -31,6 +31,11 @@ import dfast.app.util.UiUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import dfast.app.util.Extensions.isYoutubeURL
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
+import dfast.app.util.extractors.newpipe.NewPipeUtil
 import kotlinx.coroutines.withContext
 
 /**
@@ -45,7 +50,7 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
     private lateinit var root: View
     private var items: List<DownloadItem> = emptyList()
     private val formats = HashMap<String, List<Format>>()
-    private var measured = 0
+    @Volatile private var measured = 0
     private var measuring = false
     private var type = DownloadType.video
     private var levels: List<Lvl> = emptyList()
@@ -134,8 +139,31 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
         if (missing.isEmpty()) return
         measuring = true; refresh(false)
         lifecycleScope.launch(Dispatchers.IO) {
+            // fast path: YouTube links are read in parallel (4 at a time) with the app's own extractor, one call per link, instead of one slow sequential yt-dlp run; anything that fails falls through to the old loader below
+            var rest = missing
             runCatching {
-                resultViewModel.getFormatsMultiple(missing, null) { p ->
+                val yt = missing.filter { it.isYoutubeURL() }
+                if (yt.isNotEmpty()) {
+                    val gate = kotlinx.coroutines.sync.Semaphore(4)
+                    kotlinx.coroutines.coroutineScope {
+                        yt.map { u -> async {
+                            gate.withPermit {
+                                val r = runCatching { NewPipeUtil(requireContext().applicationContext).getFormats(u).getOrNull() }.getOrNull()
+                                val real = r?.filter { f -> !isGeneric(f) && f.format_note != "storyboard" }.orEmpty()
+                                if (real.isNotEmpty()) {
+                                    downloadViewModel.updateProcessingFormatByUrl(u, r!!)
+                                    synchronized(formats) { formats[u] = real }
+                                    synchronized(formats) { measured++ }
+                                    withContext(Dispatchers.Main) { if (isAdded) refresh() }
+                                }
+                            }
+                        } }.awaitAll()
+                    }
+                }
+                rest = missing.filter { synchronized(formats) { it !in formats } }
+            }
+            if (rest.isNotEmpty()) runCatching {
+                resultViewModel.getFormatsMultiple(rest, null) { p ->
                     if (p.unavailable) { downloadViewModel.removeUnavailableDownloadAndResultByURL(p.url); synchronized(formats) { formats[p.url] = emptyList() } }
                     else {
                         val real = p.formats.filter { f -> !isGeneric(f) && f.format_note != "storyboard" }
@@ -206,7 +234,7 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
             if (out.isEmpty()) {
                 // no real list yet (or none could be read): the app's own Best, honest and without a size
                 val b = fu.getGenericVideoFormats(resources).firstOrNull { it.format_id == "best" }
-                if (b != null && !measuring) out.add(Lvl(getString(R.string.best_quality), "", 0, false, 0, "", "", 0) { it -> it.format = b.copy() })
+                if (b != null) out.add(Lvl(getString(R.string.best_quality), "", 0, false, 0, "", "", 0) { it -> it.format = b.copy() })
             }
         } else {
             val withM4a = items.filter { it -> fmtsOf(it).any { f -> noVideo(f) && isM4a(f) } }
@@ -222,7 +250,7 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
                 })
             }
             val any = items.any { fmtsOf(it).any { f -> noVideo(f) } }
-            if (any) {
+            if (any || measuring) {
                 for ((br, tag) in listOf(70 to getString(R.string.tag_low), 128 to "", 160 to "", 320 to getString(R.string.tag_slow))) {
                     var sum = 0L; var known = 0
                     items.forEach { it -> val d = parseDur(it.duration); if (d > 0) { sum += br * 1000L / 8 * d; known++ } }
