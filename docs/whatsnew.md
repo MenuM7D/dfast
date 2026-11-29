@@ -31,6 +31,9 @@
 - وضع الصوت والفيديو صار للجلسة: من الموسيقى صوت، ومن يوتيوب والبحث فيديو، ويستمر مع التالي والسابق، ولا يبقى عالقاً بعد ذلك.
 - ذات صلة والتالي والسابق وإشعار التشغيل يعتمدون الآن على القائمة المعروضة نفسها: راديو يوتيوب ميوزك في وضع الصوت وشريط يوتيوب في وضع الفيديو.
 - زر جديد "قائمة التشغيل" بين خيارات ذات صلة: يظهر أولاً عند الفتح من قائمة أو ألبوم، ويختفي في الفتح العادي.
+- تمت إزالة خيار تغيير أيقونة التطبيق بالكامل، وتبقى الأيقونة الافتراضية.
+- قائمة التشغيل التي تُفتح من تبويب الموسيقى تُشغَّل الآن كصوت وليس كفيديو.
+- صفحة قائمة التشغيل بتصميم جديد: غلاف وعنوان وعدد الأغاني وزرا «تشغيل الكل» و«عشوائي». من الموسيقى ترويسة مدمجة بغلاف مربع وصفوف مدمجة، ومن يوتيوب بطاقة بغلاف عريض. الغلاف هو صورة القائمة، وإن لم تتوفر فصورة أول أغنية.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -65,4 +68,7 @@
 - Audio/video mode is now per session: Music opens audio, YouTube and Search open video, it follows Next and Previous, and no longer sticks afterwards.
 - Related, Next, Previous and the media card now use the same list that is shown: YouTube Music radio in audio mode, the YouTube sidebar in video mode.
 - A new Playlist chip among the Related choices: shown first when you open from a playlist or album, hidden on a normal open.
+- The app icon option is removed; the default icon stays.
+- A playlist opened from the Music tab now plays as audio, not video.
+- New playlist page: cover, title, song count, and Play all and Shuffle buttons. From Music: a compact header with a square cover and compact rows. From YouTube: a wide cover card. The cover is the playlist's own picture, or the first song's art when there is none.
 <!-- /whatsnew -->
