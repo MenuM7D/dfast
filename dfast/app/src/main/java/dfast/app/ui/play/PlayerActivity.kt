@@ -1403,23 +1403,21 @@ class PlayerActivity : AppCompatActivity() {
         val specs: List<Pair<String, String>> = if (native)
             listOfNotNull(if (songs.isNotEmpty()) "songs" to getString(R.string.o_songs) else null, if (mixes.isNotEmpty()) "mixes" to getString(R.string.o_rel_mixes) else null, if (sameCh.isNotEmpty()) "same" to getString(R.string.o_rel_same) else null)
         else if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)) else emptyList()
-        // the playlist chip is always there once there is any chip row; it is greyed and does nothing unless the song came from a playlist or album
-        val allSpecs: List<Pair<String, String>> = if (specs.isNotEmpty() || plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs
+        // the playlist chip is the first chip only while the song came from a playlist or album (hidden otherwise: a normal open looks exactly as before)
+        val allSpecs: List<Pair<String, String>> = if (plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs
         if (allSpecs.size > 1) {
             val chipsRow = LinearLayout(this).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }
             fun paint() {
                 chipsRow.removeAllViews()
                 allSpecs.forEach { (k, label) ->
                     val on = k == mode
-                    val usable = k != dfast.app.util.PlaySource.PLAYLIST || plOk
                     chipsRow.addView(chip(label, on).apply {
-                        alpha = if (usable) 1f else 0.4f
                         setTextColor(if (on) OrbitColors.pillText(this@PlayerActivity) else OrbitColors.ink(this@PlayerActivity))
                         background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) OrbitColors.pill(this@PlayerActivity) else OrbitColors.glass2(this@PlayerActivity)) }
-                        if (usable) setOnClickListener {
+                        setOnClickListener {
                             mode = k; source = k; paint(); fill()
                             dfast.app.util.NextPrefetch.clear(); prefetchedFor = ""; publishChain() // what was prepared came from the other list
-                        } else { isEnabled = false }
+                        }
                     })
                 }
             }

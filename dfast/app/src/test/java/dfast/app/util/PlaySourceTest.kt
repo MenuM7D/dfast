@@ -103,6 +103,12 @@ class SessionModeWiringTest {
         assertTrue(a.contains("videoChip.setOnClickListener { userAudio = false") && a.contains("audioChip.setOnClickListener { userAudio = true"))
     }
 
+    @Test fun playlistChipIsOnlyBuiltInsideAPlaylist() {
+        val a = src("ui/play/PlayerActivity.kt")
+        assertTrue(a.contains("if (plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs"))
+        assertFalse(a.contains("alpha = if (usable)"))
+    }
+
     @Test fun playlistEntryPointsMarkThePlaylistContext() {
         assertTrue(src("util/PlaylistQueue.kt").contains("playlist = q.size >= 2"))
         assertTrue(src("ui/play/SearchResultsActivity.kt").contains("playlist = playlistUrl != null"))
