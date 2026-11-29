@@ -37,3 +37,4 @@ Applies to every official (non-beta) release. The owner should not have to expla
 5. Beta notes may be detailed and technical. When cutting the official release, rewrite the notes from scratch from the whole change list since the last official release; never copy the beta list.
 6. Say only what is true and checked. No promises, no claims about things not verified.
 7. An official release sets `versionBuild` to 0 and `isBeta` to false in `dfast/app/build.gradle`, is tagged `vX.Y.Z` with no beta suffix, and is verified afterwards (checksums, signing certificate, that it is the latest release, and that the notes show in both languages).
+8. Verify every official asset, not only arm64: download all APKs (each architecture and the universal), run `sha256sum -c SHA256SUMS.txt` and check the signing certificate on each. Betas check only the arm64 build.
