@@ -51,6 +51,7 @@
 - قوائم التشغيل: صفحة القائمة تعرض أغاني القائمة نفسها فقط، دون فيديوهات مقترحة من يوتيوب، وعدد الرأس يطابق ما في القائمة.
 - تنزيل القائمة: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بنفس الأغاني الظاهرة في الصفحة (دون إعادة جلب)، و«تنزيل المحدد» يحمّل كل ما حددته وليس أغنية واحدة، وقوائم التشغيل الطويلة تُجلب كاملة.
 - إصلاح انهيار «تنزيل الكل» و«تنزيل المحدد» الذي ظهر في النسخة السابقة.
+- قوائم التشغيل: صفحة قائمة المكتبة تعرض الأغاني نفسها وبنفس العدد الظاهر في بطاقة «من مكتبتك» (كانت تظهر أغانٍ مقترحة وتنقص أغانٍ).
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
@@ -105,4 +106,5 @@
 - Playlists: the playlist page shows only the songs in the playlist, no suggested videos from YouTube, and the header count matches the list.
 - Playlist download: Download all and Download selected open at once with the same songs the page shows (no second fetch), Download selected now takes everything you picked instead of one song, and long playlists load in full.
 - Fixed the crash on Download all and Download selected from the previous beta.
+- Playlists: a library playlist page now shows the same songs and count as its card in "From your library" (it used to add suggested songs and miss some).
 <!-- /whatsnew -->

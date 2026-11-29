@@ -223,6 +223,46 @@ object YtAccountApi {
         return if (res.isNotEmpty()) res else videos(c, "VL$playlistId")
     }
 
+    /** Rows of a YouTube Music playlist shelf (the playlist's own songs only; suggestions live in other shelves). */
+    internal fun musicRows(arr: JSONArray?, out: MutableList<dfast.app.database.models.ResultItem>) {
+        if (arr == null) return
+        for (i in 0 until arr.length()) {
+            val rl = arr.optJSONObject(i)?.optJSONObject("musicResponsiveListItemRenderer") ?: continue
+            val id = rl.optJSONObject("playlistItemData")?.optString("videoId").orEmpty()
+            if (id.isEmpty()) continue
+            val cols = rl.optJSONArray("flexColumns")
+            fun col(k: Int) = txt(cols?.optJSONObject(k)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text"))
+            val dur = txt(rl.optJSONArray("fixedColumns")?.optJSONObject(0)?.optJSONObject("musicResponsiveListItemFixedColumnRenderer")?.optJSONObject("text"))
+            out.add(item(id, col(0), col(1).substringBefore(" \u2022 "), dur, ""))
+        }
+    }
+
+    private fun findKey(o: Any?, key: String): JSONObject? {
+        when (o) {
+            is JSONObject -> { o.optJSONObject(key)?.let { return it }; o.keys().forEach { k -> findKey(o.opt(k), key)?.let { return it } } }
+            is JSONArray -> for (i in 0 until o.length()) findKey(o.opt(i), key)?.let { return it }
+        }
+        return null
+    }
+
+    /** The playlist exactly as YouTube Music shows it (same list and count as the Home card), including songs the web page leaves out. Empty when it fails. Call off the main thread. */
+    fun musicPlaylistItems(c: Context, playlistId: String): List<dfast.app.database.models.ResultItem> {
+        val r = post(c, "browse", JSONObject().put("browseId", "VL$playlistId"), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: return emptyList()
+        val shelf = findKey(r, "musicPlaylistShelfRenderer") ?: return emptyList()
+        val out = ArrayList<dfast.app.database.models.ResultItem>()
+        musicRows(shelf.optJSONArray("contents"), out)
+        var tok = contToken(shelf.optJSONArray("continuations")).ifEmpty { webCont(shelf.optJSONArray("contents")) }
+        var pages = 0
+        while (tok.isNotEmpty() && pages < 30) {
+            val r2 = post(c, "browse", JSONObject().put("continuation", tok), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: break
+            val sc = findKey(r2, "musicPlaylistShelfContinuation")
+            if (sc != null) { musicRows(sc.optJSONArray("contents"), out); tok = contToken(sc.optJSONArray("continuations")).ifEmpty { webCont(sc.optJSONArray("contents")) } }
+            else break // a shape this reader does not know: keep what was read, never guess
+            pages++
+        }
+        return out.distinctBy { it.url }.filter { it.title.isNotBlank() }
+    }
+
     internal fun webCont(o: Any?): String {
         when (o) {
             is JSONObject -> {

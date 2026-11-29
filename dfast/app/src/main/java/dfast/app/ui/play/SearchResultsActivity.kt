@@ -303,7 +303,8 @@ class SearchResultsActivity : AppCompatActivity() {
             val id = pu.substringAfter("list=", "").substringBefore("&")
             if (id.isNotEmpty() && GoogleAccount.isSignedIn(this)) {
                 playlistTotal = -1L // the header counts what this list really holds
-                return YtAccountApi.playlistItems(this, id).map { r ->
+                // YouTube Music's own view of the playlist first (same songs and count as the Home card); the web page hides music-only songs and appends suggestions
+                return YtAccountApi.musicPlaylistItems(this, id).ifEmpty { YtAccountApi.playlistItems(this, id) }.map { r ->
                     StreamInfoItem(ServiceList.YouTube.serviceId, r.url, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                         it.uploaderName = r.author
                         it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
