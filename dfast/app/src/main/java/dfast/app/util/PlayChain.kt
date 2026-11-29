@@ -86,7 +86,8 @@ object PlayChain {
 
     /** While the song plays: keep the next [AHEAD] songs picked and their streams resolved, so Next (even tapped repeatedly) only has to switch. Safe to call often. */
     fun warm() {
-        if (!audio) return // video: nothing is prepared ahead for video (it would compete with the playing stream and costs data)
+        // video with the screen in front: nothing is prepared ahead (it would compete with the picture and costs data). Once the screen is left (background playback) it is prepared like audio
+        if (!audio && PlayNavHook.screenFront) return
         val c = cur ?: return
         if (warming == c.url) return
         warming = c.url
@@ -172,7 +173,7 @@ object PlayChain {
                 PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true)
                 // Developer mode: how long this Next took to reach the switch, and what was ready
                 if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false))
-                    android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"} | prep ahead: ${if (audio) "on" else "off (video)"}", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"} | prep ahead: ${if (audio || !PlayNavHook.screenFront) "on" else "off (video on screen)"}", android.widget.Toast.LENGTH_SHORT).show()
                 // the autoplay memory follows every switch, exactly as the player screen records a song it opens; without it A->B->C from the notification forgot B and bounced back to it
                 AutoplayState.played(tt.url); AutoplayState.playedMeta(tt.author, tt.title)
                 NavGate.settle(t)

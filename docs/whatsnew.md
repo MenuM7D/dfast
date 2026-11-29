@@ -41,7 +41,7 @@
 - «المحفوظ دون إنترنت» صفحة واحدة بمفتاح: الموسيقى (الكل، قوائم التشغيل، الأغاني) والفيديو (تشغيل الكل، القوائم، الفيديوهات) والتنزيل. الأعداد والأحجام من الملفات الموجودة فعلاً، ويمكن حذف أغنية أو قائمة كاملة.
 - «ذات صلة»: القائمة الظاهرة لأغنية تُثبَّت، و«التالي» والتشغيل التلقائي يختاران منها نفسها بنفس الخوارزمية.
 - «التالي» لا يتعلق عند أغنية لا يمكن تشغيلها: تُتخطى وتُتذكر، وتظهر رسالة بدل الصمت.
-- الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة في الخلفية لتخفيف التقطيع واستهلاك البيانات. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
+- الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة أثناء مشاهدة الفيديو لتخفيف التقطيع واستهلاك البيانات، ويعود التجهيز عند الخروج من التطبيق كالصوت. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -86,5 +86,5 @@
 - Saved offline is one page with a switch: Music (All, Playlists, Songs), Videos (Play all, playlists, videos) and Downloading. Counts and sizes come from the files that really exist, and you can delete a song or a whole playlist.
 - Related: the list shown for a song is pinned, and Next and autoplay pick from that same list with the same algorithm.
 - Next no longer gets stuck on a song that cannot play: it is skipped and remembered, and a message shows instead of silence.
-- Video: upcoming videos are no longer prepared or downloaded in the background, to cut stutter and data use. Audio is unchanged, and Developer mode shows the prep state in the Next line.
+- Video: upcoming videos are no longer prepared or downloaded while you watch, to cut stutter and data use; preparing comes back once you leave the app, like audio. Audio is unchanged, and Developer mode shows the prep state in the Next line.
 <!-- /whatsnew -->

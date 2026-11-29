@@ -35,7 +35,7 @@ class Beta19FeedbackTest {
         assertTrue(a.contains("if (userAudio && r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm("))
         assertTrue(a.contains("if (userAudio) runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil.cachedInfo("))
         assertTrue(a.contains("if (userAudio && p != null && p.isPlaying && dfast.app.util.NextPrefetch.has("))
-        assertTrue(c.contains("fun warm() {\n        if (!audio) return"))
+        assertTrue(c.contains("if (!audio && PlayNavHook.screenFront) return"))
     }
 
     @Test fun relatedListIsPinnedAndNextNeverStalls() {
