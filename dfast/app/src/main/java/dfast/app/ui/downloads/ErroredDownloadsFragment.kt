@@ -106,7 +106,7 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
             val itemTouchHelper = ItemTouchHelper(simpleCallback)
             itemTouchHelper.attachToRecyclerView(erroredRecyclerView)
         }
-        erroredRecyclerView.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        erroredRecyclerView.layoutManager = dfast.app.ui.adapter.SafeGridLayoutManager(requireContext(), resources.getInteger(R.integer.grid_size))
 
         lifecycleScope.launch {
             downloadViewModel.erroredDownloads.collectLatest {

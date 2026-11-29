@@ -12,6 +12,11 @@ import androidx.recyclerview.widget.RecyclerView
  */
 class SafeGridLayoutManager(context: Context, spanCount: Int) : GridLayoutManager(context, spanCount) {
 
+    // The crash seen on a phone came from RecyclerView's prefetch (GapWorker), which runs outside onLayoutChildren, so the catch below
+    // cannot reach it: while downloads finish the paged list shrinks and the prefetch still asks for a position that is gone.
+    // Prefetch only pre-builds rows one frame early, so these lists do without it.
+    init { isItemPrefetchEnabled = false }
+
     override fun supportsPredictiveItemAnimations(): Boolean = false
 
     override fun onLayoutChildren(recycler: RecyclerView.Recycler, state: RecyclerView.State) {

@@ -105,7 +105,7 @@ class SavedDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickLis
             val itemTouchHelper = ItemTouchHelper(simpleCallback)
             itemTouchHelper.attachToRecyclerView(savedRecyclerView)
         }
-        savedRecyclerView.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        savedRecyclerView.layoutManager = dfast.app.ui.adapter.SafeGridLayoutManager(requireContext(), resources.getInteger(R.integer.grid_size))
 
 
         lifecycleScope.launch {

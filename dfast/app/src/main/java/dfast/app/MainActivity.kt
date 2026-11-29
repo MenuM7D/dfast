@@ -33,6 +33,9 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.NavOptions
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.preference.PreferenceManager
 import com.anggrayudi.storage.file.getAbsolutePath
 import dfast.app.core.RuntimeManager
@@ -92,6 +95,27 @@ class MainActivity : BaseActivity() {
     private lateinit var downloadCardViewModel: DownloadCardViewModel
     private var navigationView: NavigationView? = null
     private var drawer: androidx.drawerlayout.widget.DrawerLayout? = null
+
+    /**
+     * The Navigation library changes pages from a menu with its own crossfade: the old and the new page are on screen together
+     * (a ghost of both, and the screen dips dark in the middle) while the drawer is still closing. This keeps the library's
+     * navigation exactly (same options, same drawer closing, same selected-item sync) and only swaps its animation
+     * for a fade-through: the old page fades out, then the new one fades in.
+     */
+    private fun fadeThroughNav(nv: NavigationView) {
+        nv.setNavigationItemSelectedListener { item ->
+            val b = NavOptions.Builder().setLaunchSingleTop(true).setRestoreState(true)
+                .setEnterAnim(R.anim.dfast_nav_in).setExitAnim(R.anim.dfast_nav_out)
+                .setPopEnterAnim(R.anim.dfast_nav_in).setPopExitAnim(R.anim.dfast_nav_out)
+            if (item.order and android.view.Menu.CATEGORY_SECONDARY == 0) b.setPopUpTo(navController.graph.findStartDestination().id, false, true)
+            val handled = try {
+                navController.navigate(item.itemId, null, b.build())
+                navController.currentDestination?.hierarchy?.any { it.id == item.itemId } == true
+            } catch (e: IllegalArgumentException) { false }
+            if (handled) (nv.parent as? androidx.drawerlayout.widget.DrawerLayout)?.closeDrawers()
+            handled
+        }
+    }
 
     fun openDrawer() { drawer?.openDrawer(androidx.core.view.GravityCompat.START) }
     private var navigationBarView: NavigationBarView? = null
@@ -161,6 +185,7 @@ class MainActivity : BaseActivity() {
         drawer = findViewById<NavigationView>(R.id.orbit_drawer_nav)?.parent as? androidx.drawerlayout.widget.DrawerLayout
         findViewById<NavigationView>(R.id.orbit_drawer_nav)?.apply {
             setupWithNavController(navController)
+            fadeThroughNav(this)
             // Library group: closed on a fresh launch, kept open while the app lives (rotation, Home button).
             if (savedInstanceState == null) libGroupOpen = false
             val libIds = intArrayOf(R.id.libraryHubActivity, R.id.offlineActivity, R.id.favoritesActivity, R.id.playlistsActivity, R.id.recentsActivity)
@@ -202,6 +227,7 @@ class MainActivity : BaseActivity() {
 
         navigationView?.apply {
             setupWithNavController(navController)
+            fadeThroughNav(this)
             //terminate button
             menu.getItem(8).setOnMenuItemClickListener {
                 fun terminateApp() {

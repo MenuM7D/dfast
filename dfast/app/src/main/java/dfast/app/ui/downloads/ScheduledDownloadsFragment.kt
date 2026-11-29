@@ -101,7 +101,7 @@ class ScheduledDownloadsFragment : Fragment(), ScheduledDownloadAdapter.OnItemCl
             val itemTouchHelper = ItemTouchHelper(simpleCallback)
             itemTouchHelper.attachToRecyclerView(scheduledRecyclerView)
         }
-        scheduledRecyclerView.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        scheduledRecyclerView.layoutManager = dfast.app.ui.adapter.SafeGridLayoutManager(requireContext(), resources.getInteger(R.integer.grid_size))
 
 
         lifecycleScope.launch {

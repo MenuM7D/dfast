@@ -76,7 +76,7 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
         activeRecyclerView = view.findViewById(R.id.download_recyclerview)
         activeRecyclerView.forceFastScrollMode()
         activeRecyclerView.adapter = activeDownloads
-        activeRecyclerView.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
+        activeRecyclerView.layoutManager = dfast.app.ui.adapter.SafeGridLayoutManager(requireContext(), resources.getInteger(R.integer.grid_size))
 
         noResults = view.findViewById(R.id.no_results)
 
