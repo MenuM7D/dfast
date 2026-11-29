@@ -1459,7 +1459,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun toggleFav() {
-        val on = PlayStore.toggleFavorite(this, ref.copy(audio = audioOnly))
+        val on = PlayStore.toggleFavorite(this, ref.copy(audio = userAudio))
         favBtn.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
         recreateFavIcon(on)
         Toast.makeText(this, if (on) getString(R.string.o_fav_added) else getString(R.string.o_fav_removed), Toast.LENGTH_SHORT).show()
