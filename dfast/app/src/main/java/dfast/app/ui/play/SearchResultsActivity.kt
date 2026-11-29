@@ -272,7 +272,8 @@ class SearchResultsActivity : AppCompatActivity() {
             // a playlist from the user's own library is often private: the signed-out extractor sees nothing, so ask YouTube with the signed-in account
             val id = pu.substringAfter("list=", "").substringBefore("&")
             if (id.isNotEmpty() && GoogleAccount.isSignedIn(this)) {
-                return YtAccountApi.videos(this, "VL$id").map { r ->
+                playlistTotal = -1L // the header counts what this list really holds
+                return YtAccountApi.playlistItems(this, id).map { r ->
                     StreamInfoItem(ServiceList.YouTube.serviceId, r.url, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                         it.uploaderName = r.author
                         it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }

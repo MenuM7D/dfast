@@ -192,6 +192,37 @@ object YtAccountApi {
         return out.distinctBy { it.url }.filter { it.title.isNotBlank() }
     }
 
+    private fun collectOwn(o: Any?, out: MutableList<dfast.app.database.models.ResultItem>) {
+        when (o) {
+            is JSONObject -> {
+                val v = o.optJSONObject("playlistVideoRenderer")
+                if (v != null) {
+                    val id = v.optString("videoId")
+                    if (id.isNotEmpty()) out.add(item(id, txt(v.optJSONObject("title")), txt(v.optJSONObject("shortBylineText") ?: v.optJSONObject("longBylineText")),
+                        txt(v.optJSONObject("lengthText")), lastThumb(v.optJSONObject("thumbnail"))))
+                }
+                o.keys().forEach { collectOwn(o.opt(it), out) }
+            }
+            is JSONArray -> for (i in 0 until o.length()) collectOwn(o.opt(i), out)
+        }
+    }
+
+    /** The playlist's own entries only (no suggested or related videos that the page also carries), every page. Falls back to videos() when the page has no playlist rows. Call off the main thread. */
+    fun playlistItems(c: Context, playlistId: String): List<dfast.app.database.models.ResultItem> {
+        val r = post(c, "browse", JSONObject().put("browseId", "VL$playlistId"))
+        val own = ArrayList<dfast.app.database.models.ResultItem>()
+        if (r != null) {
+            collectOwn(r, own)
+            var tok = webCont(r); var pages = 0
+            while (tok.isNotEmpty() && pages < 30) {
+                val r2 = post(c, "browse", JSONObject().put("continuation", tok)) ?: break
+                collectOwn(r2, own); tok = webCont(r2); pages++
+            }
+        }
+        val res = own.distinctBy { it.url }.filter { it.title.isNotBlank() }
+        return if (res.isNotEmpty()) res else videos(c, "VL$playlistId")
+    }
+
     internal fun webCont(o: Any?): String {
         when (o) {
             is JSONObject -> {

@@ -48,6 +48,7 @@
 - «ذات صلة»: القائمة الظاهرة لأغنية تُثبَّت، و«التالي» والتشغيل التلقائي يختاران منها نفسها بنفس الخوارزمية.
 - «التالي» لا يتعلق عند أغنية لا يمكن تشغيلها: تُتخطى وتُتذكر، وتظهر رسالة بدل الصمت.
 - الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة أثناء مشاهدة الفيديو لتخفيف التقطيع واستهلاك البيانات، ويعود التجهيز عند الخروج من التطبيق كالصوت. وعند الخروج من التطبيق يتوقف تحميل الفيديو ويبقى الصوت فقط، وتعود الصورة عند العودة. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
+- قوائم التشغيل: صفحة القائمة تعرض أغاني القائمة نفسها فقط، دون فيديوهات مقترحة من يوتيوب، وعدد الرأس يطابق ما في القائمة.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
@@ -99,4 +100,5 @@
 - Related: the list shown for a song is pinned, and Next and autoplay pick from that same list with the same algorithm.
 - Next no longer gets stuck on a song that cannot play: it is skipped and remembered, and a message shows instead of silence.
 - Video: upcoming videos are no longer prepared or downloaded while you watch, to cut stutter and data use; preparing comes back once you leave the app, like audio. Leaving the app also stops loading video and keeps only the sound, and the picture returns when you come back. Audio is unchanged, and Developer mode shows the prep state in the Next line.
+- Playlists: the playlist page shows only the songs in the playlist, no suggested videos from YouTube, and the header count matches the list.
 <!-- /whatsnew -->
