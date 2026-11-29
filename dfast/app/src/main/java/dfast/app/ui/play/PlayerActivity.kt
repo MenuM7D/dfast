@@ -63,6 +63,8 @@ class PlayerActivity : AppCompatActivity() {
     /** Share only exists for a real web link; with none the button is hidden (no empty gap, the others re-space). */
     private fun updateShare() { if (::shareBtn.isInitialized) shareBtn.visibility = if (dfast.app.util.ShareLink.canShare(ref.url)) View.VISIBLE else View.GONE }
     private var localUri: String? = null
+    /** false while there is no connection and no saved VIDEO copy of this song: only audio can play, so the Video chip is off (an audio-only file has no picture) */
+    @Volatile private var videoPossible = true
     /** true only when the app's own Saved-offline copy exists; a normal download keeps playing locally but is not "saved offline" */
     private var offlineSaved = false
     private val handler = Handler(Looper.getMainLooper())
@@ -1154,6 +1156,7 @@ class PlayerActivity : AppCompatActivity() {
         speedChipTv = speedChip
         fun paintChips() {
             for ((c, on) in listOf(videoChip to !audioOnly, audioChip to audioOnly)) {
+                c.alpha = if (c === videoChip && !videoPossible) 0.4f else 1f
                 c.setTextColor(if (on) OrbitColors.pillText(this) else OrbitColors.ink(this))
                 c.background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) OrbitColors.pill(this@PlayerActivity) else OrbitColors.glass2(this@PlayerActivity)) }
             }
@@ -1166,7 +1169,9 @@ class PlayerActivity : AppCompatActivity() {
             placeSpinner()
             activePlayer?.let { p -> p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, audioOnly).build() }
         }
-        videoChip.setOnClickListener { userAudio = false; val was = audioOnly; audioOnly = false; paintChips(); onModeChanged(); if (was) showCover(); frameRendered = false; handler.removeCallbacks(pictureCheck); handler.postDelayed(pictureCheck, 1500) }
+        videoChip.setOnClickListener {
+            if (!videoPossible) { if (dfast.app.util.PlayQuality.network(this) == dfast.app.util.PlayQuality.Net.OFFLINE) return@setOnClickListener; videoPossible = true; paintChips() } // back online: video is possible again
+            userAudio = false; val was = audioOnly; audioOnly = false; paintChips(); onModeChanged(); if (was) showCover(); frameRendered = false; handler.removeCallbacks(pictureCheck); handler.postDelayed(pictureCheck, 1500) }
         audioChip.setOnClickListener { userAudio = true; audioOnly = true; paintChips(); onModeChanged() }
         val speeds = floatArrayOf(1f, 1.25f, 1.5f, 2f, 0.75f)
         speedChip.setOnClickListener {
@@ -1274,6 +1279,10 @@ class PlayerActivity : AppCompatActivity() {
             dfast.app.util.ResumeStore.get(this, ref.url)?.let { seekOnReady = dfast.app.util.ResumeStore.resumeAt(it.posMs) }
         }
         if (!forceYtdlp && !audioOnly && StreamResolver.newPipeBad(ref.url)) forceYtdlp = true // NewPipe links of this video did not play before: straight to yt-dlp
+        // no connection and no saved video copy (an audio-only save has no picture): stay in audio mode and grey the Video chip; with a connection nothing changes
+        videoPossible = skipLocal || dfast.app.util.PlayQuality.network(this) != dfast.app.util.PlayQuality.Net.OFFLINE || findLocal(ref.url, video = true) != null
+        if (!videoPossible && !audioOnly) { audioOnly = true }
+        runOnUiThread { repaint() }
         localUri = if (skipLocal) null else findLocal(ref.url, video = !audioOnly)
         offlineSaved = if (skipLocal) false else hasOfflineCopy(ref.url, video = !audioOnly)
         runOnUiThread { offBtn.text = getString(when (dfast.app.util.PlaybackPick.saveState(offlineSaved, localUri != null)) {
