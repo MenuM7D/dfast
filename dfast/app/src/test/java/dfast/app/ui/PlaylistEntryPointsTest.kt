@@ -98,6 +98,8 @@ class PlaylistEntryPointsTest {
         assertTrue(h.contains("playlist = true"))
         assertTrue(h.contains("PlayState.setShuffle(true)") && h.contains("PlayState.setShuffle(false)"))
         assertTrue(h.contains("R.string.o_play_all") && h.contains("R.string.o_shuffle_queue"))
+        assertTrue(h.contains("if (queue.size > 1) addView(pill(getString(R.string.o_shuffle_queue)"))
+        assertTrue(h.contains("if (playlistTotal > 0) playlistTotal else queue.size.toLong()"))
         // the row tap is the same call as videoRow (whole queue, playlist = true)
         assertTrue(s.substringAfter("private fun musicRow").substringBefore("private fun playlistRow").contains("PlayerActivity.intent(this, queue[i], queue, ri, playlist = true)"))
     }

@@ -74,6 +74,8 @@ class SearchResultsActivity : AppCompatActivity() {
     private var selecting = false
     /** the playlist's own cover from the extractor (empty when it gives none) */
     @Volatile private var playlistCover = ""
+    /** the real total from the extractor (-1 unknown); the list loaded here can be only its first page */
+    @Volatile private var playlistTotal = -1L
     private val selected = LinkedHashSet<String>()
     private var lastItems: List<InfoItem> = emptyList()
     /** ids of videos already downloaded or saved on this phone (a check mark shows on their rows) */
@@ -263,7 +265,7 @@ class SearchResultsActivity : AppCompatActivity() {
         NewPipeUtil(this)
         val svc = NewPipe.getService(ServiceList.YouTube.serviceId)
         playlistUrl?.let { pu ->
-            val anon = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu).also { pi -> playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url) }.relatedItems.filterIsInstance<StreamInfoItem>() }.getOrDefault(emptyList())
+            val anon = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu).also { pi -> playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url); playlistTotal = pi.streamCount }.relatedItems.filterIsInstance<StreamInfoItem>() }.getOrDefault(emptyList())
             if (anon.isNotEmpty()) return anon
             // a playlist from the user's own library is often private: the signed-out extractor sees nothing, so ask YouTube with the signed-in account
             val id = pu.substringAfter("list=", "").substringBefore("&")
@@ -427,7 +429,8 @@ class SearchResultsActivity : AppCompatActivity() {
     /** Playlist page header. Music family (opened from the Music tab): compact, square cover beside the title. YouTube family: wide cover card. Real data only: title, cover and count come from the list itself. */
     private fun playlistHeader(queue: List<MediaRef>): View {
         val title = intent.getStringExtra("channel_name") ?: ""
-        val sub = getString(R.string.o_playlist) + (if (queue.isNotEmpty()) " \u00B7 " + queue.size else "")
+        val count = if (playlistTotal > 0) playlistTotal else queue.size.toLong()
+        val sub = getString(R.string.o_playlist) + (if (count > 0) " \u00B7 $count" else "")
         // cover: the playlist's own thumbnail when the extractor gives one, else the art of the first song that has one (never blank while any song has art)
         val cover = playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }
         fun play(i: Int) {
@@ -442,20 +445,21 @@ class SearchResultsActivity : AppCompatActivity() {
             addView(pill(getString(R.string.o_play_all), R.drawable.ic_o_play, true) {
                 if (queue.isNotEmpty()) { dfast.app.util.PlayState.setShuffle(false); play(0) }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-            addView(pill(getString(R.string.o_shuffle_queue), R.drawable.ic_o_shuffle, false) {
-                if (queue.isNotEmpty()) { dfast.app.util.PlayState.setShuffle(true); play(queue.indices.random()) }
+            // shuffling one song is the same as playing it: no button then
+            if (queue.size > 1) addView(pill(getString(R.string.o_shuffle_queue), R.drawable.ic_o_shuffle, false) {
+                dfast.app.util.PlayState.setShuffle(true); play(queue.indices.random())
             }, LinearLayout.LayoutParams(-2, -2))
         }
         fun titleView() = TextView(this).apply { text = title; textSize = if (audioOrigin) 20f else 19f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD) }
         fun subView() = TextView(this).apply { text = sub; textSize = 13f; setTextColor(OrbitColors.inkSoft(context)); setPadding(0, dp(4), 0, dp(10)) }
         if (audioOrigin) {
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
-            row.addView(image(cover, 110, 110, false), LinearLayout.LayoutParams(dp(110), dp(110)))
+            val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+            top.addView(image(cover, 110, 110, false), LinearLayout.LayoutParams(dp(110), dp(110)))
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(titleView()); col.addView(subView())
-            col.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) })
-            row.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
-            return row
+            col.addView(titleView()); col.addView(subView().apply { setPadding(0, dp(4), 0, 0) })
+            top.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+            // the buttons sit under the cover row at full width (design B), so both always show on a small screen
+            return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)); addView(top); addView(buttons, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) }) }
         }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(14))
