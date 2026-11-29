@@ -61,6 +61,7 @@ class NewPipeUtil(context: Context) {
     }
 
     private var sharedPreferences: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+    private val appContext: Context = context.applicationContext
     private val countryCode = sharedPreferences.getString("locale", "")!!.ifEmpty { "US" }
     private val language = LocaleUtil.currentLocale().language
     private val useAppLanguageForMetadata = sharedPreferences.getBoolean("use_app_language_for_metadata", false)
@@ -184,7 +185,7 @@ class NewPipeUtil(context: Context) {
     }.getOrDefault(emptyList())
 
     /** maxHeight = 0: the normal pick (h264 up to 720p). maxHeight > 0: exactly that height, h264 first; fails if the video has none. */
-    fun getStreamingUrlAndChapters(url: String, audioOnly: Boolean = false, exactHeight: Int = 0) : Result<Pair<List<String>, List<ChapterItem>?>> {
+    fun getStreamingUrlAndChapters(url: String, audioOnly: Boolean = false, exactHeight: Int = 0, pairAudioTier: String = dfast.app.util.PlayQuality.AUTO) : Result<Pair<List<String>, List<ChapterItem>?>> {
         try {
             val streamInfo = cachedInfo(url)
             val item = createVideoFromStream(streamInfo, url, ignoreFormatPreference = true)!!
@@ -201,7 +202,14 @@ class NewPipeUtil(context: Context) {
                 (at.firstOrNull { (it.codec ?: "").startsWith("avc", true) || (it.codec ?: "").contains("h264", true) } ?: at.firstOrNull())?.content
                     ?: return Result.failure(Throwable("No stream at ${exactHeight}p"))
             } else ((if (h264.isNotEmpty()) h264 else inRange).maxByOrNull { it.height ?: 0 } ?: videos.minByOrNull { it.height ?: Int.MAX_VALUE })?.url
-            val audioURL = withUrl.firstOrNull { it.vcodec.isBlank() || it.vcodec == "none" }?.url
+            val audioList = withUrl.filter { it.vcodec.isBlank() || it.vcodec == "none" }
+            // songs only (audioOnly, or the audio of a pair on the song screen): the quality the user set for this connection; auto keeps the first (highest) stream, as before
+            val tier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(appContext) else pairAudioTier
+            val audioURL = if (tier == dfast.app.util.PlayQuality.AUTO || audioList.size < 2) audioList.firstOrNull()?.url else {
+                val same = audioList.filter { it.lang == audioList.first().lang } // never jump to another language track
+                val kbps = same.map { it.tbr?.removeSuffix("k")?.toIntOrNull() ?: 0 }
+                same[dfast.app.util.PlayQuality.audioIndex(kbps, tier).coerceIn(0, same.size - 1)].url
+            }
 
             // audio only: just the audio stream (same one as before); a video url is used only if there is no audio stream at all
             // video + sound: a video-only link alone plays a silent picture. If NewPipe found no audio stream, fail so the

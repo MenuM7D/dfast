@@ -960,4 +960,11 @@
     <string name="quality_pref_hint">선호 화질입니다. 각 영상에서는 이 화질 이하에서 사용할 수 있는 최고 화질이 쓰입니다.</string>
     <string name="quality_pref_hint_audio">선호 음질입니다. 각 클립에서는 이 음질 이하에서 사용할 수 있는 최고 음질이 쓰입니다.</string>
     <string name="o_rel_mixes">믹스</string>
+    <string name="o_g_vq_open">열 때 동영상 화질</string>
+    <string name="o_g_aq_open">열 때 노래 음질</string>
+    <string name="o_q_wifi">Wi-Fi에서</string>
+    <string name="o_q_mobile">모바일 데이터에서</string>
+    <string name="o_q_low">가장 낮음 (데이터 절약)</string>
+    <string name="o_q_mid">보통</string>
+    <string name="o_q_high">가장 높음</string>
 </resources>

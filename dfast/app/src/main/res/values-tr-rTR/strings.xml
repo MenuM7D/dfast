@@ -878,4 +878,11 @@
     <string name="quality_pref_hint">Tercih edilen kalite. Her video için bu kaliteye eşit veya altındaki en iyi kalite kullanılır.</string>
     <string name="quality_pref_hint_audio">Tercih edilen kalite. Her klip için bu kaliteye eşit veya altındaki en iyi kalite kullanılır.</string>
     <string name="o_rel_mixes">Karışımlar</string>
+    <string name="o_g_vq_open">Açılırken video kalitesi</string>
+    <string name="o_g_aq_open">Açılırken şarkı kalitesi</string>
+    <string name="o_q_wifi">Wi-Fi\'da</string>
+    <string name="o_q_mobile">Mobil veride</string>
+    <string name="o_q_low">En düşük (veri tasarrufu)</string>
+    <string name="o_q_mid">Orta</string>
+    <string name="o_q_high">En yüksek</string>
 </resources>

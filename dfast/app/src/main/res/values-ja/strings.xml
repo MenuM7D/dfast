@@ -802,4 +802,11 @@
     <string name="quality_pref_hint">優先する画質です。各動画では、この画質以下で利用できる最高の画質が使われます。</string>
     <string name="quality_pref_hint_audio">優先する音質です。各クリップでは、この音質以下で利用できる最高の音質が使われます。</string>
     <string name="o_rel_mixes">ミックス</string>
+    <string name="o_g_vq_open">開くときの動画の画質</string>
+    <string name="o_g_aq_open">開くときの曲の音質</string>
+    <string name="o_q_wifi">Wi-Fi 接続時</string>
+    <string name="o_q_mobile">モバイルデータ接続時</string>
+    <string name="o_q_low">最低（データ節約）</string>
+    <string name="o_q_mid">中</string>
+    <string name="o_q_high">最高</string>
 </resources>

@@ -24,6 +24,8 @@ object SettingsPages {
     val pages: List<Page> = listOf(
         Page("playback", R.string.o_pg_playback, R.id.settingsPage_playback, listOf(
             Group(R.string.o_g_bgplay, "o_g_bgplay", listOf("bg_autoplay_limit", "bubble_overlay", "display_over_apps")),
+            Group(R.string.o_g_vq_open, "o_g_vq_open", listOf("q_video_wifi", "q_video_mobile")),
+            Group(R.string.o_g_aq_open, "o_g_aq_open", listOf("q_audio_wifi", "q_audio_mobile")),
         )),
         Page("downloading", R.string.downloads, R.id.settingsPage_downloading, listOf(
             Group(R.string.o_g_tap, "o_g_tap", listOf("incognito", "download_card", "quick_download", "prevent_duplicate_downloads")),

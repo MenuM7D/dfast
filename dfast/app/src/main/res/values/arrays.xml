@@ -1576,4 +1576,32 @@
         <item>240</item>
         <item>480</item>
     </string-array>
+    <string-array name="q_video_entries">
+        <item>@string/auto</item>
+        <item translatable="false">144p</item>
+        <item translatable="false">240p</item>
+        <item translatable="false">360p</item>
+        <item translatable="false">480p</item>
+        <item translatable="false">720p</item>
+    </string-array>
+    <string-array name="q_video_values" translatable="false">
+        <item>auto</item>
+        <item>144</item>
+        <item>240</item>
+        <item>360</item>
+        <item>480</item>
+        <item>720</item>
+    </string-array>
+    <string-array name="q_audio_entries">
+        <item>@string/auto</item>
+        <item>@string/o_q_low</item>
+        <item>@string/o_q_mid</item>
+        <item>@string/o_q_high</item>
+    </string-array>
+    <string-array name="q_audio_values" translatable="false">
+        <item>auto</item>
+        <item>low</item>
+        <item>mid</item>
+        <item>high</item>
+    </string-array>
 </resources>

@@ -80,7 +80,7 @@ object StreamResolver {
     /** true when a fresh resolved link for this song is already cached (the Developer-mode Next timing uses it) */
     fun isCached(url: String, audioOnly: Boolean = false): Boolean = cache[key(url, audioOnly)]?.let { SystemClock.elapsedRealtime() - it.at < TTL_MS } == true
 
-    fun forget(url: String) { fCache.remove(url);  NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("$url|h") }.forEach { cache.remove(it) } }
+    fun forget(url: String) { fCache.remove(url);  NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) } }
 
     /** yt-dlp for the first play of a video: the ONE shared listing (it also feeds the quality list and every pick), and only if that gives nothing the old single-pick run. */
     private suspend fun viaYtdlp(app: Context, url: String, audioOnly: Boolean, progressive: Boolean = false): List<String> {
@@ -146,8 +146,11 @@ object StreamResolver {
         return QualityLabels.ascending(fs.filter { it.vcodec.isNotBlank() && it.vcodec != "none" && (it.height ?: 0) > 0 }.map { QualityLabels.standard(it.height ?: 0, it.format_note) })
     }
 
-    suspend fun resolve(ctx: Context, url: String, audioOnly: Boolean, newPipeForAll: Boolean, skipNewPipe: Boolean = false, progressive: Boolean = false): List<String> {
-        val k = key(url, audioOnly) + (if (progressive) "|p" else if (skipNewPipe) "|y" else "")
+    /** [pairAudioTier]: the song quality for the audio of a video+audio pair, used by the player screen while it is in song mode (audioOnly = false here). */
+    suspend fun resolve(ctx: Context, url: String, audioOnly: Boolean, newPipeForAll: Boolean, skipNewPipe: Boolean = false, progressive: Boolean = false, pairAudioTier: String = PlayQuality.AUTO): List<String> {
+        // a song opened at a chosen quality is cached apart from the auto pick, so changing the setting or the network never serves the wrong stream
+        val tq = if (audioOnly) PlayQuality.audioTier(ctx) else pairAudioTier
+        val k = (if (tq != PlayQuality.AUTO) "q$tq" else "") + key(url, audioOnly) + (if (progressive) "|p" else if (skipNewPipe) "|y" else "")
         cache[k]?.let { if (SystemClock.elapsedRealtime() - it.at < TTL_MS) { StartupTrace.mark("resolve-end", "cache"); return it.urls } }
         StartupTrace.mark("resolve-start")
         val app = ctx.applicationContext
@@ -157,7 +160,7 @@ object StreamResolver {
         var triedYtdlp = false
         if (!progressive && !skipNewPipe && (newPipeForAll || url.isYoutubeURL())) {
             val np = scope.async {
-                runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
+                runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
             }
             val r = withTimeoutOrNull(PATIENCE_MS) { np.await() }
             if (!r.isNullOrEmpty()) { urls = r; via = "newpipe" }

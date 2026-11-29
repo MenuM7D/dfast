@@ -971,4 +971,11 @@
     <string name="quality_pref_hint">首选画质。每个视频会使用不高于此画质的最佳可用画质。</string>
     <string name="quality_pref_hint_audio">首选音质。每个片段会使用不高于此音质的最佳可用音质。</string>
     <string name="o_rel_mixes">合辑</string>
+    <string name="o_g_vq_open">打开时的视频画质</string>
+    <string name="o_g_aq_open">打开时的歌曲音质</string>
+    <string name="o_q_wifi">使用 Wi-Fi 时</string>
+    <string name="o_q_mobile">使用移动数据时</string>
+    <string name="o_q_low">最低（节省流量）</string>
+    <string name="o_q_mid">中等</string>
+    <string name="o_q_high">最高</string>
 </resources>

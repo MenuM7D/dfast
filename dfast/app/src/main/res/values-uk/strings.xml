@@ -998,4 +998,11 @@
     <string name="quality_pref_hint">Бажана якість. Для кожного відео береться найкраща доступна якість не вище вибраної.</string>
     <string name="quality_pref_hint_audio">Бажана якість. Для кожного кліпу береться найкраща доступна якість не вище вибраної.</string>
     <string name="o_rel_mixes">Мікси</string>
+    <string name="o_g_vq_open">Якість відео під час відкриття</string>
+    <string name="o_g_aq_open">Якість пісень під час відкриття</string>
+    <string name="o_q_wifi">Через Wi-Fi</string>
+    <string name="o_q_mobile">Через мобільні дані</string>
+    <string name="o_q_low">Найнижча (економія трафіку)</string>
+    <string name="o_q_mid">Середня</string>
+    <string name="o_q_high">Найвища</string>
 </resources>

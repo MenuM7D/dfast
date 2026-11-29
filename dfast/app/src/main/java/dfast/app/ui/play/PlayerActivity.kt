@@ -1308,8 +1308,20 @@ class PlayerActivity : AppCompatActivity() {
         } else {
             try {
                 val vm = ViewModelProvider(this)[ResultViewModel::class.java]
-                val urls = ((if (forceYtdlp || skipLocal) null else resultItem?.urls)?.takeIf { it.isNotBlank() }?.split("\n")
-                    ?: StreamResolver.resolve(this, ref.url, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode)).filter { it.isNotBlank() }
+                // the default video quality for this connection (Settings > Playback): the first open only, never a retry. Any miss keeps the normal pick below.
+                var defaultQ: List<String> = emptyList()
+                val qCap = dfast.app.util.PlayQuality.videoCap(this)
+                if (qCap > 0 && !audioOnly && stage == 0 && !forceYtdlp && qChosen == 0 && ref.url.isYoutubeURL()) {
+                    val hs = withContext(Dispatchers.IO) { runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil(applicationContext).videoHeights(ref.url) }.getOrDefault(emptyList()) }
+                    val t = dfast.app.util.PlayQuality.targetHeight(qCap, hs)
+                    if (t > 0) {
+                        defaultQ = runCatching { StreamResolver.resolveHeight(this, ref.url, t, newPipeOnly = true) }.getOrDefault(emptyList()).filter { it.isNotBlank() }
+                        if (defaultQ.isNotEmpty()) qChosen = t
+                        android.util.Log.d("DFastQuality", "default open: cap ${qCap}p, available $hs, target ${t}p, urls=${defaultQ.size}")
+                    }
+                }
+                val urls = (defaultQ.takeIf { it.isNotEmpty() } ?: ((if (forceYtdlp || skipLocal || (audioOnly && dfast.app.util.PlayQuality.audioTier(this) != dfast.app.util.PlayQuality.AUTO)) null else resultItem?.urls)?.takeIf { it.isNotBlank() }?.split("\n")
+                    ?: StreamResolver.resolve(this, ref.url, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode, pairAudioTier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(this) else dfast.app.util.PlayQuality.AUTO))).filter { it.isNotBlank() }
                 if (urls.isEmpty()) throw Exception("no stream")
                 // streams also play through the service so the system media card and background audio work
                 StartupTrace.mark("play-sent")

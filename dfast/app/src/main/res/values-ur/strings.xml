@@ -360,4 +360,11 @@
     <string name="quality_pref_hint">پسندیدہ معیار۔ ہر ویڈیو کے لیے اس کے برابر یا اس سے کم میں دستیاب بہترین معیار استعمال ہوتا ہے۔</string>
     <string name="quality_pref_hint_audio">پسندیدہ معیار۔ ہر کلپ کے لیے اس کے برابر یا اس سے کم میں دستیاب بہترین معیار استعمال ہوتا ہے۔</string>
     <string name="o_rel_mixes">مکس</string>
+    <string name="o_g_vq_open">کھولتے وقت ویڈیو کا معیار</string>
+    <string name="o_g_aq_open">کھولتے وقت گانوں کا معیار</string>
+    <string name="o_q_wifi">وائی فائی پر</string>
+    <string name="o_q_mobile">موبائل ڈیٹا پر</string>
+    <string name="o_q_low">سب سے کم (ڈیٹا کی بچت)</string>
+    <string name="o_q_mid">درمیانہ</string>
+    <string name="o_q_high">سب سے زیادہ</string>
 </resources>

@@ -779,4 +779,11 @@
     <string name="quality_pref_hint">पसंदीदा गुणवत्ता। हर वीडियो के लिए इसके बराबर या इससे कम में उपलब्ध सबसे अच्छी गुणवत्ता इस्तेमाल होती है।</string>
     <string name="quality_pref_hint_audio">पसंदीदा गुणवत्ता। हर क्लिप के लिए इसके बराबर या इससे कम में उपलब्ध सबसे अच्छी गुणवत्ता इस्तेमाल होती है।</string>
     <string name="o_rel_mixes">मिक्स</string>
+    <string name="o_g_vq_open">खोलते समय वीडियो की गुणवत्ता</string>
+    <string name="o_g_aq_open">खोलते समय गानों की गुणवत्ता</string>
+    <string name="o_q_wifi">Wi-Fi पर</string>
+    <string name="o_q_mobile">मोबाइल डेटा पर</string>
+    <string name="o_q_low">सबसे कम (डेटा बचत)</string>
+    <string name="o_q_mid">मध्यम</string>
+    <string name="o_q_high">सबसे अधिक</string>
 </resources>

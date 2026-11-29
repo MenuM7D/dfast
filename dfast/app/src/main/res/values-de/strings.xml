@@ -797,4 +797,11 @@
     <string name="quality_pref_hint">Bevorzugte Qualität. Für jedes Video wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
     <string name="quality_pref_hint_audio">Bevorzugte Qualität. Für jeden Clip wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
     <string name="o_rel_mixes">Mixe</string>
+    <string name="o_g_vq_open">Videoqualität beim Öffnen</string>
+    <string name="o_g_aq_open">Songqualität beim Öffnen</string>
+    <string name="o_q_wifi">Im WLAN</string>
+    <string name="o_q_mobile">Über mobile Daten</string>
+    <string name="o_q_low">Niedrigste (Datensparen)</string>
+    <string name="o_q_mid">Mittel</string>
+    <string name="o_q_high">Höchste</string>
 </resources>

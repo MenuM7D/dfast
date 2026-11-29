@@ -739,4 +739,11 @@
     <string name="quality_pref_hint">Voorkeurskwaliteit. Voor elke video wordt de beste beschikbare kwaliteit op of onder deze stand gebruikt.</string>
     <string name="quality_pref_hint_audio">Voorkeurskwaliteit. Voor elke clip wordt de beste beschikbare kwaliteit op of onder deze stand gebruikt.</string>
     <string name="o_rel_mixes">Mixen</string>
+    <string name="o_g_vq_open">Videokwaliteit bij openen</string>
+    <string name="o_g_aq_open">Liedkwaliteit bij openen</string>
+    <string name="o_q_wifi">Via wifi</string>
+    <string name="o_q_mobile">Via mobiele data</string>
+    <string name="o_q_low">Laagste (data besparen)</string>
+    <string name="o_q_mid">Gemiddeld</string>
+    <string name="o_q_high">Hoogste</string>
 </resources>

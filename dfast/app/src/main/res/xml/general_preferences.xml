@@ -115,6 +115,42 @@
             app:useSimpleSummaryProvider="true"
             app:title="@string/o_bg_limit" />
 
+        <ListPreference
+            android:entries="@array/q_video_entries"
+            android:entryValues="@array/q_video_values"
+            android:icon="@drawable/ti_wifi"
+            app:defaultValue="auto"
+            app:key="q_video_wifi"
+            app:useSimpleSummaryProvider="true"
+            app:title="@string/o_q_wifi" />
+
+        <ListPreference
+            android:entries="@array/q_video_entries"
+            android:entryValues="@array/q_video_values"
+            android:icon="@drawable/ti_antenna_bars_5"
+            app:defaultValue="auto"
+            app:key="q_video_mobile"
+            app:useSimpleSummaryProvider="true"
+            app:title="@string/o_q_mobile" />
+
+        <ListPreference
+            android:entries="@array/q_audio_entries"
+            android:entryValues="@array/q_audio_values"
+            android:icon="@drawable/ti_wifi"
+            app:defaultValue="auto"
+            app:key="q_audio_wifi"
+            app:useSimpleSummaryProvider="true"
+            app:title="@string/o_q_wifi" />
+
+        <ListPreference
+            android:entries="@array/q_audio_entries"
+            android:entryValues="@array/q_audio_values"
+            android:icon="@drawable/ti_antenna_bars_5"
+            app:defaultValue="auto"
+            app:key="q_audio_mobile"
+            app:useSimpleSummaryProvider="true"
+            app:title="@string/o_q_mobile" />
+
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
             app:defaultValue="false"

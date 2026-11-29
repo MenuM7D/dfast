@@ -661,4 +661,11 @@
     <string name="quality_pref_hint">کیفیت ترجیحی. برای هر ویدیو بهترین کیفیت موجود در همین سطح یا پایین‌تر استفاده می‌شود.</string>
     <string name="quality_pref_hint_audio">کیفیت ترجیحی. برای هر قطعه بهترین کیفیت موجود در همین سطح یا پایین‌تر استفاده می‌شود.</string>
     <string name="o_rel_mixes">میکس‌ها</string>
+    <string name="o_g_vq_open">کیفیت ویدیو هنگام باز کردن</string>
+    <string name="o_g_aq_open">کیفیت آهنگ هنگام باز کردن</string>
+    <string name="o_q_wifi">در وای‌فای</string>
+    <string name="o_q_mobile">در داده تلفن همراه</string>
+    <string name="o_q_low">کمترین (صرفه‌جویی در داده)</string>
+    <string name="o_q_mid">متوسط</string>
+    <string name="o_q_high">بیشترین</string>
 </resources>

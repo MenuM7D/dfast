@@ -971,4 +971,11 @@
     <string name="quality_pref_hint">Kualitas pilihan. Untuk setiap video dipakai kualitas terbaik yang tersedia pada atau di bawahnya.</string>
     <string name="quality_pref_hint_audio">Kualitas pilihan. Untuk setiap klip dipakai kualitas terbaik yang tersedia pada atau di bawahnya.</string>
     <string name="o_rel_mixes">Mix</string>
+    <string name="o_g_vq_open">Kualitas video saat dibuka</string>
+    <string name="o_g_aq_open">Kualitas lagu saat dibuka</string>
+    <string name="o_q_wifi">Di Wi-Fi</string>
+    <string name="o_q_mobile">Di data seluler</string>
+    <string name="o_q_low">Terendah (hemat data)</string>
+    <string name="o_q_mid">Sedang</string>
+    <string name="o_q_high">Tertinggi</string>
 </resources>

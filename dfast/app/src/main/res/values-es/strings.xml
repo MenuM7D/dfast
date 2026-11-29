@@ -915,4 +915,11 @@
     <string name="quality_pref_hint">Calidad preferida. En cada vídeo se usa la mejor disponible igual o inferior a ella.</string>
     <string name="quality_pref_hint_audio">Calidad preferida. En cada clip se usa la mejor disponible igual o inferior a ella.</string>
     <string name="o_rel_mixes">Mixes</string>
+    <string name="o_g_vq_open">Calidad de vídeo al abrir</string>
+    <string name="o_g_aq_open">Calidad de canciones al abrir</string>
+    <string name="o_q_wifi">Con Wi-Fi</string>
+    <string name="o_q_mobile">Con datos móviles</string>
+    <string name="o_q_low">La más baja (ahorro de datos)</string>
+    <string name="o_q_mid">Media</string>
+    <string name="o_q_high">La más alta</string>
 </resources>

@@ -954,4 +954,11 @@
     <string name="quality_pref_hint">الجودة المفضلة. لكل فيديو تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="quality_pref_hint_audio">الجودة المفضلة. لكل مقطع تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="o_rel_mixes">تجميعات</string>
+    <string name="o_g_vq_open">جودة الفيديو عند الفتح</string>
+    <string name="o_g_aq_open">جودة الأغاني عند الفتح</string>
+    <string name="o_q_wifi">على الواي فاي</string>
+    <string name="o_q_mobile">على بيانات الجوال</string>
+    <string name="o_q_low">الأقل (توفير البيانات)</string>
+    <string name="o_q_mid">المتوسطة</string>
+    <string name="o_q_high">الأعلى</string>
 </resources>
