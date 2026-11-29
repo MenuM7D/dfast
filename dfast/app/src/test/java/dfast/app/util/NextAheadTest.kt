@@ -80,4 +80,10 @@ class NextAheadTest {
         assertTrue(chain.contains("mem?.recent ?: AutoplayState.recent()"))
         assertNotEquals(-1, chain.indexOf("AutoplayPick.pick(related, local, c.url"))
     }
+    @Test fun windowRefillsRightAfterEverySwitch() {
+        val j = java.io.File("src/main/java").let { if (it.exists()) it else java.io.File("app/src/main/java") }
+        val chain = java.io.File(j, "dfast/app/util/PlayChain.kt").readText()
+        assertTrue(chain.contains("warm() // refill the window at once"))
+        assertTrue(!chain.contains("delay(2000); warm()"))
+    }
 }

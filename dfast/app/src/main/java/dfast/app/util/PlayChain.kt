@@ -154,7 +154,7 @@ object PlayChain {
                 // the autoplay memory follows every switch, exactly as the player screen records a song it opens; without it A->B->C from the notification forgot B and bounced back to it
                 AutoplayState.played(tt.url); AutoplayState.playedMeta(tt.author, tt.title)
                 NavGate.settle(t)
-                if (!PlayNavHook.screenFront) { kotlinx.coroutines.delay(2000); warm() } // the song after this one, ready before the next tap
+                warm() // refill the window at once (screen or not), so the songs ahead stay ready while he keeps tapping Next
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (e: Exception) { NavGate.settle(t) }
         }
