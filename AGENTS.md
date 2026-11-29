@@ -38,3 +38,14 @@ Applies to every official (non-beta) release. The owner should not have to expla
 6. Say only what is true and checked. No promises, no claims about things not verified.
 7. An official release sets `versionBuild` to 0 and `isBeta` to false in `dfast/app/build.gradle`, is tagged `vX.Y.Z` with no beta suffix, and is verified afterwards (checksums, signing certificate, that it is the latest release, and that the notes show in both languages).
 8. Verify every official asset, not only arm64: download all APKs (each architecture and the universal), run `sha256sum -c SHA256SUMS.txt` and check the signing certificate on each. Betas check only the arm64 build.
+
+## Change log in Linear for every beta (standing instruction from the owner)
+
+Applies to every future beta and release. This is permanent, not a one-time request.
+
+1. Where: the owner's Linear workspace M7D-DEV, team key `M7D`. Use one issue per upcoming version, titled `DFast X.Y.Z changes`. Create it with the first beta of that version.
+2. Each beta: add one comment to that issue when the beta is published. Put the beta tag, the date, and a plain list of everything that changed in it: new features, improvements, fixes, removed items, and anything the owner decided. Include small items too, since the list is the source for the official notes.
+3. Write each item in plain words a user could understand (what the user gets or what was fixed). No file names or internal ids in the item. If useful, add the commit id in a separate short line.
+4. Before cutting the official release: read the whole issue, then write `docs/whatsnew.md` from it following the official release notes rules above (key points only, formal tone, minor items grouped in one last bullet).
+5. When the official release is published, add a final comment with the official tag and set the issue to Done.
+6. If Linear is not reachable, say so in the report and keep the same list in the report so nothing is lost. Do not skip the log.
