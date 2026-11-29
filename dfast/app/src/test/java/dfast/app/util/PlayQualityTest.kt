@@ -37,4 +37,14 @@ class PlayQualityTest {
         assertEquals(1, PlayQuality.audioIndex(listOf(130, 60), "low"))
         assertEquals(1, PlayQuality.audioIndex(listOf(130, 90, 60), "mid"))
     }
+    @Test fun networkKindsPickTheRightSetting() {
+        val N = PlayQuality.Net
+        assertEquals(N.OFFLINE, PlayQuality.classify(false, false, false, false, false))
+        assertEquals(N.WIFI, PlayQuality.classify(true, true, false, false, true))
+        assertEquals(N.WIFI, PlayQuality.classify(true, false, true, false, true))
+        assertEquals(N.MOBILE, PlayQuality.classify(true, false, false, true, false))
+        assertEquals(N.WIFI, PlayQuality.classify(true, true, false, true, false)) // Wi-Fi with cellular behind it: Wi-Fi wins
+        assertEquals(N.WIFI, PlayQuality.classify(true, false, false, false, true))  // VPN hiding its transport, unmetered
+        assertEquals(N.MOBILE, PlayQuality.classify(true, false, false, false, false)) // VPN or tether, metered
+    }
 }

@@ -12,12 +12,39 @@ import androidx.preference.PreferenceManager
 object PlayQuality {
     const val AUTO = "auto"
 
-    /** True only on a cellular connection that is not Wi-Fi. Anything else (Wi-Fi, ethernet, unknown) counts as Wi-Fi. */
-    fun onMobileData(ctx: Context): Boolean = runCatching {
+    enum class Net { WIFI, MOBILE, OFFLINE }
+
+    /**
+     * Which of the two settings applies. Wi-Fi and Ethernet use the Wi-Fi setting; cellular alone uses the mobile one.
+     * A network that names no transport (a VPN that hides it, Bluetooth tethering): metered means mobile data, unmetered means Wi-Fi.
+     * No network at all is OFFLINE (nothing is fetched then; the Wi-Fi setting is read so a cached item still resolves).
+     */
+    fun classify(hasNetwork: Boolean, wifi: Boolean, ethernet: Boolean, cellular: Boolean, notMetered: Boolean): Net = when {
+        !hasNetwork -> Net.OFFLINE
+        wifi || ethernet -> Net.WIFI
+        cellular -> Net.MOBILE
+        notMetered -> Net.WIFI
+        else -> Net.MOBILE
+    }
+
+    /** Read at every playback start, never cached: a network switch is picked up by the next video or song. */
+    fun network(ctx: Context): Net = runCatching {
         val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-    }.getOrDefault(false)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return Net.OFFLINE
+        classify(true, caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI), caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR), caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+    }.getOrDefault(Net.WIFI)
+
+    fun onMobileData(ctx: Context): Boolean = network(ctx) == Net.MOBILE
+
+    /** Developer mode only: which network setting was applied, and its value. */
+    fun devNote(ctx: Context, what: String, value: String) {
+        val app = ctx.applicationContext
+        if (!PreferenceManager.getDefaultSharedPreferences(app).getBoolean("developer_mode", false)) return
+        val net = network(app)
+        val label = when (net) { Net.MOBILE -> "mobile data"; Net.WIFI -> "Wi-Fi"; Net.OFFLINE -> "offline (Wi-Fi setting)" }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(app, "$what quality: $label setting = $value", android.widget.Toast.LENGTH_SHORT).show() }
+    }
 
     private fun read(ctx: Context, video: Boolean): String {
         val key = (if (video) "q_video_" else "q_audio_") + (if (onMobileData(ctx)) "mobile" else "wifi")

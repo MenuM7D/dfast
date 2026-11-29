@@ -208,7 +208,9 @@ class NewPipeUtil(context: Context) {
             val audioURL = if (tier == dfast.app.util.PlayQuality.AUTO || audioList.size < 2) audioList.firstOrNull()?.url else {
                 val same = audioList.filter { it.lang == audioList.first().lang } // never jump to another language track
                 val kbps = same.map { it.tbr?.removeSuffix("k")?.toIntOrNull() ?: 0 }
-                same[dfast.app.util.PlayQuality.audioIndex(kbps, tier).coerceIn(0, same.size - 1)].url
+                val at = dfast.app.util.PlayQuality.audioIndex(kbps, tier).coerceIn(0, same.size - 1)
+                dfast.app.util.PlayQuality.devNote(appContext, "song", "$tier (${kbps.getOrNull(at) ?: 0} kbps of ${kbps.joinToString("/")})")
+                same[at].url
             }
 
             // audio only: just the audio stream (same one as before); a video url is used only if there is no audio stream at all

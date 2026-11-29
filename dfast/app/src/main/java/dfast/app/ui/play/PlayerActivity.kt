@@ -1311,6 +1311,7 @@ class PlayerActivity : AppCompatActivity() {
                 // the default video quality for this connection (Settings > Playback): the first open only, never a retry. Any miss keeps the normal pick below.
                 var defaultQ: List<String> = emptyList()
                 val qCap = dfast.app.util.PlayQuality.videoCap(this)
+                if (!audioOnly && stage == 0 && ref.url.isYoutubeURL()) dfast.app.util.PlayQuality.devNote(this, "video", if (qCap > 0) "${qCap}p cap" else "auto")
                 if (qCap > 0 && !audioOnly && stage == 0 && !forceYtdlp && qChosen == 0 && ref.url.isYoutubeURL()) {
                     val hs = withContext(Dispatchers.IO) { runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil(applicationContext).videoHeights(ref.url) }.getOrDefault(emptyList()) }
                     val t = dfast.app.util.PlayQuality.targetHeight(qCap, hs)
