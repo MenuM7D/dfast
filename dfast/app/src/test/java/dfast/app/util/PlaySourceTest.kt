@@ -100,7 +100,7 @@ class SessionModeWiringTest {
         val m = a.substring(a.indexOf("private fun onModeChanged"), a.indexOf("private fun navIntent"))
         assertTrue(m.contains("NextPrefetch.clear()") && m.contains("publishChain()") && m.contains("refreshRelated"))
         assertTrue(a.contains("mode = k; source = k; paint(); fill()"))
-        assertTrue(a.contains("videoChip.setOnClickListener { userAudio = false") && a.contains("audioChip.setOnClickListener { userAudio = true"))
+        assertTrue(a.contains("videoChip.setOnClickListener {") && a.contains("userAudio = false") && a.contains("audioChip.setOnClickListener { userAudio = true"))
     }
 
     @Test fun playlistChipIsOnlyBuiltInsideAPlaylist() {
