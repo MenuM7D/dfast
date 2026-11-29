@@ -498,7 +498,6 @@
     <string name="preview_filename">Förhandsgranska filnamn</string>
     <string name="no_auth">Ingen autentisering</string>
     <string name="auth">Autentisering</string>
-    <string name="app_icon">App ikon</string>
     <string name="show_quick_download_share_menu">Visa alternativ för att ladda ner direkt i delningsmenyn</string>
     <string name="quick_download_title">Hämta inte data</string>
     <string name="packages">Paket</string>

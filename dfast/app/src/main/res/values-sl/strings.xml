@@ -498,7 +498,6 @@
     <string name="potoken_guide">Avtorizacija\n-----------------------\n1. Kliknite \'Avtorizacija\', da odprete stran za prijavo v spletnem pogledu.\n2. Prijavite se v svoj Google Račun.\n3. Predvajajte kateri koli videoposnetek, ki podpira samodejno prevedene podnapise.\n4. Vklopite samodejno prevedene podnapise in preverite, ali delujejo.\n\t4.1 Če samodejno prevedeni podnapisi ne delujejo, preklopite na drug videoposnetek, ki podpira samodejno prevedene podnapise, in poskusite znova 4. korak.\n5. Kliknite V redu.\n\nBrez avtorizacije\n-----------------------\n1. Kliknite \'Brez avtorizacije\'.\n2. Vnesite url katerega koli youtube videoposnetka.\n3. Počakajte, da se videoposnetek naloži, in ga predvajajte vsaj 3 sekunde.\n4. Kliknite V redu.</string>
     <string name="no_auth">Brez avtorizacije</string>
     <string name="auth">Avtorizacija</string>
-    <string name="app_icon">Ikona aplikacije</string>
     <string name="show_quick_download_share_menu">V meniju za skupno rabo prikaži možnost takojšnjega prenosa</string>
     <string name="quick_download_title">Ne pridobivaj podatkov</string>
     <string name="sponsorblock_hook">Kavelj/Pozdravi</string>

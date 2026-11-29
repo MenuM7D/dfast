@@ -19,13 +19,6 @@
             app:summary="@string/defaultValue"
             app:title="@string/Theme" />
 
-        <Preference
-            android:defaultValue="default"
-            android:icon="@drawable/ti_app_window"
-            android:title="@string/app_icon"
-            android:summary="@string/defaultValue"
-            app:key="dfast_icon" />
-
         <ListPreference
             android:entries="@array/palettes"
             android:entryValues="@array/palettes_values"

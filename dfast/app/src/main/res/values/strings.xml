@@ -525,7 +525,6 @@
     <string name="potoken_guide">Auth\n-----------------------\n1. Click \'Auth\' to open the sign in page in WebView.\n2. Sign in to your Google Account.\n3. Play any video that supports auto-translated subtitles.\n4. Turn on auto-translated subtitles and see if it works.\n\t4.1 If auto-translated subtitles don\'t work, switch to another video that supports auto-translated subtitles and try step 4 again.\n5. Click OK.\n\nNo Auth\n-----------------------\n1. Click \'No Auth\'.\n2. Write any youtube video url\n3. Wait for the video to load and play the video for at least 3 seconds.\n4. Click OK.</string>
     <string name="no_auth">No Auth</string>
     <string name="auth">Auth</string>
-    <string name="app_icon">App Icon</string>
     <string name="show_quick_download_share_menu">Show option to download immediately in the share menu</string>
     <string name="quick_download_title">Don\'t fetch data</string>
     <string name="sponsorblock_hook">Hook/Greetings</string>
@@ -979,5 +978,4 @@
     <string name="quality_pref_hint">Preferred quality. For each video the best available at or below it is used.</string>
     <string name="quality_pref_hint_audio">Preferred quality. For each clip the best available at or below it is used.</string>
     <string name="o_rel_mixes">Mixes</string>
-    <string name="app_icon_change_later">The app icon will change after the app restarts.</string>
 </resources>

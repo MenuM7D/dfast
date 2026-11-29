@@ -500,7 +500,6 @@
     <string name="potoken_guide">認証\n-----------------------\n1. 「認証」をクリックして、WebView でログインページを開きます。\n\n2. Google アカウントにログインします。\n\n3. 自動翻訳字幕に対応した動画を再生します。\n\n4. 自動翻訳字幕をオンにして、機能するかどうかを確認します。\n\n\t 4.1 自動翻訳字幕が機能しない場合は、自動翻訳字幕に対応した別の動画に切り替えて、手順 4 を再試行してください。\n\n5. [OK] をクリックします。\n\n認証なし\n\n1. 「認証なし」をクリックします。\n\n2. 任意の YouTube 動画の URL を入力します。\n\n3. 動画が読み込まれるまで待ち、3 秒以上再生します。\n\n4. [OK] をクリックします。</string>
     <string name="no_auth">認証なし</string>
     <string name="auth">認証</string>
-    <string name="app_icon">アプリアイコン</string>
     <string name="show_quick_download_share_menu">共有メニューに「すぐにダウンロード」のオプションを追加する</string>
     <string name="quick_download_title">データを取得しない</string>
     <string name="use_app_language_for_metadata_summary">有効にすると、アプリの言語設定に合わせて、字幕よりも「吹き替え版」が優先的に選ばれるようになります</string>
@@ -803,5 +802,4 @@
     <string name="quality_pref_hint">優先する画質です。各動画では、この画質以下で利用できる最高の画質が使われます。</string>
     <string name="quality_pref_hint_audio">優先する音質です。各クリップでは、この音質以下で利用できる最高の音質が使われます。</string>
     <string name="o_rel_mixes">ミックス</string>
-    <string name="app_icon_change_later">アプリを再起動すると、アプリのアイコンが変わります。</string>
 </resources>

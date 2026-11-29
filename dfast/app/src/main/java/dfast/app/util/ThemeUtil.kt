@@ -10,8 +10,6 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ImageSpan
 import android.util.TypedValue
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
@@ -57,27 +55,11 @@ object ThemeUtil {
 
     }
 
-    sealed class AppIcon(
-        @StringRes val nameResource: Int,
-        @DrawableRes val iconResource: Int,
-        val activityAlias: String
-    ) {
-        object Default : AppIcon(R.string.auto, R.mipmap.ic_launcher, "Default")
-        object Light : AppIcon(R.string.light, R.mipmap.ic_launcher_light, "LightIcon")
-        object Dark : AppIcon(R.string.dark, R.mipmap.ic_launcher_dark, "DarkIcon")
-    }
-
-    val availableIcons = listOf(
-        AppIcon.Default,
-        AppIcon.Light,
-        AppIcon.Dark,
-    )
-
-    /** icons that no longer exist in the picker. Their manifest aliases stay (disabled, default look) for this release so a phone that has one enabled can still be switched off safely. */
-    val legacyAliases = listOf("BlueIcon", "GreenIcon")
-
-    /** a saved choice that is no longer offered falls back to the default icon */
-    fun migrateIconMode(saved: String?): String = if (saved == null || legacyAliases.contains(saved)) "Default" else saved
+    /**
+     * The app has ONE launcher icon (the Default alias). The Dark, Light, Blue and Green aliases are no longer offered: they stay in the manifest, disabled,
+     * only so a phone that still has one of them enabled keeps a launcher entry until the app starts and switches back to Default (see keepDefaultIcon).
+     */
+    val launcherAliases = listOf("Default", "LightIcon", "DarkIcon", "BlueIcon", "GreenIcon")
 
     fun recreateMain() {
         activities.firstOrNull { it.javaClass == MainActivity::class.java }?.recreate()
@@ -140,10 +122,7 @@ object ThemeUtil {
         AppCompatDelegate.setDefaultNightMode(night)
 
 
-        val savedIcon = sharedPreferences.getString("dfast_icon", "Default")
-        val iconMode = migrateIconMode(savedIcon)
-        if (iconMode != savedIcon) sharedPreferences.edit().putString("dfast_icon", iconMode).apply()
-        updateAppIcon(activity,theme, iconMode)
+        keepDefaultIcon(activity)
     }
 
     fun getThemeColor(context: Context, colorCode: Int): Int {
@@ -184,75 +163,20 @@ object ThemeUtil {
     }
 
 
-    fun updateAppIcon(activity: Activity, theme: String, appIconMode: String) {
+    /** Self-heal: exactly the Default alias is the launcher icon. Enabled first, then any other alias that is on is switched off; nothing is touched when it is already right. */
+    fun keepDefaultIcon(activity: Activity) {
         val pm = activity.packageManager
         val pkg = activity.packageName
-        val all = availableIcons.map { it.activityAlias } + legacyAliases
-        val target = IconSwitch.targetAlias(appIconMode)
         fun state(a: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)))) {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> false
             else -> a == "Default" // not set: the manifest value (only Default is enabled there)
         }
-        val steps = IconSwitch.iconSteps(target, all.associateWith { state(it) })
+        val steps = IconSwitch.iconSteps("Default", launcherAliases.associateWith { state(it) })
         for ((a, on) in steps) {
             pm.setComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)),
                 if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP)
         }
-    }
-
-    /** Developer-mode text: the enabled state the system reports for each launcher alias (to tell "not applied" from "applied but the launcher shows the old icon"). */
-    fun iconReadback(activity: Activity): String {
-        val pm = activity.packageManager
-        return (availableIcons.map { it.activityAlias }).joinToString("\n") { a ->
-            val st = when (pm.getComponentEnabledSetting(ComponentName(activity.packageName, IconSwitch.componentName(a)))) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> "enabled"
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> "disabled"
-                else -> "manifest default"
-            }
-            "$a: $st"
-        }
-    }
-
-    /** Restart the app through the launcher alias that is now the icon, so the home screen and the app agree. The saved choice is already on disk. */
-    /**
-     * The icon choice, applied together with the restart the user confirmed. The new alias is enabled first (that never ends the running app), the app is
-     * reopened through it in a fresh task, and only then is the old alias disabled: disabling the alias the running task was opened from is what closed the app mid-use.
-     */
-    fun applyIconAndRestart(activity: Activity, appIconMode: String) {
-        val pm = activity.packageManager
-        val pkg = activity.packageName
-        val all = availableIcons.map { it.activityAlias } + legacyAliases
-        val target = IconSwitch.targetAlias(appIconMode)
-        fun state(a: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)))) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> false
-            else -> a == "Default"
-        }
-        val steps = IconSwitch.iconSteps(target, all.associateWith { state(it) })
-        fun apply(a: String, on: Boolean) = pm.setComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)),
-            if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-        for ((a, on) in steps) if (on) apply(a, true)
-        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
-            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-            .setComponent(ComponentName(pkg, IconSwitch.componentName(target)))
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        activity.startActivity(intent)
-        activity.finishAffinity()
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            for ((a, on) in steps) if (!on) apply(a, false)
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ kotlin.system.exitProcess(0) }, 250)
-        }, 600)
-    }
-
-    fun restartIntoIcon(activity: Activity, appIconMode: String) {
-        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
-            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
-            .setComponent(ComponentName(activity.packageName, IconSwitch.componentName(IconSwitch.targetAlias(appIconMode))))
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        activity.startActivity(intent)
-        activity.finishAffinity()
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ kotlin.system.exitProcess(0) }, 250)
     }
 }

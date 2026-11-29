@@ -505,7 +505,6 @@
     <string name="no_auth">بدون مصادقة</string>
     <string name="auth">مصادقة</string>
     <string name="prefer_drc_audio">تفضيل صوت DRC</string>
-    <string name="app_icon">ايقونة التطبيق</string>
     <string name="show_quick_download_share_menu">أظهِر خيار التنزيل الفوري في قائمة المشاركة</string>
     <string name="quick_download_title">لا تجلب البيانات</string>
     <string name="sponsorblock_hook">ترحيبات/خطاف</string>
@@ -1003,5 +1002,4 @@
     <string name="quality_pref_hint">الجودة المفضلة. لكل فيديو تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="quality_pref_hint_audio">الجودة المفضلة. لكل مقطع تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="o_rel_mixes">تجميعات</string>
-    <string name="app_icon_change_later">ستتغير أيقونة التطبيق بعد إعادة تشغيل التطبيق.</string>
 </resources>

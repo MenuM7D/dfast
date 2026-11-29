@@ -500,7 +500,6 @@
     <string name="no_auth">Bez overenia</string>
     <string name="auth">Overenie</string>
     <string name="prefer_drc_audio">Uprednostniť DRC Audio</string>
-    <string name="app_icon">Ikona aplikácie</string>
     <string name="show_quick_download_share_menu">Zobraziť možnosť okamžitého stiahnutia v menu zdieľania</string>
     <string name="quick_download_title">Nenačítať údaje</string>
     <string name="sponsorblock_hook">Pútka/Pozdravy</string>

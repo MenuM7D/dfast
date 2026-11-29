@@ -29,7 +29,6 @@ import androidx.work.WorkManager
 import dfast.app.R
 import dfast.app.database.viewmodel.ResultViewModel
 import dfast.app.databinding.NavOptionsItemBinding
-import dfast.app.ui.adapter.IconsSheetAdapter
 import dfast.app.ui.adapter.NavBarOptionsAdapter
 import dfast.app.ui.more.settings.SettingHost
 import dfast.app.ui.more.settings.SettingModule
@@ -216,35 +215,6 @@ object GeneralSettingsModule : SettingModule {
                             host.refreshUI()
                         }
                         dialog.show()
-                        false
-                    }
-                }
-            }
-            "dfast_icon" -> {
-                pref.apply {
-                    val currentValue = preferences.getString("dfast_icon", "default")
-                    ThemeUtil.availableIcons.firstOrNull { it.activityAlias == currentValue }?.let {
-                        summary = context.getString(it.nameResource)
-                    }
-
-                    setOnPreferenceClickListener {
-                        val bottomSheet = BottomSheetDialog(host.getHostContext())
-                        bottomSheet.requestWindowFeature(Window.FEATURE_NO_TITLE)
-                        bottomSheet.setContentView(R.layout.generic_list)
-
-                        val recycler = bottomSheet.findViewById<RecyclerView>(R.id.download_recyclerview)!!
-                        recycler.layoutManager = GridLayoutManager(context, 3)
-                        recycler.adapter = IconsSheetAdapter(host)
-
-                        bottomSheet.show()
-                        val displayMetrics = DisplayMetrics()
-                        val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-                        wm.defaultDisplay.getMetrics(displayMetrics)
-                        bottomSheet.behavior.peekHeight = displayMetrics.heightPixels
-                        bottomSheet.window!!.setLayout(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
                         false
                     }
                 }

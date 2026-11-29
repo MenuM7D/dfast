@@ -500,7 +500,6 @@
     <string name="potoken_guide">Xác thực\n-----------------------\n1. Bấm \"Xác thực\" để mở trang đăng nhập trong WebView.\n2. Đăng nhập tài khoản Google.\n3. Phát bất kì video nào có hỗ trợ phụ đề tự động dịch.\n4. Bật phụ đề tự động dịch và kiểm tra xem có hoạt động không.\n\t4.1 Nếu phụ đề tự động dịch không chạy, hãy thử chuyển sang một video khác cũng hỗ trợ tính năng này và làm lại bước 4.\n5. Bấm OK.\n\nKhông xác thực\n-----------------------\n1. Bấm \"Không xác thực\".\n2. Nhập URL của bất kỳ video YouTube nào.\n3. Đợi video tải xong, sau đó phát video ít nhất 3 giây.\n4. Bấm OK.</string>
     <string name="no_auth">Không xác thực</string>
     <string name="auth">Xác thực</string>
-    <string name="app_icon">Biểu tượng ứng dụng</string>
     <string name="show_quick_download_share_menu">Hiện tùy chọn tải xuống ngay trong menu chia sẻ</string>
     <string name="quick_download_title">Không lấy dữ liệu</string>
     <string name="sponsorblock_hook">Lời chào/Mở đầu</string>
@@ -805,5 +804,4 @@
     <string name="quality_pref_hint">Chất lượng ưu tiên. Với mỗi video, dùng chất lượng tốt nhất có sẵn bằng hoặc thấp hơn mức này.</string>
     <string name="quality_pref_hint_audio">Chất lượng ưu tiên. Với mỗi đoạn, dùng chất lượng tốt nhất có sẵn bằng hoặc thấp hơn mức này.</string>
     <string name="o_rel_mixes">Bản phối</string>
-    <string name="app_icon_change_later">Biểu tượng ứng dụng sẽ thay đổi sau khi ứng dụng khởi động lại.</string>
 </resources>

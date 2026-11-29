@@ -226,7 +226,6 @@
     <string name="share">أنشر</string>
     <string name="invert_selected">أعكس الإختيارات</string>
     <string name="red">أحمر</string>
-    <string name="app_icon">أيقونه البرنامج</string>
     <string name="month">شهر</string>
     <string name="retry_missing_downloads_desc">عيد تحميل المحتويات اللي مش موجوده في سجل التحميلات</string>
     <string name="width">عرض</string>
@@ -955,5 +954,4 @@
     <string name="quality_pref_hint">الجودة المفضلة. لكل فيديو تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="quality_pref_hint_audio">الجودة المفضلة. لكل مقطع تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="o_rel_mixes">تجميعات</string>
-    <string name="app_icon_change_later">ستتغير أيقونة التطبيق بعد إعادة تشغيل التطبيق.</string>
 </resources>

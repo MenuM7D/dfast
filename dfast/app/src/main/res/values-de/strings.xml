@@ -497,7 +497,6 @@
     <string name="update_ytdlp_while_downloading_summary">Füge -U zu yt-dlp hinzu, um es vor dem Download auf die neueste Version zu aktualisieren</string>
     <string name="prefer_drc_audio">DRC Audio bevorzugen</string>
     <string name="preview_filename">Vorschau Dateiname</string>
-    <string name="app_icon">App Icon</string>
     <string name="show_quick_download_share_menu">Download im Teilen-Menü anbieten</string>
     <string name="quick_download_title">Daten nicht abrufen</string>
     <string name="burn_subs">Untertitel einbrennen</string>
@@ -798,5 +797,4 @@
     <string name="quality_pref_hint">Bevorzugte Qualität. Für jedes Video wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
     <string name="quality_pref_hint_audio">Bevorzugte Qualität. Für jeden Clip wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
     <string name="o_rel_mixes">Mixe</string>
-    <string name="app_icon_change_later">Das App-Symbol ändert sich nach einem Neustart der App.</string>
 </resources>

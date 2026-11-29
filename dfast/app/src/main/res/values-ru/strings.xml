@@ -499,7 +499,6 @@
     <string name="no_auth">Без авторизации</string>
     <string name="auth">Авторизация</string>
     <string name="prefer_drc_audio">Предпочитать DRC Аудио</string>
-    <string name="app_icon">Иконка приложения</string>
     <string name="show_quick_download_share_menu">Показать возможность немедленной загрузки в меню поделиться</string>
     <string name="quick_download_title">Не получать данные</string>
     <string name="sponsorblock_hook">Вступление/Приветствие</string>
@@ -999,5 +998,4 @@
     <string name="quality_pref_hint">Предпочитаемое качество. Для каждого видео берётся лучшее доступное качество не выше выбранного.</string>
     <string name="quality_pref_hint_audio">Предпочитаемое качество. Для каждого клипа берётся лучшее доступное качество не выше выбранного.</string>
     <string name="o_rel_mixes">Миксы</string>
-    <string name="app_icon_change_later">Значок приложения изменится после перезапуска приложения.</string>
 </resources>

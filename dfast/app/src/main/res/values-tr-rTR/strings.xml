@@ -502,7 +502,6 @@
     <string name="auth">Yetki</string>
     <string name="potoken_guide">Doğrulama (Auth)\n-----------------------\n1. WebView\'da oturum açma sayfasını açmak için \'Doğrulamaya (Auth) tıklayın. \n2. Google Hesabınıza giriş yapın. \n3. Otomatik çevrilmiş altyazıları destekleyen herhangi bir videoyu oynatın.\n4. Otomatik çevrilmiş altyazıları açın ve çalışıp çalışmadığını kontrol edin.\n4.1 Otomatik çevrilmiş altyazılar çalışmıyorsa, otomatik çevrilmiş altyazıları destekleyen başka bir videoya geçin ve 4. adımı tekrar deneyin. \n5. Tamam\'a tıklayın. \n\nDoğrulama Yok (No_auth)\n-----------------------\n1. \'Doğrulama Yok\' (no_auth) tıklayın. \n2. Herhangi bir YouTube video URL\'si yazın.\n3. Videonun yüklenmesini bekleyin ve videoyu en az 3 saniye oynatın.\n4. Tamam\'a tıklayın.</string>
     <string name="prefer_drc_audio">DRC Sesi Tercih Et</string>
-    <string name="app_icon">Uygulama Simgesi</string>
     <string name="show_quick_download_share_menu">Paylaş menüsünde hemen indirmek için seçenek göster</string>
     <string name="quick_download_title">Veri toplamayın</string>
     <string name="packages">Paketler</string>
@@ -879,5 +878,4 @@
     <string name="quality_pref_hint">Tercih edilen kalite. Her video için bu kaliteye eşit veya altındaki en iyi kalite kullanılır.</string>
     <string name="quality_pref_hint_audio">Tercih edilen kalite. Her klip için bu kaliteye eşit veya altındaki en iyi kalite kullanılır.</string>
     <string name="o_rel_mixes">Karışımlar</string>
-    <string name="app_icon_change_later">Uygulama simgesi, uygulama yeniden başlatıldıktan sonra değişecek.</string>
 </resources>

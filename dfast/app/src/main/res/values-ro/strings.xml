@@ -488,7 +488,6 @@
     <string name="potoken_guide">Autentificare \n-----------------------\n1. Apăsați \'autentificare\' pentru a accesa pagina de conectare în WebView.\n2. Conectați-vă la contul vostru de Google.\n3. Redați orice video care permite subtitrări auto-generate.\n4. Porniți subtitrări auto-traduse și vedeți dacă funcționează.\n\t4.1 Dacă subtitrările auto-traduse nu funcționează, schimbați la un video care permite subtitrări auto-traduse și repetați pasul 4.\n5. Apăsați OK.\n\nNicio Autentificare\n-----------------------\n1. Apăsați \'Nicio Autentificare\'.\n2. Scrieți orice URL video YouTube \n3. Așteptați ca video-ul să se încarce și redați video-ul timp de cel puțin 3 secunde.\n4. Apăsați OK.</string>
     <string name="no_auth">Nicio Autentificare</string>
     <string name="auth">Autentificare</string>
-    <string name="app_icon">Iconiță Aplicație</string>
     <string name="show_quick_download_share_menu">Arată opțiune pentru a descărca imediat în meniul de partajare</string>
     <string name="quick_download_title">Nu preluați date</string>
     <string name="sponsorblock_hook">Cârlig/Salutări</string>

@@ -661,5 +661,4 @@
     <string name="quality_pref_hint">کیفیت ترجیحی. برای هر ویدیو بهترین کیفیت موجود در همین سطح یا پایین‌تر استفاده می‌شود.</string>
     <string name="quality_pref_hint_audio">کیفیت ترجیحی. برای هر قطعه بهترین کیفیت موجود در همین سطح یا پایین‌تر استفاده می‌شود.</string>
     <string name="o_rel_mixes">میکس‌ها</string>
-    <string name="app_icon_change_later">نماد برنامه پس از راه‌اندازی مجدد برنامه تغییر می‌کند.</string>
 </resources>

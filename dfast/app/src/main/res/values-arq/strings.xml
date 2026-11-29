@@ -503,7 +503,6 @@
     <string name="potoken_guide">تسجيل الدخول (Auth)\n-----------------------\n1. اضغط على \"Auth\" لفتح صفحة تسجيل الدخول داخل WebView\n2. سجّل الدخول إلى حسابك في Google\n3. شغّل أي فيديو يدعم الترجمة التلقائية المترجمة إلى لغات أخرى (Auto-translated subtitles)\n4. فعّل الترجمة التلقائية المترجمة وتحقق مما إذا كانت تعمل\n- 4.1 إذا لم تعمل، انتقل إلى فيديو آخر يدعم الترجمة التلقائية المترجمة ثم أعد تنفيذ الخطوة 4\n5. اضغط \"OK\"\n-----------------------\nبدون تسجيل الدخول (No Auth)\n1. اضغط على \"No Auth\"\n2. أدخل رابط أي فيديو من YouTube\n3. انتظر حتى يتم تحميل الفيديو، ثم شغّله لمدة 3 ثوانٍ على الأقل\n4. اضغط \"OK\"</string>
     <string name="no_auth">بدون تسجيل الدخول</string>
     <string name="auth">تسجيل الدخول</string>
-    <string name="app_icon">أيقونة التطبيق</string>
     <string name="show_quick_download_share_menu">إظهار خيار التنزيل مباشرةً في قائمة المشاركة</string>
     <string name="quick_download_title">عدم جلب البيانات</string>
     <string name="sponsorblock_hook">المقدمة/الترحيب</string>
@@ -978,5 +977,4 @@
     <string name="quality_pref_hint">الجودة المفضلة. لكل فيديو تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="quality_pref_hint_audio">الجودة المفضلة. لكل مقطع تُستخدم أفضل جودة متاحة عندها أو أقل منها.</string>
     <string name="o_rel_mixes">تجميعات</string>
-    <string name="app_icon_change_later">ستتغير أيقونة التطبيق بعد إعادة تشغيل التطبيق.</string>
 </resources>

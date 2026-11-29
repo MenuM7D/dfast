@@ -499,7 +499,6 @@
     <string name="no_auth">不授权</string>
     <string name="auth">授权</string>
     <string name="prefer_drc_audio">偏好 DRC 音频</string>
-    <string name="app_icon">应用标签</string>
     <string name="show_quick_download_share_menu">在分享菜单中显示立即下载选项</string>
     <string name="quick_download_title">不获取数据</string>
     <string name="sponsorblock_hook">噱头/问候</string>
@@ -972,5 +971,4 @@
     <string name="quality_pref_hint">首选画质。每个视频会使用不高于此画质的最佳可用画质。</string>
     <string name="quality_pref_hint_audio">首选音质。每个片段会使用不高于此音质的最佳可用音质。</string>
     <string name="o_rel_mixes">合辑</string>
-    <string name="app_icon_change_later">重启应用后，应用图标将会更改。</string>
 </resources>

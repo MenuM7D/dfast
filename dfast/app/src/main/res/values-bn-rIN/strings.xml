@@ -502,7 +502,6 @@
     <string name="potoken_guide">Auth\n-----------------------\n1. WebView-তে সাইন-ইন পৃষ্ঠা খুলতে \'Auth\' চাপুন।\n2. আপনার Google Account-এ সাইন ইন করুন।\n3. স্বয়ংক্রিয়ভাবে অনুবাদিত সাবটাইটেল সমর্থন করে এমন যেকোনো ভিডিও চালান।\n4. স্বয়ংক্রিয়ভাবে অনুবাদিত সাবটাইটেল চালু করে দেখুন এটি কাজ করে কি না।\n\t4.1 কাজ না করলে অন্য একটি সমর্থিত ভিডিওতে গিয়ে ধাপ ৪ আবার চেষ্টা করুন।\n5. ঠিক আছে চাপুন।\n\nNo Auth\n-----------------------\n1. \'No Auth\' চাপুন।\n2. যেকোনো YouTube ভিডিও URL লিখুন।\n3. ভিডিও লোড হওয়ার জন্য অপেক্ষা করুন এবং অন্তত ৩ সেকেন্ড ভিডিও চালান।\n4. OK চাপুন।</string>
     <string name="no_auth">No Auth</string>
     <string name="auth">Auth</string>
-    <string name="app_icon">অ্যাপ আইকন</string>
     <string name="show_quick_download_share_menu">শেয়ার মেনুতে অবিলম্বে ডাউনলোড করার বিকল্প দেখান</string>
     <string name="quick_download_title">ডেটা সংগ্রহ করবেন না</string>
     <string name="sponsorblock_hook">হুক/অভিবাদন</string>

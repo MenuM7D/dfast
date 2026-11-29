@@ -503,7 +503,6 @@
     <string name="potoken_guide">Auth\n-----------------------\n1. Napsauta \'Kirjaudu\' avataksesi kirjautumissivun WebView\'ssa.\n2. Kirjaudu Google-tilillesi.\n3. Toista mitä tahansa videota, joka tukee automaattisesti käännettyjä tekstityksiä.\n4. Ota automaattisesti käännetyt tekstitykset käyttöön ja katso toimiiko se.\n\t4.1 Jos automaattisesti käännetyt tekstitykset eivät toimi, vaihda toiseen videoon, joka tukee niitä, ja yritä vaihetta 4 uudelleen.\n5. Napsauta OK.\n\nEi kirjautumista\n-----------------------\n1. Napsauta \'Ei kirjautumista\'.\n2. Kirjoita minkä tahansa YouTube-videon URL\n3. Odota videon latautumista ja toista videota vähintään 3 sekuntia.\n4. Napsauta OK.</string>
     <string name="no_auth">Ei kirjautumista</string>
     <string name="auth">Kirjaudu</string>
-    <string name="app_icon">Sovelluksen kuvake</string>
     <string name="show_quick_download_share_menu">Näytä vaihtoehto välittömään lataukseen jakovalikossa</string>
     <string name="quick_download_title">Älä hae tietoja</string>
     <string name="sponsorblock_hook">Aloitustervehdys</string>

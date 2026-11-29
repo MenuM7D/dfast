@@ -504,7 +504,6 @@
     <string name="potoken_guide">Auth\n-----\n1. Haga clic en \'Auth\' para abrir el signo en la página de WebView.\n2. Inicie sesión en su cuenta de Google.\n3. Reproduce cualquier vídeo que soporte subtítulos autotranslatados.\n4. Encienda subtítulos autotranslatados y vea si funciona.\n4.1 Si los subtítulos autotranslatados no funcionan, cambia a otro vídeo que admite subtítulos autotranslatados y prueba el paso 4 de nuevo.\n5. Haga clic en Aceptar.\n\nNo Auth\n-----\n1. Haga clic en \'No Auth\'.\n2. Escribe cualquier url de vídeo de youtube\n3. Espere a que el vídeo se cargue y reproduzca el video por lo menos 3 segundos.\n4. Haga clic en Aceptar.</string>
     <string name="no_auth">No Autenticado</string>
     <string name="auth">Autenticación</string>
-    <string name="app_icon">Icono de la aplicación</string>
     <string name="show_quick_download_share_menu">Mostrar opción para descargar inmediatamente en el menú de compartir</string>
     <string name="quick_download_title">No buscar datos</string>
     <string name="sponsorblock_hook">Introducción/Saludos</string>
@@ -916,5 +915,4 @@
     <string name="quality_pref_hint">Calidad preferida. En cada vídeo se usa la mejor disponible igual o inferior a ella.</string>
     <string name="quality_pref_hint_audio">Calidad preferida. En cada clip se usa la mejor disponible igual o inferior a ella.</string>
     <string name="o_rel_mixes">Mixes</string>
-    <string name="app_icon_change_later">El icono de la aplicación cambiará después de reiniciarla.</string>
 </resources>

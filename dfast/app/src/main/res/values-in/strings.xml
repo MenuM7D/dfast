@@ -499,7 +499,6 @@
     <string name="no_auth">Tanpa Otentikasi</string>
     <string name="auth">Otentikasi</string>
     <string name="prefer_drc_audio">Utamakan Audio DRC</string>
-    <string name="app_icon">Ikon Aplikasi</string>
     <string name="show_quick_download_share_menu">Tampilkan pilihan untuk mengunduh secara langsung di menu bagikan</string>
     <string name="quick_download_title">Jangan mengambil data</string>
     <string name="sponsorblock_hook">Kata Pengantar/Sapa</string>
@@ -972,5 +971,4 @@
     <string name="quality_pref_hint">Kualitas pilihan. Untuk setiap video dipakai kualitas terbaik yang tersedia pada atau di bawahnya.</string>
     <string name="quality_pref_hint_audio">Kualitas pilihan. Untuk setiap klip dipakai kualitas terbaik yang tersedia pada atau di bawahnya.</string>
     <string name="o_rel_mixes">Mix</string>
-    <string name="app_icon_change_later">Ikon aplikasi akan berubah setelah aplikasi dimulai ulang.</string>
 </resources>

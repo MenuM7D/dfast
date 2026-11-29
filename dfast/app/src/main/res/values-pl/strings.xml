@@ -499,7 +499,6 @@
     <string name="potoken_guide">Z autentykacją\n-----------------------\n1. Naciśnij \"logowanie\" aby otworzyć stronę logowania w android WebView.\n2. Zaloguj się do swojego konta google.\n3. Odtwórz dowolny filmik wspierający automatycznie tłumaczone napisy.\n4. Włącz automatycznie tłumaczone napisy aby zobaczyć czy działa.\n\t4.1 Jeśli automatycznie tłumaczone napisy się nie wyświetlają zmień filmik i wykonaj krok 4 jeszcze raz.\n5. Naciśnij OK.\n\nBez autentykacji\n-----------------------\n1. Naciśnij \"Bez autentykacji\".\n2. Wklej link do filmiku.\n3. Poczekaj aż filmik się załaduje i obejrzyj conajmniej 3 sekundy.\n4. Naciśnij OK.</string>
     <string name="no_auth">Bez autentykacji</string>
     <string name="auth">Z autentykacją</string>
-    <string name="app_icon">Ikona aplikacji</string>
     <string name="show_quick_download_share_menu">Pokaż opcję aby natychmiast rozpocząć pobieranie w menu udostępniania</string>
     <string name="quick_download_title">Nie pobieraj danych</string>
     <string name="sponsorblock_hook">Hook powitalny</string>
@@ -813,5 +812,4 @@
     <string name="quality_pref_hint">Preferowana jakość. Dla każdego wideo używana jest najlepsza dostępna jakość równa lub niższa.</string>
     <string name="quality_pref_hint_audio">Preferowana jakość. Dla każdego klipu używana jest najlepsza dostępna jakość równa lub niższa.</string>
     <string name="o_rel_mixes">Miksy</string>
-    <string name="app_icon_change_later">Ikona aplikacji zmieni się po ponownym uruchomieniu aplikacji.</string>
 </resources>
