@@ -95,6 +95,8 @@ object FileUtil {
     fun formatPath(path: String) : String {
         var dataValue = path
         if (dataValue.startsWith("/storage/")) return dataValue
+        // the app's own folder (Saved offline lives in filesDir): already a real path, never rewritten into /storage//data/...
+        if (dataValue.startsWith("/data/")) return dataValue
         dataValue = dataValue.replace("content://com.android.externalstorage.documents/tree/", "")
         dataValue = dataValue.replace("raw:/storage/", "")
         dataValue = dataValue.replace("^/document/".toRegex(), "")

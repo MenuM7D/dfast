@@ -75,12 +75,20 @@ object PlayChain {
 
     @Volatile private var warming = ""
 
+    /** songs whose stream could not be resolved: the pick is deterministic, so without this memory every Next picked the same unplayable song again and the player seemed stuck */
+    private val failed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    fun markFailed(url: String) { if (failed.size > 200) failed.clear(); failed.add(url) }
+    fun isFailed(url: String) = url in failed
+
     /** Songs prepared ahead (links and picks), on every network. Only the NEXT one also gets its first bytes loaded. The pick for a song further on is made with the autoplay memory as it will be once the songs in between have played ([AutoplayState.after]), so it is the pick the live algorithm makes then. */
     const val AHEAD = 3
+    /** video: the next video is prepared only after the current one has played this long */
+    const val VIDEO_PREP_AFTER_MS = 20_000L
     fun aheadFor(@Suppress("UNUSED_PARAMETER") metered: Boolean) = AHEAD
 
     /** While the song plays: keep the next [AHEAD] songs picked and their streams resolved, so Next (even tapped repeatedly) only has to switch. Safe to call often. */
     fun warm() {
+        if (!audio) return // video: only the next video is prepared (see VIDEO_PREP_AFTER_MS); the chain beyond it would compete with the playing stream
         val c = cur ?: return
         if (warming == c.url) return
         warming = c.url
@@ -143,12 +151,21 @@ object PlayChain {
                 var target: MediaRef? = pickFor(base, forward)
                 val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
                 var urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty()
-                if (target != null && urls.isEmpty() && forward) { // one retry with a fresh resolve, then the pick after it
+                if (target != null && urls.isEmpty() && forward) { // one retry with a fresh resolve, then the picks after it (up to 3 songs are skipped, each remembered as unplayable)
                     StreamResolver.forget(target.url)
                     urls = resolveUrls(ctx, target.url)
-                    if (urls.isEmpty()) { val skipped = target; target = pickNext(skipped); urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty() }
+                    var skips = 0
+                    while (urls.isEmpty() && target != null && skips < 3) {
+                        val skipped = target; markFailed(skipped.url); skips++
+                        target = pickNext(skipped); urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty()
+                    }
                 }
-                if (target == null || urls.isEmpty()) { NavGate.settle(t); return@launch }
+                if (target == null || urls.isEmpty()) {
+                    target?.let { markFailed(it.url) }
+                    NavGate.settle(t)
+                    if (NavGate.isLatest(t)) withContext(Dispatchers.Main) { android.widget.Toast.makeText(ctx, ctx.getString(dfast.app.R.string.o_no_related), android.widget.Toast.LENGTH_SHORT).show() }
+                    return@launch
+                }
                 if (!NavGate.isLatest(t)) return@launch // a later tap took over
                 NavGate.pending = target
                 if (forward) PlayerActivity.history.push(base)
@@ -162,7 +179,7 @@ object PlayChain {
                 AutoplayState.played(tt.url); AutoplayState.playedMeta(tt.author, tt.title)
                 NavGate.settle(t)
                 warm() // refill the window at once (screen or not), so the songs ahead stay ready while he keeps tapping Next
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: kotlinx.coroutines.CancellationException) { NavGate.settle(t); throw e
             } catch (e: Exception) { NavGate.settle(t) }
         }
     }
@@ -205,19 +222,22 @@ object PlayChain {
         if (idx >= 0 && queue.size > 1) return if (shuffle) queue.filter { it.url != c.url }.randomOrNull() else queue.getOrNull(idx + 1)
         // the candidates come from the list of the chip in use (what the screen shows): Music radio, YouTube sidebar or same channel; the old list only when that one is empty
         val fsrc = PlaySource.feedSource(source, audio)
-        val related: List<AutoCand> = withTimeoutOrNull(9000) {
+        val relatedAll: List<AutoCand> = withTimeoutOrNull(9000) {
             withContext(Dispatchers.IO) {
                 val vid = UrlIds.of(c.url)
                 if (vid.isEmpty()) emptyList()
                 else runCatching { PlaySource.fetch(vid, fsrc, c.author) }.getOrNull() ?: runCatching { YtRelated.fetch(vid) }.getOrDefault(emptyList())
             }
         }.orEmpty()
-        val local = pool.map { AutoCand(it.url, it.title, it.author, it.thumb, AutoplayPick.parseDuration(it.duration), false) }
+        val related = relatedAll.filter { it.url !in failed }
+        val local = pool.map { AutoCand(it.url, it.title, it.author, it.thumb, AutoplayPick.parseDuration(it.duration), false) }.filter { it.url !in failed }
         val dur = durSec ?: (PlaybackService.player?.duration ?: 0L).let { if (it > 0) it / 1000 else 0L }
         val pick = AutoplayPick.pick(related, local, c.url, mem?.recent ?: AutoplayState.recent(), AutoplayPick.Ctx(c.title, c.author, dur),
             AutoplayPick.Opts(music = audio || c.author.endsWith("- Topic"), recentAuthors = mem?.authors ?: AutoplayState.recentAuthors(),
                 recentTitles = mem?.titles ?: AutoplayState.recentTitles(), shuffle = shuffle))
         if (pick != null) { if (pick.durationSec > 0) durMemo[pick.url] = pick.durationSec; return MediaRef(pick.url, pick.title, pick.author, pick.thumb, "") }
+        // every candidate was filtered out (all played lately): the first listed song that is not the current one, so Next never does nothing
         return pool.firstOrNull { it.url != c.url } ?: queue.firstOrNull { it.url != c.url }
+            ?: related.firstOrNull { it.url != c.url && it.url.isNotBlank() }?.let { MediaRef(it.url, it.title, it.author, it.thumb, "") }
     }
 }

@@ -28,4 +28,30 @@ class Beta19FeedbackTest {
         }
         assertFalse(src("java/dfast/app/ui/downloads/ActiveDownloadsFragment.kt").contains("= GridLayoutManager("))
     }
+
+    @Test fun videoPreparesNextLighter() {
+        val a = src("java/dfast/app/ui/play/PlayerActivity.kt"); val c = src("java/dfast/app/util/PlayChain.kt")
+        assertTrue(a.contains("(userAudio || p.currentPosition >= dfast.app.util.PlayChain.VIDEO_PREP_AFTER_MS)"))
+        assertTrue(a.contains("if (userAudio && r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm("))
+        assertTrue(a.contains("if (userAudio) runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil.cachedInfo("))
+        assertTrue(a.contains("if (userAudio && p != null && p.isPlaying && dfast.app.util.NextPrefetch.has("))
+        assertTrue(c.contains("fun warm() {\n        if (!audio) return"))
+    }
+
+    @Test fun relatedListIsPinnedAndNextNeverStalls() {
+        val f = src("java/dfast/app/util/YtRelatedFeed.kt"); val c = src("java/dfast/app/util/PlayChain.kt")
+        assertTrue(f.contains("const val PIN_MAX = 16") && f.contains("if (complete(it.second) || System.currentTimeMillis() - it.first < TTL_MS) return it.second"))
+        assertFalse(f.contains("cache.size > 40"))
+        assertTrue(c.contains("fun markFailed(url: String)") && c.contains("val related = relatedAll.filter { it.url !in failed }"))
+        assertTrue(c.contains("skips < 3") && c.contains("catch (e: kotlinx.coroutines.CancellationException) { NavGate.settle(t); throw e"))
+        assertTrue(c.contains("related.firstOrNull { it.url != c.url && it.url.isNotBlank() }"))
+        // AutoplayPick itself is untouched
+        assertTrue(src("java/dfast/app/util/AutoplayPick.kt").contains("return pool.firstOrNull { it.author !in avoid } ?: pool.first()"))
+    }
+
+    @Test fun offlineSaveFolderIsARealPathAndLostFilesAreMarked() {
+        val u = src("java/dfast/app/util/FileUtil.kt"); val w = src("java/dfast/app/work/DownloadWorker.kt")
+        assertTrue(u.contains("if (dataValue.startsWith(\"/data/\")) return dataValue"))
+        assertTrue(w.contains("val lostOffline = finalPaths.isEmpty()") && w.contains("if (!orphansChecked)"))
+    }
 }

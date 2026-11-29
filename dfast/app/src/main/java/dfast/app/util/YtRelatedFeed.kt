@@ -14,7 +14,9 @@ import org.json.JSONObject
 object YtRelatedFeed {
     class Feed(val songs: List<AutoCand>, val mixes: List<AutoCand>, val sidebarRows: Int)
 
-    private val cache = HashMap<String, Pair<Long, Feed>>()
+    private val cache = LinkedHashMap<String, Pair<Long, Feed>>()
+    const val PIN_MAX = 16
+    fun complete(f: Feed) = f.songs.isNotEmpty() && f.mixes.isNotEmpty()
     private const val TTL_MS = 10 * 60 * 1000L
     @Volatile var visitor: String = ""
 
@@ -101,7 +103,9 @@ object YtRelatedFeed {
     /** blocking; call off the main thread. null when both reads fail or come back empty (the caller then keeps the current list). */
     fun load(videoId: String): Feed? {
         if (videoId.length != 11) return null
-        synchronized(cache) { cache[videoId]?.let { if (System.currentTimeMillis() - it.first < TTL_MS) return it.second } }
+        // PINNED: the list of a song is fetched once and is the one that is SHOWN and the one Next / autoplay / the chain pick from, for as long as the song is among the last [PIN_MAX]
+        // (a second fetch returns another radio, which is how Next played a song that was not in the list on screen). A list missing its songs or its sidebar part expires after the old ten minutes.
+        synchronized(cache) { cache[videoId]?.let { if (complete(it.second) || System.currentTimeMillis() - it.first < TTL_MS) return it.second } }
         val radio = post("music.youtube.com", JSONObject().put("videoId", videoId).put("playlistId", "RDAMVM$videoId").put("isAudioOnly", true), "WEB_REMIX", "1.20250120.01.00")
             ?.let { parseRadio(it, videoId) }.orEmpty()
         val side = post("www.youtube.com", JSONObject().put("videoId", videoId), "WEB", "2.20250120.01.00")
@@ -110,7 +114,7 @@ object YtRelatedFeed {
         val more = if (tok.isNotEmpty()) post("www.youtube.com", JSONObject().put("continuation", tok), "WEB", "2.20250120.01.00")?.let { YtRelated.parse(it, videoId) }.orEmpty() else emptyList()
         val feed = Feed(radio, mergePages(first, more), first.size)
         if (feed.songs.isEmpty() && feed.mixes.isEmpty()) return null
-        synchronized(cache) { if (cache.size > 40) cache.clear(); cache[videoId] = System.currentTimeMillis() to feed }
+        synchronized(cache) { cache.remove(videoId); cache[videoId] = System.currentTimeMillis() to feed; while (cache.size > PIN_MAX) cache.remove(cache.keys.first()) }
         return feed
     }
 }

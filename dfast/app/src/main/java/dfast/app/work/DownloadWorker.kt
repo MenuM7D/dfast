@@ -105,6 +105,12 @@ class DownloadWorker(
         val time = System.currentTimeMillis() + 6000
         val priorityItemIDs = (inputData.getLongArray("priority_item_ids") ?: longArrayOf()).toMutableList()
         val continueAfterPriorityIds = inputData.getBoolean("continue_after_priority_ids", true)
+        // first run in this process: nothing can be downloading yet, so a row still marked Active is left over from a process that died
+        // (a crash, a kill). It goes back to the queue and is downloaded again, instead of sitting "running" forever and blocking the queue.
+        if (!orphansChecked) {
+            orphansChecked = true
+            runCatching { dao.getActiveDownloadsList().forEach { dao.setStatus(it.id, DownloadRepository.Status.Queued.toString()) } }
+        }
         val queuedItems = if (priorityItemIDs.isEmpty()) {
             dao.getQueuedScheduledDownloadsUntil(time)
         }else {
@@ -466,9 +472,11 @@ class DownloadWorker(
                                     }
                                 }
 
+                                // a Saved-offline download whose file never reached its folder is not "finished": it is marked as an error, never lost
+                                val lostOffline = finalPaths.isEmpty() && downloadItem.downloadPath.contains("/files/offline/") && !request.hasOption("--download-archive")
                                 withContext(Dispatchers.Main) {
                                     notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
-                                    notificationUtil.createDownloadFinished(
+                                    if (!lostOffline) notificationUtil.createDownloadFinished(
                                         downloadItem.id,
                                         downloadItem.title,
                                         downloadItem.type,
@@ -491,6 +499,10 @@ class DownloadWorker(
                                 //                            }
 
                                 // keep the row so the Downloads screen shows it as completed (it is also in the Library)
+                                if (lostOffline) {
+                                    dao.setStatus(downloadItem.id, DownloadRepository.Status.Error.toString())
+                                    notificationUtil.createDownloadErrored(downloadItem.id, downloadItem.title.ifEmpty { downloadItem.url }, "file was not saved", downloadItem.logID, resources)
+                                } else
                                 dao.setStatus(downloadItem.id, DownloadRepository.Status.Completed.toString())
 
                                 if (logDownloads) {
@@ -581,6 +593,7 @@ class DownloadWorker(
         val runningYTDLInstances: MutableList<Long> = mutableListOf()
         const val TAG = "DownloadWorker"
         private val downloadLock = Mutex()
+        @Volatile private var orphansChecked = false
     }
 
     class WorkerProgress(

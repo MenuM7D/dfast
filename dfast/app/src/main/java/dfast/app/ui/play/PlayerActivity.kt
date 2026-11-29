@@ -155,8 +155,8 @@ class PlayerActivity : AppCompatActivity() {
         // the list of the chip in use (the one the screen shows) is the list Next picks from; only when it is not available the old list is used
         val fsrc = dfast.app.util.PlaySource.feedSource(source, userAudio)
         val chipList = kotlinx.coroutines.withTimeoutOrNull(9000) { withContext(Dispatchers.IO) { runCatching { dfast.app.util.PlaySource.fetch(dfast.app.util.UrlIds.of(ref.url), fsrc, ref.author) }.getOrNull() } }
-        val related = chipList ?: kotlinx.coroutines.withTimeoutOrNull(9000) { ytRelated?.await() } ?: emptyList()
-        val local = relatedPool.map { dfast.app.util.AutoCand(it.url, it.title, it.author, it.thumb, dfast.app.util.AutoplayPick.parseDuration(it.duration), false) }
+        val related = (chipList ?: kotlinx.coroutines.withTimeoutOrNull(9000) { ytRelated?.await() } ?: emptyList()).filter { !dfast.app.util.PlayChain.isFailed(it.url) }
+        val local = relatedPool.map { dfast.app.util.AutoCand(it.url, it.title, it.author, it.thumb, dfast.app.util.AutoplayPick.parseDuration(it.duration), false) }.filter { !dfast.app.util.PlayChain.isFailed(it.url) }
         val dur = (activePlayer?.duration ?: 0L).let { if (it > 0) it / 1000 else 0L }
         val pick = dfast.app.util.AutoplayPick.pick(related, local, ref.url, dfast.app.util.AutoplayState.recent(), dfast.app.util.AutoplayPick.Ctx(ref.title, ref.author, dur),
             dfast.app.util.AutoplayPick.Opts(music = userAudio || ref.author.endsWith("- Topic"), recentAuthors = dfast.app.util.AutoplayState.recentAuthors(),
@@ -193,7 +193,8 @@ class PlayerActivity : AppCompatActivity() {
             applyHold()
             val p = activePlayer
             // as soon as the song plays (not only near its end): Next, from the screen, the card or the lock screen, then only has to switch
-            if (p != null && p.isPlaying && prefetchedFor != ref.url) {
+            // VIDEO: the next video is prepared only after this one has played a while, and without its first bytes (those compete with the stream that is playing); audio is unchanged
+            if (p != null && p.isPlaying && prefetchedFor != ref.url && (userAudio || p.currentPosition >= dfast.app.util.PlayChain.VIDEO_PREP_AFTER_MS)) {
                 prefetchedFor = ref.url
                 val forUrl = ref.url; val sh = shuffleOn
                 lifecycleScope.launch {
@@ -203,15 +204,15 @@ class PlayerActivity : AppCompatActivity() {
                         val r1 = runCatching { StreamResolver.resolve(this@PlayerActivity, n.url, false, false) }.getOrDefault(emptyList())
                         if (audioOnly) runCatching { StreamResolver.resolve(this@PlayerActivity, n.url, true, false) }
                         if (r1.any { it.isNotBlank() }) dfast.app.util.NextPrefetch.store(forUrl, n, sh)
-                        if (r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm(this@PlayerActivity, r1) // first bytes in the disk cache (Wi-Fi only): the switch starts at once
+                        if (userAudio && r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm(this@PlayerActivity, r1) // first bytes in the disk cache (Wi-Fi only): the switch starts at once
                         // its own Related list too, so the next screen shows it at once
-                        runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil.cachedInfo(n.url) }
+                        if (userAudio) runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil.cachedInfo(n.url) }
                     }
                     android.util.Log.d("DFastAutoplay", "prefetched ${n.url}")
                 }
             }
             // the songs after the next one (links only) and the refresh of an old link: once the next song is prepared the chain walks on. Cheap when nothing is missing.
-            if (p != null && p.isPlaying && dfast.app.util.NextPrefetch.has(ref.url, shuffleOn) && dfast.app.util.PlayChain.owns(PlaybackService.player)) dfast.app.util.PlayChain.warm()
+            if (userAudio && p != null && p.isPlaying && dfast.app.util.NextPrefetch.has(ref.url, shuffleOn) && dfast.app.util.PlayChain.owns(PlaybackService.player)) dfast.app.util.PlayChain.warm()
             saveResume()
             handler.postDelayed(tick, 3000)
         }
@@ -782,7 +783,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun headlessGo(n: MediaRef, fromPrev: Boolean) {
         lifecycleScope.launch {
             val urls = try { StreamResolver.resolve(this@PlayerActivity, n.url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
-            if (urls.isEmpty()) return@launch
+            if (urls.isEmpty()) { dfast.app.util.PlayChain.markFailed(n.url); return@launch }
             if (!fromPrev) history.push(ref)
             PlaybackService.playStream(this@PlayerActivity, urls, n.title, n.author, n.thumb, n.url, viewer = true)
         }
