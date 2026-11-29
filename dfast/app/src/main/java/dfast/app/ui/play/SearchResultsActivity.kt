@@ -72,6 +72,8 @@ class SearchResultsActivity : AppCompatActivity() {
     /** the list was opened from the Music tab: its songs are audio (the player opens in audio mode and Next follows audio) */
     private var audioOrigin = false
     private var selecting = false
+    /** the playlist's own cover from the extractor (empty when it gives none) */
+    @Volatile private var playlistCover = ""
     private val selected = LinkedHashSet<String>()
     private var lastItems: List<InfoItem> = emptyList()
     /** ids of videos already downloaded or saved on this phone (a check mark shows on their rows) */
@@ -261,7 +263,7 @@ class SearchResultsActivity : AppCompatActivity() {
         NewPipeUtil(this)
         val svc = NewPipe.getService(ServiceList.YouTube.serviceId)
         playlistUrl?.let { pu ->
-            val anon = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu).relatedItems.filterIsInstance<StreamInfoItem>() }.getOrDefault(emptyList())
+            val anon = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu).also { pi -> playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url) }.relatedItems.filterIsInstance<StreamInfoItem>() }.getOrDefault(emptyList())
             if (anon.isNotEmpty()) return anon
             // a playlist from the user's own library is often private: the signed-out extractor sees nothing, so ask YouTube with the signed-in account
             val id = pu.substringAfter("list=", "").substringBefore("&")
@@ -426,7 +428,8 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun playlistHeader(queue: List<MediaRef>): View {
         val title = intent.getStringExtra("channel_name") ?: ""
         val sub = getString(R.string.o_playlist) + (if (queue.isNotEmpty()) " \u00B7 " + queue.size else "")
-        val cover = queue.firstOrNull()?.thumb.orEmpty()
+        // cover: the playlist's own thumbnail when the extractor gives one, else the art of the first song that has one (never blank while any song has art)
+        val cover = playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }
         fun play(i: Int) {
             val s = lastStreams.getOrNull(i) ?: return
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)

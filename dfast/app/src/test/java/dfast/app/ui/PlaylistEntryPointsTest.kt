@@ -101,4 +101,9 @@ class PlaylistEntryPointsTest {
         // the row tap is the same call as videoRow (whole queue, playlist = true)
         assertTrue(s.substringAfter("private fun musicRow").substringBefore("private fun playlistRow").contains("PlayerActivity.intent(this, queue[i], queue, ri, playlist = true)"))
     }
+    @Test fun playlistCoverHasFallback() {
+        val s = src("ui/play/SearchResultsActivity.kt")
+        assertTrue(s.contains("playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url)"))
+        assertTrue(s.contains("playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }"))
+    }
 }
