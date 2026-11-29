@@ -68,7 +68,7 @@ class PlaySourceTest {
 
 /** Every consumer of the session mode and of the source reads the same state (source tests). */
 class SessionModeWiringTest {
-    private val j = File("src/main/java").let { if (it.exists()) it else File("app/src/main/java") }
+    private val j = File("src/main").let { if (it.exists()) it else File("app/src/main") }.let { File(it, "java/dfast/app") }
     private fun src(p: String) = File(j, p).readText()
 
     @Test fun noSavedGlobalModeAnymore() {
