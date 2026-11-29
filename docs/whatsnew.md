@@ -49,6 +49,7 @@
 - «التالي» لا يتعلق عند أغنية لا يمكن تشغيلها: تُتخطى وتُتذكر، وتظهر رسالة بدل الصمت.
 - الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة أثناء مشاهدة الفيديو لتخفيف التقطيع واستهلاك البيانات، ويعود التجهيز عند الخروج من التطبيق كالصوت. وعند الخروج من التطبيق يتوقف تحميل الفيديو ويبقى الصوت فقط، وتعود الصورة عند العودة. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
 - قوائم التشغيل: صفحة القائمة تعرض أغاني القائمة نفسها فقط، دون فيديوهات مقترحة من يوتيوب، وعدد الرأس يطابق ما في القائمة.
+- تنزيل القائمة: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بنفس الأغاني الظاهرة في الصفحة (دون إعادة جلب)، و«تنزيل المحدد» يحمّل كل ما حددته وليس أغنية واحدة، وقوائم التشغيل الطويلة تُجلب كاملة.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
@@ -101,4 +102,5 @@
 - Next no longer gets stuck on a song that cannot play: it is skipped and remembered, and a message shows instead of silence.
 - Video: upcoming videos are no longer prepared or downloaded while you watch, to cut stutter and data use; preparing comes back once you leave the app, like audio. Leaving the app also stops loading video and keeps only the sound, and the picture returns when you come back. Audio is unchanged, and Developer mode shows the prep state in the Next line.
 - Playlists: the playlist page shows only the songs in the playlist, no suggested videos from YouTube, and the header count matches the list.
+- Playlist download: Download all and Download selected open at once with the same songs the page shows (no second fetch), Download selected now takes everything you picked instead of one song, and long playlists load in full.
 <!-- /whatsnew -->

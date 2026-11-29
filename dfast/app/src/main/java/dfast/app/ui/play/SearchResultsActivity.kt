@@ -203,7 +203,24 @@ class SearchResultsActivity : AppCompatActivity() {
 
     override fun onDestroy() { runCatching { web.destroy() }; mini?.release(); mini = null; super.onDestroy() }
 
+    /** The list this page already holds, handed to the download flow so it is not fetched a second time. */
+    private fun shareList(list: List<StreamInfoItem>, direct: Boolean, wholePlaylist: Boolean): Intent {
+        val i = Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true)
+            .putExtra(Intent.EXTRA_TEXT, list.firstOrNull()?.url ?: playlistUrl.orEmpty())
+        if (list.size > 1) {
+            val ty = if (audioOrigin) "audio" else "video"
+            i.putExtra("PL_URLS", list.map { it.url }.toTypedArray()).putExtra("PL_TITLES", list.map { it.name }.toTypedArray())
+                .putExtra("PL_AUTHORS", list.map { it.uploaderName.removeSuffix(" - Topic") }.toTypedArray()).putExtra("PL_THUMBS", list.map { thumbOf(it) }.toTypedArray())
+                .putExtra("PL_DURS", list.map { fmtDur(it.duration) }.toTypedArray()).putExtra("PL_DIRECT", direct).putExtra("PL_TYPE", ty).putExtra("TYPE", ty)
+        } else if (list.size == 1) {
+            val st = list[0]
+            i.putExtra("pre_title", st.name).putExtra("pre_author", st.uploaderName.removeSuffix(" - Topic")).putExtra("pre_thumb", thumbOf(st)).putExtra("pre_duration", fmtDur(st.duration)).putExtra("TYPE", if (audioOrigin) "audio" else "video")
+        }
+        return i
+    }
+
     private fun sendToDownload(url: String, ref: MediaRef? = null, wholePlaylist: Boolean = false) {
+        if (wholePlaylist && lastStreams.size > 1) { runCatching { startActivity(shareList(lastStreams, direct = false, wholePlaylist = true)) }; return }
         runCatching {
             startActivity(Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra(Intent.EXTRA_TEXT, url)
                 // whole list: the picker comes first, and the type follows the tab the list was opened from (Music = audio, Video = video)
@@ -267,7 +284,20 @@ class SearchResultsActivity : AppCompatActivity() {
         NewPipeUtil(this)
         val svc = NewPipe.getService(ServiceList.YouTube.serviceId)
         playlistUrl?.let { pu ->
-            val anon = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu).also { pi -> playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url); playlistTotal = pi.streamCount }.relatedItems.filterIsInstance<StreamInfoItem>() }.getOrDefault(emptyList())
+            val anon = runCatching {
+                val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu)
+                playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url); playlistTotal = pi.streamCount
+                val all = ArrayList<StreamInfoItem>(pi.relatedItems.filterIsInstance<StreamInfoItem>())
+                // every page, not only the first (a long playlist used to stop at the first page)
+                var next = if (pi.hasNextPage()) pi.nextPage else null
+                var pages = 0
+                while (next != null && pages < 60) {
+                    val more = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(ServiceList.YouTube, pu, next!!) }.getOrNull() ?: break
+                    all.addAll(more.items.filterIsInstance<StreamInfoItem>())
+                    next = if (more.hasNextPage()) more.nextPage else null; pages++
+                }
+                all.distinctBy { it.url }
+            }.getOrDefault(emptyList())
             if (anon.isNotEmpty()) return anon
             // a playlist from the user's own library is often private: the signed-out extractor sees nothing, so ask YouTube with the signed-in account
             val id = pu.substringAfter("list=", "").substringBefore("&")
@@ -432,7 +462,7 @@ class SearchResultsActivity : AppCompatActivity() {
     /** Playlist page header. Music family (opened from the Music tab): compact, square cover beside the title. YouTube family: wide cover card. Real data only: title, cover and count come from the list itself. */
     private fun playlistHeader(queue: List<MediaRef>): View {
         val title = intent.getStringExtra("channel_name") ?: ""
-        val count = if (playlistTotal > 0) playlistTotal else queue.size.toLong()
+        val count = queue.size.toLong() // what the list below really holds (the picker and the download use the same list)
         val sub = getString(R.string.o_playlist) + (if (count > 0) " \u00B7 $count" else "")
         // cover: the playlist's own thumbnail when the extractor gives one, else the art of the first song that has one (never blank while any song has art)
         val cover = playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }
@@ -532,7 +562,9 @@ class SearchResultsActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
             val dl = PlayUi.pill(this, getString(R.string.o_download_selected) + " (" + selected.size + ")", true) {
                 if (selected.isEmpty()) return@pill
-                runCatching { startActivity(Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra(Intent.EXTRA_TEXT, selected.joinToString("\n"))) }
+                // one song keeps the single sheet; several open the list sheet with exactly the selected songs (a newline list of links used to open only the first)
+                val pick = lastStreams.filter { selected.contains(it.url) }
+                runCatching { startActivity(shareList(pick, direct = pick.size > 1, wholePlaylist = false)) }
             }
             selLabel = dl
             row2.addView(dl, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })

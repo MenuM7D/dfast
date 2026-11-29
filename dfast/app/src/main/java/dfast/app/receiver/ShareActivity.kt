@@ -180,6 +180,46 @@ class ShareActivity : BaseActivity() {
             val type = intent.getStringExtra("TYPE")
             val background = intent.getBooleanExtra("BACKGROUND", ai.metaData?.getBoolean("quick_run_background", false) == true)
 
+            // a list the in-app page already holds (Download all / Download selected): no second fetch of the playlist, so the picker or the sheet
+            // opens at once and holds exactly the songs the page shows
+            val plUrls = intent.getStringArrayExtra("PL_URLS")
+            if (plUrls != null && plUrls.size > 1 && sharedPreferences.getBoolean("download_card", true) && !background) {
+                val plTitles = intent.getStringArrayExtra("PL_TITLES") ?: emptyArray()
+                val plAuthors = intent.getStringArrayExtra("PL_AUTHORS") ?: emptyArray()
+                val plThumbs = intent.getStringArrayExtra("PL_THUMBS") ?: emptyArray()
+                val plDurs = intent.getStringArrayExtra("PL_DURS") ?: emptyArray()
+                val direct = intent.getBooleanExtra("PL_DIRECT", false)
+                val tabType = intent.getStringExtra("PL_TYPE")?.let { runCatching { DownloadType.valueOf(it) }.getOrNull() }
+                lifecycleScope.launch {
+                    createdResult = true
+                    dfast.app.util.InAppSheet.rowCreated(dfast.app.util.DbInAppRowStore(this@ShareActivity))
+                    val ids = withContext(Dispatchers.IO) {
+                        val dao = dfast.app.database.DBManager.getInstance(this@ShareActivity).resultDao
+                        dao.deleteAll()
+                        dao.insertMultiple(plUrls.mapIndexed { i, u ->
+                            ResultItem(0, u, plTitles.getOrElse(i) { "" }, plAuthors.getOrElse(i) { "" }, plDurs.getOrElse(i) { "" }, plThumbs.getOrElse(i) { "" }, "youtube", "", emptyList(), "", null)
+                        })
+                    }
+                    val g = navController.navInflater.inflate(R.navigation.share_nav_graph)
+                    val args = Bundle()
+                    if (direct) {
+                        withContext(Dispatchers.IO) {
+                            val made = ids.mapIndexedNotNull { i, id ->
+                                val r = resultViewModel.getByID(id) ?: return@mapIndexedNotNull null
+                                downloadViewModel.createDownloadItemFromResult(result = r, givenType = DownloadType.valueOf(downloadViewModel.getDownloadType(tabType, url = r.url).toString())).also { it.rowNumber = i + 1 }
+                            }
+                            downloadViewModel.insertToProcessing(made).join()
+                        }
+                        g.setStartDestination(R.id.playlistDownloadSheet)
+                    } else {
+                        args.putLongArray("resultIDs", ids.toLongArray())
+                        g.setStartDestination(R.id.selectPlaylistItemsDialog)
+                    }
+                    navController.setGraph(g, args)
+                }
+                return
+            }
+
             lifecycleScope.launch {
                 val result: ResultItem
                 val existingResults = withContext(Dispatchers.IO){
