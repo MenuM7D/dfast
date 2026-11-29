@@ -237,14 +237,6 @@ object YtAccountApi {
         }
     }
 
-    private fun findKey(o: Any?, key: String): JSONObject? {
-        when (o) {
-            is JSONObject -> { o.optJSONObject(key)?.let { return it }; o.keys().forEach { k -> findKey(o.opt(k), key)?.let { return it } } }
-            is JSONArray -> for (i in 0 until o.length()) findKey(o.opt(i), key)?.let { return it }
-        }
-        return null
-    }
-
     /** The playlist exactly as YouTube Music shows it (same list and count as the Home card), including songs the web page leaves out. Empty when it fails. Call off the main thread. */
     fun musicPlaylistItems(c: Context, playlistId: String): List<dfast.app.database.models.ResultItem> {
         val r = post(c, "browse", JSONObject().put("browseId", "VL$playlistId"), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: return emptyList()
