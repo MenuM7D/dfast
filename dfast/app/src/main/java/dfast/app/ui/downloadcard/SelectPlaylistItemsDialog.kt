@@ -241,7 +241,8 @@ class SelectPlaylistItemsDialog : BottomSheetDialogFragment(), PlaylistAdapter.O
                 }else{
                     downloadViewModel.turnResultItemsToProcessingDownloads(selectedIds, givenType = tabType)
                     withContext(Dispatchers.Main){
-                        findNavController().navigate(R.id.action_selectPlaylistItemsDialog_to_downloadMultipleBottomSheetDialog)
+                        // from a list in the app: the normal download sheet for the whole selection; anywhere else the multi sheet as before
+                        findNavController().navigate(if (tabType != null) R.id.action_selectPlaylistItemsDialog_to_playlistDownloadSheet else R.id.action_selectPlaylistItemsDialog_to_downloadMultipleBottomSheetDialog)
                     }
                 }
 

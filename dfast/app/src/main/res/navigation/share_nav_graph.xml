@@ -24,6 +24,12 @@
         android:name="dfast.app.ui.downloadcard.SelectPlaylistItemsDialog"
         android:label="SelectPlaylistItemsDialog">
         <action
+            android:id="@+id/action_selectPlaylistItemsDialog_to_playlistDownloadSheet"
+            app:destination="@id/playlistDownloadSheet"
+            app:launchSingleTop="true"
+            app:popUpTo="@id/selectPlaylistItemsDialog"
+            app:popUpToInclusive="true" />
+        <action
             android:id="@+id/action_selectPlaylistItemsDialog_to_downloadMultipleBottomSheetDialog"
             app:destination="@id/downloadMultipleBottomSheetDialog"
             app:launchSingleTop="true"
@@ -45,6 +51,23 @@
             app:destination="@id/downloadsAlreadyExistDialog2"
             app:launchSingleTop="true"
             app:popUpTo="@id/downloadMultipleBottomSheetDialog"
+            app:popUpToInclusive="true" />
+    </dialog>
+    <dialog
+        android:id="@+id/playlistDownloadSheet"
+        android:name="dfast.app.ui.downloadcard.PlaylistDownloadSheet"
+        android:label="PlaylistDownloadSheet" >
+        <action
+            android:id="@+id/action_playlistDownloadSheet_to_downloadMultipleBottomSheetDialog"
+            app:destination="@id/downloadMultipleBottomSheetDialog"
+            app:launchSingleTop="true"
+            app:popUpTo="@id/playlistDownloadSheet"
+            app:popUpToInclusive="true" />
+        <action
+            android:id="@+id/action_playlistDownloadSheet_to_downloadsAlreadyExistDialog2"
+            app:destination="@id/downloadsAlreadyExistDialog2"
+            app:launchSingleTop="true"
+            app:popUpTo="@id/playlistDownloadSheet"
             app:popUpToInclusive="true" />
     </dialog>
     <dialog
