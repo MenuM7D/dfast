@@ -59,7 +59,7 @@ open class LibraryListActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); render() }
 
-    private fun open(r: MediaRef, queue: List<MediaRef>) = startActivity(PlayerActivity.intent(this, r, queue, playlist = openedPlaylist != null))
+    private fun open(r: MediaRef, queue: List<MediaRef>) = startActivity(PlayerActivity.intent(this, r, queue, playlist = openedPlaylist != null || openedFolder != null)) // a saved offline playlist folder is a playlist too: the player gets the playlist chip, first and selected
 
     private fun render() {
         headerHolder.removeAllViews(); body.removeAllViews()

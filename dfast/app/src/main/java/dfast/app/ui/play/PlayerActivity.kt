@@ -1366,7 +1366,9 @@ class PlayerActivity : AppCompatActivity() {
             val vid = dfast.app.util.UrlIds.of(ref.url)
             if (vid.isEmpty()) null else runCatching { dfast.app.util.YtRelatedFeed.load(vid) }.getOrNull()
         }
-        val yt = kotlinx.coroutines.withTimeoutOrNull(12000) { ytRelated?.await() }.orEmpty()
+        // no connection and the song came from a playlist: the playlist is already here (saved files), so nothing waits for the online lists
+        val offlinePl = playlistUsable() && dfast.app.util.PlayQuality.network(this) == dfast.app.util.PlayQuality.Net.OFFLINE
+        val yt = (if (offlinePl) null else kotlinx.coroutines.withTimeoutOrNull(12000) { ytRelated?.await() }).orEmpty()
             .filter { it.url != ref.url && !it.live && it.title.isNotBlank() && !dfast.app.util.AutoplayPick.nearDuplicate(it.title, ref.title) }
             .let { l -> dfast.app.util.AutoplayPick.dedupe(l) { it.title } }
             .let { l -> dfast.app.util.AutoplayPick.rankLongFormLast(l) { dfast.app.util.AutoplayPick.longForm(it, null) } }.take(20)
@@ -1375,12 +1377,12 @@ class PlayerActivity : AppCompatActivity() {
             .map { MediaRef(it.url, it.title, it.author, it.thumb, it.duration) }
         // a YouTube video shows YouTube's related only: the old fallback listed the queue/feed/recents under "related", which is what looked unrelated
         val pool = if (yt.isNotEmpty()) yt else if (ref.url.isYoutubeURL()) emptyList() else (queueRefs + results + PlayStore.recents(this)).filter { it.url != ref.url }.distinctBy { it.url }.take(14)
-        val feed = kotlinx.coroutines.withTimeoutOrNull(12000) { feedJob.await() }
+        val feed = if (offlinePl) null else kotlinx.coroutines.withTimeoutOrNull(12000) { feedJob.await() }
         fun toRef(c: dfast.app.util.AutoCand) = MediaRef(c.url, c.title, c.author, c.thumb, if (c.durationSec > 0) fmtDurSec(c.durationSec) else "")
         val songs = feed?.songs.orEmpty().map { toRef(it) }
         val mixes = feed?.mixes.orEmpty().map { toRef(it) }
         val native = songs.isNotEmpty() || mixes.isNotEmpty()
-        if (pool.isEmpty() && !native) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
+        if (pool.isEmpty() && !native && !playlistUsable()) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
         if (pool.isNotEmpty()) { relatedPool = pool; publishChain() }
         val dl: Set<String> = withContext(Dispatchers.IO) {
             runCatching { DBManager.getInstance(this@PlayerActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
@@ -1420,7 +1422,7 @@ class PlayerActivity : AppCompatActivity() {
         else if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)) else emptyList()
         // the playlist chip is the first chip only while the song came from a playlist or album (hidden otherwise: a normal open looks exactly as before)
         val allSpecs: List<Pair<String, String>> = if (plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs
-        if (allSpecs.size > 1) {
+        if (allSpecs.size > 1 || plOk) { // a lone playlist chip (offline playlist) still shows
             val chipsRow = LinearLayout(this).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }
             fun paint() {
                 chipsRow.removeAllViews()
