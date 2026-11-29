@@ -18,7 +18,9 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.widget.Button
 import android.widget.PopupMenu
+import dfast.app.util.FormatUtil
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -247,6 +249,7 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
         lifecycleScope.launch {
             downloadMultipleCardViewModel.processingDownloads.collectLatest { items ->
                 listAdapter.submitData(items)
+                refreshAdvLed(view)
             }
         }
 
@@ -1094,6 +1097,48 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
             sortSheet.show()
         }
 
+    }
+
+    private var advLedJob: kotlinx.coroutines.Job? = null
+    /** the quality scale for the whole selection (songs only); each song is still customised by tapping it */
+    private fun refreshAdvLed(root: View) {
+        advLedJob?.cancel()
+        advLedJob = lifecycleScope.launch {
+            val box = root.findViewById<View>(R.id.adv_led_box) ?: return@launch
+            val chart = root.findViewById<LedChartView>(R.id.adv_led)
+            val sel = withContext(Dispatchers.IO) {
+                val same = downloadViewModel.checkIfAllProcessingItemsHaveSameType(listAdapter.getCheckedItemsOrNull())
+                if (!same.first || same.second != DownloadType.audio) return@withContext null
+                downloadViewModel.getProcessingDownloads(listAdapter.getCheckedItemsOrNull()).takeIf { it.size >= 2 }
+            }
+            if (sel == null || !isAdded) { box.isVisible = false; return@launch }
+            val real = sel.flatMap { it.allFormats }.groupBy { it.format_id }
+                .filter { e -> sel.all { s -> s.allFormats.any { f -> f.format_id == e.key } } }
+                .map { e -> e.value.first().copy().also { f -> f.filesize = e.value.sumOf { x -> x.filesize } } }
+                .filter { it.format_note.contains("audio", ignoreCase = true) }
+            val fs = (if (real.size >= 2) real else FormatUtil(requireActivity().application).getGenericAudioFormats(resources)).takeLast(8)
+            if (fs.size < 2) { box.isVisible = false; return@launch }
+            val summary = root.findViewById<TextView>(R.id.adv_led_summary)
+            val prev = chart.index.takeIf { chart.tag == "set" }
+            chart.tag = "set"
+            chart.setColumns(QualityScale.columns(fs), (prev ?: (fs.size - 1)))
+            summary.text = QualityScale.summary(fs[chart.index])
+            chart.onChange = { i -> summary.text = QualityScale.summary(fs[i]) }
+            root.findViewById<Button>(R.id.adv_led_apply).setOnClickListener {
+                val f = fs.getOrNull(chart.index) ?: return@setOnClickListener
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        val fu = FormatUtil(requireActivity().application)
+                        val generic = fu.getGenericAudioFormats(resources)
+                        val isGen = generic.contains(f)
+                        val tuples = sel.map { it2 -> MultipleItemFormatTuple(it2.url, FormatTuple(if (isGen) f else it2.allFormats.firstOrNull { af -> af.format_id == f.format_id }, null)) }
+                        downloadViewModel.updateAllProcessingFormats(listAdapter.getCheckedItemsOrNull(), tuples)
+                        listAdapter.refresh()
+                    }
+                }
+            }
+            box.isVisible = true
+        }
     }
 
     override fun onResume() {

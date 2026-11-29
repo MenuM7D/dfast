@@ -138,7 +138,10 @@ class FormatSelectionBottomSheetDialog(
                 adapter.submitList(it.toMutableList())
                 shimmers.visibility = View.GONE
                 shimmers.stopShimmer()
-                recyclerView.isVisible = true
+                // several songs at once: the same quality scale as the download sheet, with no technical ids (the full list stays one tap away)
+                val ledOk = _multipleFormatsListener != null && _listener == null && !ledShowAll && !formatViewModel.canMultiSelectAudio.value && showLed(it)
+                view.findViewById<View>(R.id.fmt_led_box).isVisible = ledOk
+                recyclerView.isVisible = !ledOk
             }
         }
 
@@ -408,6 +411,35 @@ class FormatSelectionBottomSheetDialog(
             filterSheet.behavior.peekHeight = displayMetrics.heightPixels
             filterSheet.show()
         }
+    }
+
+    private var ledShowAll = false
+    private var ledFormats: List<Format> = emptyList()
+    /** fills the quality scale from the same list the old picker shows; false when there is nothing to draw */
+    private fun showLed(list: List<FormatRecyclerView>): Boolean {
+        val fs = list.mapNotNull { it.format }.filter { it.format_note != "storyboard" }.takeLast(8)
+        if (fs.size < 2) return false
+        ledFormats = fs
+        val chart = view.findViewById<LedChartView>(R.id.fmt_led)
+        val cols = QualityScale.columns(fs)
+        val sel = (chart.index.takeIf { chart.tag == "set" } ?: (fs.size - 1)).coerceIn(0, fs.size - 1)
+        chart.tag = "set"
+        chart.setColumns(cols, sel)
+        fun summary(i: Int) {
+            view.findViewById<TextView>(R.id.fmt_led_summary).text = QualityScale.summary(fs[i])
+        }
+        summary(sel)
+        chart.onChange = { i -> summary(i) }
+        view.findViewById<Button>(R.id.fmt_led_ok).setOnClickListener {
+            val f = ledFormats.getOrNull(chart.index) ?: return@setOnClickListener
+            onItemSelect(f, null)
+        }
+        view.findViewById<Button>(R.id.fmt_led_more).setOnClickListener {
+            ledShowAll = true
+            view.findViewById<View>(R.id.fmt_led_box).isVisible = false
+            recyclerView.isVisible = true
+        }
+        return true
     }
 
     private fun returnFormats(){

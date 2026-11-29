@@ -52,6 +52,7 @@
 - تنزيل القائمة: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بنفس الأغاني الظاهرة في الصفحة (دون إعادة جلب)، و«تنزيل المحدد» يحمّل كل ما حددته وليس أغنية واحدة، وقوائم التشغيل الطويلة تُجلب كاملة.
 - إصلاح انهيار «تنزيل الكل» و«تنزيل المحدد» الذي ظهر في النسخة السابقة.
 - ورقة «تنزيل الكل» و«تنزيل المحدد»: تُقرأ الجودات بالتوازي (أربع أغانٍ معاً) فتظهر الأحجام أسرع بكثير، ولا يبقى المقياس فارغاً أثناء القياس، وعبارة «جارٍ قياس الأحجام الفعلية» تختفي حين ينتهي القياس.
+- «خيارات متقدمة» لعدة أغانٍ: مقياس جودة للكل في الأعلى (نفس مقياس ورقة التنزيل) وتحته الأغاني، واضغط أغنية لتخصيصها. واختيار التنسيق صار مقياساً بأسماء واضحة دون معرّفات تقنية، والقائمة الكاملة بزر «متقدم».
 - قوائم التشغيل: صفحة قائمة المكتبة تعرض الأغاني نفسها وبنفس العدد الظاهر في بطاقة «من مكتبتك» (كانت تظهر أغانٍ مقترحة وتنقص أغانٍ).
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -108,5 +109,6 @@
 - Playlist download: Download all and Download selected open at once with the same songs the page shows (no second fetch), Download selected now takes everything you picked instead of one song, and long playlists load in full.
 - Fixed the crash on Download all and Download selected from the previous beta.
 - Download all / Download selected sheet: qualities are now read four songs at a time in parallel, so sizes show up much sooner, the chart is no longer empty while measuring, and the "measuring real sizes" line clears when measuring is done.
+- Advanced for several songs: a quality scale for the whole selection on top (same scale as the download sheet), songs below, tap a song to customise it. The format picker is now a scale with plain names and no technical ids; the full list is one tap away under "Advanced".
 - Playlists: a library playlist page now shows the same songs and count as its card in "From your library" (it used to add suggested songs and miss some).
 <!-- /whatsnew -->

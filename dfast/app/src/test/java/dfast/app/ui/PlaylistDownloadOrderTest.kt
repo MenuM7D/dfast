@@ -64,4 +64,13 @@ class PlaylistDownloadSheetTest {
         assertTrue(s.contains("withTimeoutOrNull(30_000L + 8_000L * rest.size)"))
         assertTrue(s.contains("if (items.all { synchronized(formats) { it.url in formats } }) measuring = false"))
     }
+    @Test fun multiSongPickerAndAdvancedSheetUseTheScaleWithoutTouchingSingleItem() {
+        val pk = src("java/dfast/app/ui/downloadcard/FormatSelectionBottomSheetDialog.kt")
+        assertTrue(pk.contains("_multipleFormatsListener != null && _listener == null && !ledShowAll")) // only the multi path gets the scale
+        assertTrue(pk.contains("onItemSelect(f, null)"))
+        val adv = src("java/dfast/app/ui/downloadcard/DownloadMultipleBottomSheetDialog.kt")
+        assertTrue(adv.contains("refreshAdvLed(view)") && adv.contains("same.second != DownloadType.audio"))
+
+        for (f in listOf("DownloadAudioFragment.kt", "DownloadVideoFragment.kt")) assertFalse(src("java/dfast/app/ui/downloadcard/$f").contains("QualityScale"))
+    }
 }
