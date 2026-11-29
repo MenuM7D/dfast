@@ -197,7 +197,7 @@ class ShareActivity : BaseActivity() {
                         val dao = dfast.app.database.DBManager.getInstance(this@ShareActivity).resultDao
                         dao.deleteAll()
                         dao.insertMultiple(plUrls.mapIndexed { i, u ->
-                            ResultItem(0, u, plTitles.getOrElse(i) { "" }, plAuthors.getOrElse(i) { "" }, plDurs.getOrElse(i) { "" }, plThumbs.getOrElse(i) { "" }, "youtube", "", emptyList(), "", null)
+                            ResultItem(0, u, plTitles.getOrElse(i) { "" }, plAuthors.getOrElse(i) { "" }, plDurs.getOrElse(i) { "" }, plThumbs.getOrElse(i) { "" }, "youtube", "", emptyList(), "", arrayListOf())
                         })
                     }
                     val g = navController.navInflater.inflate(R.navigation.share_nav_graph)

@@ -58,7 +58,7 @@ class Converters {
     fun stringToVideoPreferences(string: String): VideoPreferences = gson.fromJson(string, VideoPreferences::class.java)
 
     @TypeConverter
-    fun stringToListOfChapters(value: String?) = gson.fromJson(value, Array<ChapterItem>::class.java).toMutableList()
+    fun stringToListOfChapters(value: String?): MutableList<ChapterItem> = (if (value.isNullOrBlank()) null else gson.fromJson(value, Array<ChapterItem>::class.java))?.toMutableList() ?: mutableListOf() // a stored "null" or empty text is an empty list, not a crash
 
     @TypeConverter
     fun listOfChaptersToString(list: List<ChapterItem?>?): String {
