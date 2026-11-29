@@ -2,6 +2,7 @@ package dfast.app.ui
 
 import dfast.app.database.models.ResultItem
 import dfast.app.util.PlaylistQueue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
