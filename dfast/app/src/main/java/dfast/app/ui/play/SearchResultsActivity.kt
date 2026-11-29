@@ -550,12 +550,13 @@ class SearchResultsActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     val dir = java.io.File(filesDir, "offline/" + (if (type == dfast.app.database.enums.DownloadType.audio) "audio" else "video") + "/" + folder).apply { mkdirs() }.absolutePath
                     val made = withContext(Dispatchers.IO) {
-                        items.map { st ->
+                        val have = dfast.app.util.OfflineSave.alreadyThere(this@SearchResultsActivity, dir, type)
+                        items.filter { it.url !in have }.map { st ->
                             val ri = ResultItem(0, st.url, st.name, st.uploaderName.removeSuffix(" - Topic"), fmtDur(st.duration), thumbOf(st), "youtube", "", emptyList(), "", null)
                             vm.createDownloadItemFromResult(result = ri, givenType = type).also { it.downloadPath = dir }
                         }
                     }
-                    vm.queueDownloads(made)
+                    if (made.isNotEmpty()) vm.queueDownloads(made, ignoreDuplicates = true)
                     Toast.makeText(this@SearchResultsActivity, getString(R.string.o_added_dl), Toast.LENGTH_SHORT).show()
                 }
             }.setNegativeButton(android.R.string.cancel, null).show()

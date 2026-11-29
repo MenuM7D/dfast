@@ -2,6 +2,7 @@ package dfast.app.ui.play
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -31,7 +32,9 @@ open class LibraryListActivity : AppCompatActivity() {
     private lateinit var scroll: ScrollView
     private lateinit var headerHolder: LinearLayout
     private var filter = 0          // favorites: 0 all, 1 songs, 2 videos
-    private var offlineTab = 0      // offline: 0 videos, 1 songs, 2 downloading
+    private var offlineTab = 0      // offline: 0 music, 1 videos, 2 downloading
+    private var openedFolder: String? = null   // offline: the saved playlist folder that is open
+    private var musicChip = 0       // offline music: 0 all, 1 playlists, 2 songs
     private var openedPlaylist: String? = null
 
     private fun dp(n: Int) = PlayUi.dp(this, n)
@@ -50,7 +53,7 @@ open class LibraryListActivity : AppCompatActivity() {
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(0, b.top, 0, b.bottom); insets
         }
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (openedPlaylist != null) { openedPlaylist = null; render() } else finish() }
+            override fun handleOnBackPressed() { if (openedFolder != null) { openedFolder = null; render() } else if (openedPlaylist != null) { openedPlaylist = null; render() } else finish() }
         })
     }
 
@@ -111,67 +114,114 @@ open class LibraryListActivity : AppCompatActivity() {
     }
 
     private fun offline() {
-        headerHolder.addView(PlayUi.header(this, getString(R.string.o_saved_offline)))
-        val pills = LinearLayout(this).apply { setPadding(dp(14), dp(4), dp(14), dp(6)) }
-        listOf(getString(R.string.o_all), getString(R.string.o_videos), getString(R.string.o_songs), getString(R.string.o_downloading)).forEachIndexed { i, n ->
-            pills.addView(PlayUi.pill(this, n, offlineTab == i) { offlineTab = i; render() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        // music and videos are two separate pages (Music = filter chips like YouTube Music, Videos = a "play all" card, playlist folders and single videos like YouTube)
+        val folderOpen = openedFolder
+        headerHolder.addView(PlayUi.header(this, folderOpen ?: getString(R.string.o_saved_offline)))
+        if (folderOpen == null) {
+            val pills = LinearLayout(this).apply { setPadding(dp(14), dp(4), dp(14), dp(6)) }
+            listOf(getString(R.string.o_songs), getString(R.string.o_videos), getString(R.string.o_downloading)).forEachIndexed { i, n ->
+                pills.addView(PlayUi.pill(this, n, offlineTab == i) { offlineTab = i; render() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            }
+            headerHolder.addView(pills)
         }
-        headerHolder.addView(pills)
-        if (offlineTab == 3) {
+        if (offlineTab == 2) {
             body.addView(PlayUi.empty(this, getString(R.string.o_queue_hint)))
             body.addView(PlayUi.pill(this, getString(R.string.o_open_queue), true) {
                 startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("destination", "Queue").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }, LinearLayout.LayoutParams(-2, -2).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
             return
         }
+        val wantAudio = offlineTab == 0
         lifecycleScope.launch {
             val privDir = File(filesDir, "offline").absolutePath
-            data class Off(val ref: MediaRef, val path: String, val id: Long, val size: Long)
             val all = withContext(Dispatchers.IO) {
                 DBManager.getInstance(this@LibraryListActivity).historyDao.getAllHistoryList()
                     .sortedByDescending { it.time }
                     .mapNotNull { h ->
                         val p = h.downloadPath.firstOrNull { it.startsWith(privDir) && File(it).exists() } ?: return@mapNotNull null
-                        Off(MediaRef(h.url, h.title, h.author, h.thumb, h.duration, h.type == DownloadType.audio), p, h.id, File(p).length())
+                        // the playlist folder is the folder under offline/audio or offline/video; a song saved alone sits directly in it
+                        val folder = dfast.app.util.OfflineSave.folderOf(privDir, p)
+                        OffItem(MediaRef(h.url, h.title, h.author, h.thumb, h.duration, h.type == DownloadType.audio), p, h.id, File(p).length(), folder)
                     }
             }
-            val list = all.filter { when (offlineTab) { 0 -> true; 1 -> !it.ref.audio; else -> it.ref.audio } }
+            // counts and sizes are always read from the files that really exist, so cancelling, deleting or an interrupted save can never leave a wrong number
+            val mine = all.filter { it.ref.audio == wantAudio }
             body.removeAllViews()
             fun mb(n: Long) = if (n >= 1_000_000_000L) "%.1f GB".format(n / 1e9) else "%.1f MB".format(n / 1e6)
-            val total = all.sumOf { it.size }
-            val bar = LinearLayout(this@LibraryListActivity).apply { gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(4), dp(16), dp(4)) }
-            bar.addView(TextView(this@LibraryListActivity).apply { text = getString(R.string.o_offline_used, mb(total)); textSize = 13f; setTextColor(OrbitColors.inkSoft(this@LibraryListActivity)) }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (all.isNotEmpty()) bar.addView(PlayUi.pill(this@LibraryListActivity, getString(R.string.o_free_space), false) {
-                androidx.appcompat.app.AlertDialog.Builder(this@LibraryListActivity).setMessage(getString(R.string.o_free_confirm, mb(total)))
-                    .setPositiveButton(android.R.string.ok) { _, _ -> lifecycleScope.launch(Dispatchers.IO) {
-                        all.forEach { File(it.path).delete(); DBManager.getInstance(this@LibraryListActivity).historyDao.delete(it.id) }
-                        withContext(Dispatchers.Main) { render() }
-                    } }.setNegativeButton(android.R.string.cancel, null).show()
-            })
-            body.addView(bar)
-            if (list.isEmpty()) { body.addView(PlayUi.empty(this@LibraryListActivity, getString(R.string.o_offline_empty))); return@launch }
-            val refs = list.map { it.ref }
-            list.forEach { o ->
-                val more = android.widget.ImageButton(this@LibraryListActivity).apply {
+            fun removeOff(list: List<OffItem>) = lifecycleScope.launch(Dispatchers.IO) {
+                val dao = DBManager.getInstance(this@LibraryListActivity).historyDao
+                list.forEach { o -> File(o.path).delete(); dao.delete(o.id); File(o.path).parentFile?.let { d -> if (o.folder != null && d.listFiles().isNullOrEmpty()) d.delete() } }
+                withContext(Dispatchers.Main) { if (openedFolder != null && mine.none { it.folder == openedFolder && it !in list }) openedFolder = null; render() }
+            }
+            fun label(t: String) = TextView(this@LibraryListActivity).apply { text = t; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(OrbitColors.ink(this@LibraryListActivity)); setPadding(dp(16), dp(10), dp(16), dp(4)) }
+            fun moreBtn(o: OffItem) = android.widget.ImageButton(this@LibraryListActivity).apply {
+                setImageResource(R.drawable.ic_mini_close); setBackgroundColor(android.graphics.Color.TRANSPARENT); rotation = 45f; setColorFilter(OrbitColors.icon(this@LibraryListActivity))
+                contentDescription = getString(R.string.o_more)
+                setOnClickListener {
+                    val m = android.widget.PopupMenu(this@LibraryListActivity, this)
+                    m.menu.add(0, 1, 0, getString(R.string.o_export_device)); m.menu.add(0, 2, 1, getString(R.string.o_remove))
+                    if (dfast.app.util.ShareLink.canShare(o.ref.url)) m.menu.add(0, 3, 2, getString(R.string.share))
+                    m.setOnMenuItemClickListener { mi ->
+                        if (mi.itemId == 1) exportToDevice(o.path, o.ref.audio)
+                        else if (mi.itemId == 3) dfast.app.util.ShareLink.share(this@LibraryListActivity, o.ref.url, o.ref.title)
+                        else removeOff(listOf(o))
+                        true
+                    }
+                    m.show()
+                }
+            }
+            fun songRow(o: OffItem, refs: List<MediaRef>) = PlayUi.row(this@LibraryListActivity, o.ref.copy(author = listOf(o.ref.author, mb(o.size)).filter { it.isNotBlank() }.joinToString(" \u00b7 ")), moreBtn(o)) { open(o.ref, refs) }
+            fun folderRow(name: String, items: List<OffItem>): View {
+                val del = android.widget.ImageButton(this@LibraryListActivity).apply {
                     setImageResource(R.drawable.ic_mini_close); setBackgroundColor(android.graphics.Color.TRANSPARENT); rotation = 45f; setColorFilter(OrbitColors.icon(this@LibraryListActivity))
-                    contentDescription = getString(R.string.o_more)
+                    contentDescription = getString(R.string.play_delete_playlist)
                     setOnClickListener {
-                        val m = android.widget.PopupMenu(this@LibraryListActivity, this)
-                        m.menu.add(0, 1, 0, getString(R.string.o_export_device)); m.menu.add(0, 2, 1, getString(R.string.o_remove))
-                        if (dfast.app.util.ShareLink.canShare(o.ref.url)) m.menu.add(0, 3, 2, getString(R.string.share))
-                        m.setOnMenuItemClickListener { mi ->
-                            if (mi.itemId == 1) exportToDevice(o.path, o.ref.audio)
-                            else if (mi.itemId == 3) dfast.app.util.ShareLink.share(this@LibraryListActivity, o.ref.url, o.ref.title)
-                            else lifecycleScope.launch(Dispatchers.IO) { File(o.path).delete(); DBManager.getInstance(this@LibraryListActivity).historyDao.delete(o.id); withContext(Dispatchers.Main) { render() } }
-                            true
-                        }
-                        m.show()
+                        androidx.appcompat.app.AlertDialog.Builder(this@LibraryListActivity).setTitle(name).setMessage(getString(R.string.o_free_confirm, mb(items.sumOf { it.size })))
+                            .setPositiveButton(android.R.string.ok) { _, _ -> removeOff(items) }.setNegativeButton(android.R.string.cancel, null).show()
                     }
                 }
-                body.addView(PlayUi.row(this@LibraryListActivity, o.ref.copy(author = listOf(o.ref.author, mb(o.size)).filter { it.isNotBlank() }.joinToString(" · ")), more) { open(o.ref, refs) })
+                val head = items.first().ref
+                return PlayUi.row(this@LibraryListActivity, MediaRef("", name, items.size.toString() + " \u00b7 " + mb(items.sumOf { it.size }), head.thumb, "", wantAudio), del) { openedFolder = name; render() }
+            }
+            val bar = LinearLayout(this@LibraryListActivity).apply { gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(4), dp(16), dp(4)) }
+            val scope = if (folderOpen != null) mine.filter { it.folder == folderOpen } else mine
+            bar.addView(TextView(this@LibraryListActivity).apply { text = getString(R.string.o_offline_used, mb(scope.sumOf { it.size })); textSize = 13f; setTextColor(OrbitColors.inkSoft(this@LibraryListActivity)) }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (scope.isNotEmpty()) bar.addView(PlayUi.pill(this@LibraryListActivity, getString(R.string.o_free_space), false) {
+                androidx.appcompat.app.AlertDialog.Builder(this@LibraryListActivity).setMessage(getString(R.string.o_free_confirm, mb(scope.sumOf { it.size })))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> removeOff(scope) }.setNegativeButton(android.R.string.cancel, null).show()
+            })
+            body.addView(bar)
+            if (scope.isEmpty()) { openedFolder = null; body.addView(PlayUi.empty(this@LibraryListActivity, getString(R.string.o_offline_empty))); return@launch }
+            val refs = scope.map { it.ref }
+            val folders = scope.filter { it.folder != null && folderOpen == null }.groupBy { it.folder!! }
+            val singles = if (folderOpen != null) scope else scope.filter { it.folder == null }
+            fun playRow() {
+                val play = LinearLayout(this@LibraryListActivity).apply { setPadding(dp(14), dp(6), dp(14), dp(6)) }
+                play.addView(PlayUi.pill(this@LibraryListActivity, getString(R.string.o_play_all), true) { open(refs.first(), refs) }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+                play.addView(PlayUi.pill(this@LibraryListActivity, getString(R.string.play_shuffle), false) { val s = refs.shuffled(); open(s.first(), s) }, LinearLayout.LayoutParams(0, -2, 1f))
+                body.addView(play)
+            }
+            if (folderOpen != null) { playRow(); scope.forEach { body.addView(songRow(it, refs)) }; return@launch }
+            if (wantAudio) {
+                // Music: chips All / Playlists / Songs
+                val chips = LinearLayout(this@LibraryListActivity).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }
+                listOf(getString(R.string.o_all), getString(R.string.play_playlists), getString(R.string.o_songs)).forEachIndexed { i, n ->
+                    chips.addView(PlayUi.pill(this@LibraryListActivity, n, musicChip == i) { musicChip = i; render() }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+                }
+                body.addView(chips)
+                if (musicChip != 2) folders.forEach { (n, l) -> body.addView(folderRow(n, l)) }
+                if (musicChip != 1) singles.forEach { body.addView(songRow(it, refs)) }
+                else if (folders.isEmpty()) body.addView(PlayUi.empty(this@LibraryListActivity, getString(R.string.o_offline_empty)))
+            } else {
+                // Videos: a play-all card, then playlist folders, then single videos
+                playRow()
+                if (folders.isNotEmpty()) { body.addView(label(getString(R.string.play_playlists))); folders.forEach { (n, l) -> body.addView(folderRow(n, l)) } }
+                if (singles.isNotEmpty()) { body.addView(label(getString(R.string.o_videos))); singles.forEach { body.addView(songRow(it, refs)) } }
             }
         }
     }
+
+    private data class OffItem(val ref: MediaRef, val path: String, val id: Long, val size: Long, val folder: String?)
 
     private fun exportToDevice(path: String, audio: Boolean) {
         lifecycleScope.launch(Dispatchers.IO) {
@@ -231,12 +281,13 @@ open class LibraryListActivity : AppCompatActivity() {
                 lifecycleScope.launch {
                     val dir = File(filesDir, "offline/" + (if (type == dfast.app.database.enums.DownloadType.audio) "audio" else "video") + "/" + folder).apply { mkdirs() }.absolutePath
                     val made = withContext(Dispatchers.IO) {
-                        online.map { r ->
+                        val have = dfast.app.util.OfflineSave.alreadyThere(this@LibraryListActivity, dir, type)
+                        online.filter { it.url !in have }.map { r ->
                             val ri = dfast.app.database.models.ResultItem(0, r.url, r.title, r.author, r.duration, r.thumb, "youtube", "", emptyList(), "", null)
                             vm.createDownloadItemFromResult(result = ri, givenType = type).also { it.downloadPath = dir }
                         }
                     }
-                    vm.queueDownloads(made)
+                    if (made.isNotEmpty()) vm.queueDownloads(made, ignoreDuplicates = true)
                     android.widget.Toast.makeText(this@LibraryListActivity, getString(R.string.o_added_dl), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }.setNegativeButton(android.R.string.cancel, null).show()

@@ -34,6 +34,14 @@
 - تمت إزالة خيار تغيير أيقونة التطبيق بالكامل، وتبقى الأيقونة الافتراضية.
 - قائمة التشغيل التي تُفتح من تبويب الموسيقى تُشغَّل الآن كصوت وليس كفيديو.
 - صفحة قائمة التشغيل بتصميم جديد: غلاف وعنوان وعدد الأغاني وزرا «تشغيل الكل» و«عشوائي». من الموسيقى ترويسة مدمجة بغلاف مربع وصفوف مدمجة، ومن يوتيوب بطاقة بغلاف عريض. الغلاف هو صورة القائمة، وإن لم تتوفر فصورة أول أغنية.
+- الانتقال بين صفحات القائمة الجانبية صار تلاشياً هادئاً بدل تداخل الصفحتين وارتجاج الشاشة.
+- إصلاح انهيار قوائم التنزيلات عند اكتمال التنزيلات أثناء فتح الصفحة.
+- إصلاح ضياع التنزيلات: كان الحفظ دون إنترنت يقرأ مجلد التطبيق بمسار خاطئ فيكتمل التنزيل ولا يظهر في أي مكان. الآن يُحفظ دائماً ويظهر في «المحفوظ دون إنترنت»، وأي تنزيل لم يُحفظ ملفه يظهر كخطأ، والتنزيلات التي انقطعت بانهيار تعود إلى الطابور.
+- حفظ قائمة دون إنترنت: إعادة الحفظ تضيف الأغاني الناقصة فقط، ولا تتأثر بخيار منع التكرار، وإلغاء بعض الأغاني لا يؤثر على الباقي.
+- «المحفوظ دون إنترنت» صفحة واحدة بمفتاح: الموسيقى (الكل، قوائم التشغيل، الأغاني) والفيديو (تشغيل الكل، القوائم، الفيديوهات) والتنزيل. الأعداد والأحجام من الملفات الموجودة فعلاً، ويمكن حذف أغنية أو قائمة كاملة.
+- «ذات صلة»: القائمة الظاهرة لأغنية تُثبَّت، و«التالي» والتشغيل التلقائي يختاران منها نفسها بنفس الخوارزمية.
+- «التالي» لا يتعلق عند أغنية لا يمكن تشغيلها: تُتخطى وتُتذكر، وتظهر رسالة بدل الصمت.
+- الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة في الخلفية لتخفيف التقطيع واستهلاك البيانات. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -71,4 +79,12 @@
 - The app icon option is removed; the default icon stays.
 - A playlist opened from the Music tab now plays as audio, not video.
 - New playlist page: cover, title, song count, and Play all and Shuffle buttons. From Music: a compact header with a square cover and compact rows. From YouTube: a wide cover card. The cover is the playlist's own picture, or the first song's art when there is none.
+- Drawer page changes are a calm fade instead of two pages overlapping and the screen shaking.
+- Fixed a crash in the download lists when downloads finish while the page is open.
+- Fixed downloads going missing: Save offline used a wrong path for the app folder, so a download finished and showed nowhere. Now it is always saved and shown in Saved offline, a download whose file was not saved shows as an error, and downloads cut off by a crash go back to the queue.
+- Saving a playlist offline: saving again adds only the missing songs, ignores the prevent-duplicates setting, and cancelling some songs does not affect the rest.
+- Saved offline is one page with a switch: Music (All, Playlists, Songs), Videos (Play all, playlists, videos) and Downloading. Counts and sizes come from the files that really exist, and you can delete a song or a whole playlist.
+- Related: the list shown for a song is pinned, and Next and autoplay pick from that same list with the same algorithm.
+- Next no longer gets stuck on a song that cannot play: it is skipped and remembered, and a message shows instead of silence.
+- Video: upcoming videos are no longer prepared or downloaded in the background, to cut stutter and data use. Audio is unchanged, and Developer mode shows the prep state in the Next line.
 <!-- /whatsnew -->

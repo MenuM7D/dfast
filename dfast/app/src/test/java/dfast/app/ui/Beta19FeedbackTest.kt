@@ -54,4 +54,23 @@ class Beta19FeedbackTest {
         assertTrue(u.contains("if (dataValue.startsWith(\"/data/\")) return dataValue"))
         assertTrue(w.contains("val lostOffline = finalPaths.isEmpty()") && w.contains("if (!orphansChecked)"))
     }
+
+    @Test fun offlinePageSeparatesMusicAndVideos() {
+        val l = src("java/dfast/app/ui/play/LibraryListActivity.kt")
+        // one page, switch Music | Videos | Downloading; music = chips, videos = play-all + folders + singles
+        assertTrue(l.contains("listOf(getString(R.string.o_songs), getString(R.string.o_videos), getString(R.string.o_downloading))"))
+        assertTrue(l.contains("val wantAudio = offlineTab == 0") && l.contains("val mine = all.filter { it.ref.audio == wantAudio }"))
+        assertTrue(l.contains("musicChip") && l.contains("openedFolder"))
+        // counts come from files that exist; deleting the last song of a folder removes the folder
+        assertTrue(l.contains("File(it).exists() }") && l.contains("d.listFiles().isNullOrEmpty()"))
+        assertTrue(l.contains("dfast.app.util.OfflineSave.folderOf(privDir, p)"))
+    }
+
+    @Test fun offlineSavesSkipWhatIsThereAndIgnoreDuplicateSetting() {
+        val a = src("java/dfast/app/ui/play/LibraryListActivity.kt"); val b = src("java/dfast/app/ui/play/SearchResultsActivity.kt")
+        for (s in listOf(a, b)) {
+            assertTrue(s.contains("OfflineSave.alreadyThere("))
+            assertTrue(s.contains("vm.queueDownloads(made, ignoreDuplicates = true)"))
+        }
+    }
 }
