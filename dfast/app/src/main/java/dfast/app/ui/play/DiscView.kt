@@ -72,7 +72,7 @@ class DiscView(c: Context) : View(c) {
         if (thumb != null) { thumbPrev = thumb; prevT = System.currentTimeMillis() }
         thumb = null; makeGlass(null); invalidate()
         if (url.isBlank()) { kotlin.runCatching { Picasso.get().cancelRequest(target) }; return }
-        kotlin.runCatching { Picasso.get().load(url).resize(600, 600).centerCrop().into(target) }
+        kotlin.runCatching { Picasso.get().load(dfast.app.util.CoverStore.resolve(context, url)).resize(600, 600).centerCrop().into(target) }
     }
 
     private val seekPaint = Paint(Paint.ANTI_ALIAS_FLAG)

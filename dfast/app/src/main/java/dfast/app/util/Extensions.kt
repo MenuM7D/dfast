@@ -398,7 +398,7 @@ object Extensions {
                 val fixed = layoutParams?.width ?: 0
                 val target = if (fixed > 0) (fixed * 3 / 2).coerceIn(160, 1280) else 1280
                 Picasso.get()
-                    .load(imageURL)
+                    .load(dfast.app.util.CoverStore.resolve(context, imageURL))
                     .resize(target, 0)
                     .onlyScaleDown()
                     .into(this)
@@ -413,7 +413,7 @@ object Extensions {
         if(!hideThumb){
             if (imageURL.isNotEmpty()) {
                 Picasso.get()
-                    .load(imageURL)
+                    .load(dfast.app.util.CoverStore.resolve(context, imageURL))
                     .resize(1280, 0)
                     .transform(BlurTransformation(context, 1, 1))
                     .onlyScaleDown()

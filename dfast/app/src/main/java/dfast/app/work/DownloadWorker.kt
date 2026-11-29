@@ -474,6 +474,8 @@ class DownloadWorker(
 
                                 // a Saved-offline download whose file never reached its folder is not "finished": it is marked as an error, never lost
                                 val lostOffline = finalPaths.isEmpty() && downloadItem.downloadPath.contains("/files/offline/") && !request.hasOption("--download-archive")
+                                // a song saved for offline keeps its cover too, so it shows with no internet
+                                if (!lostOffline && downloadItem.downloadPath.contains("/files/offline/")) runCatching { dfast.app.util.CoverStore.save(context, downloadItem.thumb) }
                                 withContext(Dispatchers.Main) {
                                     notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
                                     if (!lostOffline) notificationUtil.createDownloadFinished(

@@ -114,6 +114,7 @@ open class LibraryListActivity : AppCompatActivity() {
     }
 
     private fun offline() {
+        lifecycleScope.launch(Dispatchers.IO) { dfast.app.util.CoverStore.backfill(this@LibraryListActivity) } // covers for songs saved before covers were kept (needs a connection once)
         // music and videos are two separate pages (Music = filter chips like YouTube Music, Videos = a "play all" card, playlist folders and single videos like YouTube)
         val folderOpen = openedFolder
         headerHolder.addView(PlayUi.header(this, folderOpen ?: getString(R.string.o_saved_offline)))
@@ -151,6 +152,8 @@ open class LibraryListActivity : AppCompatActivity() {
             fun removeOff(list: List<OffItem>) = lifecycleScope.launch(Dispatchers.IO) {
                 val dao = DBManager.getInstance(this@LibraryListActivity).historyDao
                 list.forEach { o -> File(o.path).delete(); dao.delete(o.id); File(o.path).parentFile?.let { d -> if (o.folder != null && d.listFiles().isNullOrEmpty()) d.delete() } }
+                // the cover goes with the last saved copy of that song (the same song may also be saved as the other type)
+                list.map { it.ref.thumb }.distinct().forEach { t -> if (all.none { it !in list && it.ref.thumb == t }) dfast.app.util.CoverStore.forget(this@LibraryListActivity, t) }
                 withContext(Dispatchers.Main) { if (openedFolder != null && mine.none { it.folder == openedFolder && it !in list }) openedFolder = null; render() }
             }
             fun label(t: String) = TextView(this@LibraryListActivity).apply { text = t; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(OrbitColors.ink(this@LibraryListActivity)); setPadding(dp(16), dp(10), dp(16), dp(4)) }

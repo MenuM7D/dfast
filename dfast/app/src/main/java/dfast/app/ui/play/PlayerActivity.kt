@@ -1279,6 +1279,7 @@ class PlayerActivity : AppCompatActivity() {
             else -> R.string.o_save_offline }) }
         val local = localUri
         if (local != null) {
+            lifecycleScope.launch(Dispatchers.IO) { runCatching { dfast.app.util.CoverStore.backfill(this@PlayerActivity) } } // an offline song opened with a connection stores its cover for next time
             // local file: play through the background service so audio keeps going when the screen closes
             val items = mutableListOf(PlaybackService.Companion.QueueItem(local, ref.title, ref.author, ref.thumb))
             var start = 0

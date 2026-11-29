@@ -138,7 +138,7 @@ class PlaybackService : MediaSessionService() {
             if (art.isNullOrBlank() && artUri != null) { artUri = null; artBmp = null } // no stale picture from the previous song
             if (!art.isNullOrBlank() && art != artUri) {
                 artUri = art; artBmp = null
-                Thread { runCatching { com.squareup.picasso.Picasso.get().load(art).resize(256, 256).centerCrop().get() }.getOrNull()?.let { bmp ->
+                Thread { runCatching { com.squareup.picasso.Picasso.get().load(dfast.app.util.CoverStore.resolve(this, art)).resize(256, 256).centerCrop().get() }.getOrNull()?.let { bmp ->
                     android.os.Handler(android.os.Looper.getMainLooper()).post { if (artUri == art) { artBmp = bmp; postCard() } } } }.start()
             }
             val open = android.app.PendingIntent.getActivity(this, 0, Intent(this, dfast.app.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),

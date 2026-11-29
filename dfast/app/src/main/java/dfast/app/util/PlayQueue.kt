@@ -306,7 +306,7 @@ object PlayQueue {
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xFF3A3A46.toInt()) }
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         }
-        if (ref.thumb.isNotBlank()) runCatching { com.squareup.picasso.Picasso.get().load(ref.thumb).resize(240, 0).onlyScaleDown().into(art) }
+        if (ref.thumb.isNotBlank()) runCatching { com.squareup.picasso.Picasso.get().load(dfast.app.util.CoverStore.resolve(ctx, ref.thumb)).resize(240, 0).onlyScaleDown().into(art) }
         head.addView(art, android.widget.LinearLayout.LayoutParams(dp(84), dp(48)))
         val tx = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
         tx.addView(android.widget.TextView(ctx).apply { text = ref.title; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(-1) })

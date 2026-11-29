@@ -352,7 +352,7 @@ class SearchResultsActivity : AppCompatActivity() {
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(v: View, o: android.graphics.Outline) { if (circle) o.setOval(0, 0, v.width, v.height) else o.setRoundRect(0, 0, v.width, v.height, r) }
             }
-            if (url.isNotEmpty()) runCatching { Picasso.get().load(url).resize(w * 2, 0).onlyScaleDown().into(this) }
+            if (url.isNotEmpty()) runCatching { Picasso.get().load(dfast.app.util.CoverStore.resolve(context, url)).resize(w * 2, 0).onlyScaleDown().into(this) }
         }
     }
 
