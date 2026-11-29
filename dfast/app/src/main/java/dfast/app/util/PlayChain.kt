@@ -82,13 +82,11 @@ object PlayChain {
 
     /** Songs prepared ahead (links and picks), on every network. Only the NEXT one also gets its first bytes loaded. The pick for a song further on is made with the autoplay memory as it will be once the songs in between have played ([AutoplayState.after]), so it is the pick the live algorithm makes then. */
     const val AHEAD = 3
-    /** video: the next video is prepared only after the current one has played this long */
-    const val VIDEO_PREP_AFTER_MS = 20_000L
     fun aheadFor(@Suppress("UNUSED_PARAMETER") metered: Boolean) = AHEAD
 
     /** While the song plays: keep the next [AHEAD] songs picked and their streams resolved, so Next (even tapped repeatedly) only has to switch. Safe to call often. */
     fun warm() {
-        if (!audio) return // video: only the next video is prepared (see VIDEO_PREP_AFTER_MS); the chain beyond it would compete with the playing stream
+        if (!audio) return // video: nothing is prepared ahead for video (it would compete with the playing stream and costs data)
         val c = cur ?: return
         if (warming == c.url) return
         warming = c.url
@@ -174,7 +172,7 @@ object PlayChain {
                 PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true)
                 // Developer mode: how long this Next took to reach the switch, and what was ready
                 if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false))
-                    android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"}", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"} | prep ahead: ${if (audio) "on" else "off (video)"}", android.widget.Toast.LENGTH_SHORT).show()
                 // the autoplay memory follows every switch, exactly as the player screen records a song it opens; without it A->B->C from the notification forgot B and bounced back to it
                 AutoplayState.played(tt.url); AutoplayState.playedMeta(tt.author, tt.title)
                 NavGate.settle(t)

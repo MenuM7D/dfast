@@ -193,8 +193,8 @@ class PlayerActivity : AppCompatActivity() {
             applyHold()
             val p = activePlayer
             // as soon as the song plays (not only near its end): Next, from the screen, the card or the lock screen, then only has to switch
-            // VIDEO: the next video is prepared only after this one has played a while, and without its first bytes (those compete with the stream that is playing); audio is unchanged
-            if (p != null && p.isPlaying && prefetchedFor != ref.url && (userAudio || p.currentPosition >= dfast.app.util.PlayChain.VIDEO_PREP_AFTER_MS)) {
+            // VIDEO: nothing is prepared or downloaded ahead (Next loads normally, from the list that is shown); audio is unchanged
+            if (p != null && p.isPlaying && prefetchedFor != ref.url && userAudio) {
                 prefetchedFor = ref.url
                 val forUrl = ref.url; val sh = shuffleOn
                 lifecycleScope.launch {

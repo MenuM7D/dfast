@@ -31,7 +31,7 @@ class Beta19FeedbackTest {
 
     @Test fun videoPreparesNextLighter() {
         val a = src("java/dfast/app/ui/play/PlayerActivity.kt"); val c = src("java/dfast/app/util/PlayChain.kt")
-        assertTrue(a.contains("(userAudio || p.currentPosition >= dfast.app.util.PlayChain.VIDEO_PREP_AFTER_MS)"))
+        assertTrue(a.contains("prefetchedFor != ref.url && userAudio) {"))
         assertTrue(a.contains("if (userAudio && r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm("))
         assertTrue(a.contains("if (userAudio) runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil.cachedInfo("))
         assertTrue(a.contains("if (userAudio && p != null && p.isPlaying && dfast.app.util.NextPrefetch.has("))
