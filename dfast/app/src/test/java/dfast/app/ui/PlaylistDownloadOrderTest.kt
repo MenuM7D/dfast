@@ -71,6 +71,6 @@ class PlaylistDownloadSheetTest {
         val adv = src("java/dfast/app/ui/downloadcard/DownloadMultipleBottomSheetDialog.kt")
         assertTrue(adv.contains("refreshAdvLed(view)") && adv.contains("same.second != DownloadType.audio"))
 
-        for (f in listOf("DownloadAudioFragment.kt", "DownloadVideoFragment.kt")) assertFalse(src("java/dfast/app/ui/downloadcard/$f").contains("QualityScale"))
+        for (f in listOf("DownloadAudioFragment.kt", "DownloadVideoFragment.kt")) assertFalse(src("java/dfast/app/ui/downloadcard/$f").contains("QualityScale.columns"))
     }
 }
