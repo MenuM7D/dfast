@@ -58,12 +58,6 @@
         android:name="dfast.app.ui.downloadcard.PlaylistDownloadSheet"
         android:label="PlaylistDownloadSheet" >
         <action
-            android:id="@+id/action_playlistDownloadSheet_to_downloadMultipleBottomSheetDialog"
-            app:destination="@id/downloadMultipleBottomSheetDialog"
-            app:launchSingleTop="true"
-            app:popUpTo="@id/playlistDownloadSheet"
-            app:popUpToInclusive="true" />
-        <action
             android:id="@+id/action_playlistDownloadSheet_to_downloadsAlreadyExistDialog2"
             app:destination="@id/downloadsAlreadyExistDialog2"
             app:launchSingleTop="true"

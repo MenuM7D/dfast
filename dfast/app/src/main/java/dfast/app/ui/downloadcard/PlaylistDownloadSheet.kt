@@ -94,14 +94,6 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
         val sch = root.findViewById<android.widget.ImageButton>(R.id.qk_schedule)
         sch.background = roundBg(themeColor(com.google.android.material.R.attr.colorSurfaceContainerHighest, 0xFF2A2A36.toInt()), 18f)
         sch.imageTintList = android.content.res.ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF.toInt()))
-        // "Advanced": the old multi sheet with the same selection (per-item format, container, commands, folder)
-        val adv = TextView(ctx).apply {
-            text = getString(R.string.advanced); textSize = 13f; setTextColor(0xFFB3A8FF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding((26 * dm.density).toInt(), (6 * dm.density).toInt(), (26 * dm.density).toInt(), (10 * dm.density).toInt())
-            setOnClickListener { runCatching { findNavController().navigate(R.id.action_playlistDownloadSheet_to_downloadMultipleBottomSheetDialog) } }
-        }
-        (card as LinearLayout).addView(adv, card.indexOfChild(root.findViewById(R.id.qk_folder_row)) + 1)
-
         root.findViewById<LedChartView>(R.id.qk_chart).onChange = { i -> lvlIndex = i; refresh(false) }
         root.findViewById<View>(R.id.qk_seg_video).setOnClickListener { switchMode(false) }
         root.findViewById<View>(R.id.qk_seg_audio).setOnClickListener { switchMode(true) }

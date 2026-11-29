@@ -41,13 +41,13 @@ class PlaylistDownloadSheetTest {
     }
     @Test fun navGraphHasTheSheetAdvancedAndDuplicatesRoutes() {
         val g = src("res/navigation/share_nav_graph.xml")
-        assertTrue(g.contains("@+id/playlistDownloadSheet") && g.contains("action_playlistDownloadSheet_to_downloadMultipleBottomSheetDialog") && g.contains("action_playlistDownloadSheet_to_downloadsAlreadyExistDialog2"))
+        assertTrue(g.contains("@+id/playlistDownloadSheet") && !g.contains("action_playlistDownloadSheet_to_downloadMultipleBottomSheetDialog") && g.contains("action_playlistDownloadSheet_to_downloadsAlreadyExistDialog2"))
     }
     @Test fun sheetReusesTheNormalLayoutAndSumsRealSizes() {
         val s = src("java/dfast/app/ui/downloadcard/PlaylistDownloadSheet.kt")
         assertTrue(s.contains("R.layout.download_bottom_sheet") && s.contains("LedChartView.Col(l.label, sizeText(l), frac, l.tag)"))
         assertTrue(s.contains("sum += sz") && s.contains("l.known < items.size")) // partial totals are labeled, never guessed
-        assertTrue(s.contains("R.string.advanced") && s.contains("queueDownloads(list, false)"))
+        assertTrue(!s.contains("R.string.advanced") && !s.contains("action_playlistDownloadSheet_to_downloadMultipleBottomSheetDialog") && s.contains("queueDownloads(list, false)"))
     }
     @Test fun singleItemSheetIsUntouchedByTheSumSheet() {
         val s = src("java/dfast/app/ui/downloadcard/DownloadBottomSheetDialog.kt")
