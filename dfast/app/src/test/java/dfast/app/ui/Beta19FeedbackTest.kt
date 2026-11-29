@@ -44,7 +44,7 @@ class Beta19FeedbackTest {
         assertFalse(f.contains("cache.size > 40"))
         assertTrue(c.contains("fun markFailed(url: String)") && c.contains("val related = relatedAll.filter { it.url !in failed }"))
         assertTrue(c.contains("skips < 3") && c.contains("catch (e: kotlinx.coroutines.CancellationException) { NavGate.settle(t); throw e"))
-        assertTrue(c.contains("related.firstOrNull { it.url != c.url && it.url.isNotBlank() }"))
+        assertTrue(c.contains("AutoplayPick.lastResort(all.filter { it.url !in failed }, c.url, recent)"))
         // AutoplayPick itself is untouched
         assertTrue(src("java/dfast/app/util/AutoplayPick.kt").contains("return pool.firstOrNull { it.author !in avoid } ?: pool.first()"))
     }
