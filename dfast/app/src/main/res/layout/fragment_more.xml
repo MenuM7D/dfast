@@ -166,16 +166,6 @@
                 app:drawableEndCompat="@drawable/ti_chevron_right"
                 app:drawableTint="?attr/dfastIcon" />
 
-            <TextView
-                android:id="@+id/source_row"
-                style="@style/Widget.DFast.Row"
-                android:layout_width="match_parent"
-                android:layout_margin="5dp"
-                android:background="@drawable/bg_dfast_tile"
-                android:text="@string/source_code"
-                app:drawableStartCompat="@drawable/ti_brand_github"
-                app:drawableEndCompat="@drawable/ti_chevron_right"
-                app:drawableTint="?attr/dfastIcon" />
 
 
         </GridLayout>

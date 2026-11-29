@@ -1,116 +1,22 @@
 <!-- whatsnew:ar -->
-- إعدادات > التشغيل: جودة الفيديو وجودة الأغاني عند الفتح، منفصلتان للواي فاي وبيانات الجوال. الخيارات الموجودة فعلاً فقط، وإن لم توجد الجودة المختارة تُستخدم الأقرب أدنى منها. تلقائي كما كان.
-- المشغّل دون إنترنت: أغنية محفوظة كصوت فقط تبقى في وضع الصوت ويُعتَّم خيار «فيديو» بدل الشاشة السوداء؛ الفيديو المحفوظ يعمل بالوضعين، ومع الإنترنت لا شيء يتغير.
-- تنزيل قائمة تشغيل كاملة: الاختيار أولًا دون ورقة فارغة قبله، ثم ورقة التنزيل المعتادة للمجموعة كلها (الصوت أو الفيديو حسب التبويب، والجودة، والحجم مجموع المختارة).
-- الأغلفة دون إنترنت: غلاف كل أغنية محفوظة يُحفظ معها ويظهر دون إنترنت (افتح صفحة «المحفوظ دون إنترنت» مرة واحدة مع الإنترنت للمحفوظات القديمة).
-- قائمة تشغيل محفوظة دون إنترنت: يظهر زر قائمة التشغيل و«التالي» يتابع منها دون إنترنت.
-- لا حلقات في «التالي»: ذاكرة للمشغَّل مؤخرًا تمنع العودة إلى أغنية سبقتها مباشرة (أ ثم ب ثم أ)، مع قوائم بديلة عند امتلاء القائمة. الاختيار لا يتغير حين لا يوجد خطر تكرار.
-- زر "التالي" بقى أسرع: التطبيق بيجهز الأغنية الجاية وإنت سامع الحالية، من غير تحميل صوت أو فيديو. التشغيل التلقائي والعشوائي زي ما هم.
-- كارت الجودة بتصميم جديد (مقياس) للصوت والفيديو، والأحجام ظاهرة، وصلحنا قفلة الصفحة الرئيسية وقص النصوص وشريط الخطوات.
-- زر "التالي" من إشعار التشغيل مبقاش بيلف بين نفس الأغنيتين: كل تبديل من الإشعار بيتسجل في ذاكرة التشغيل التلقائي، والتالي بيحترم ترتيب قايمتك الأول. اختيار "ذات صلة" نفسه ما اتغيرش.
-- أيقونات التطبيق بقت تلقائي وداكنة وفاتحة بس، مشتقة من أيقونتنا الحالية. الأزرق والأخضر اتشالوا، ومن كان مختارهم يرجع للتلقائي.
-- كارت الجودة بيحمّل الجودات الحقيقية في الخلفية فيظهر المقياس، وحافته اتظبطت.
-- ألوان الأيقونات موحّدة في كل التطبيق (فاتحة في الوضع الداكن وغامقة في الفاتح)، وإصلاح اختفاء الأيقونات في الوضع الداكن، والأيقونة على الزر المحدد بتفضل واضحة.
-- سطر الفنان بالاسم بس من غير عدد التشغيل.
-- إشعار التشغيل وكارت النظام وشاشة القفل وأزرار السماعات والمشغّل المصغر بقوا بيتابعوا "ذات صلة" حتى بعد قفل شاشة المشغّل، وبيفضلوا على قائمة الدايرة الخلفية لما تكون شغالة بقائمة حقيقية.
-- التشغيل التلقائي بيكمل لما الأغنية تخلص حتى والشاشة مقفولة. من غير حد افتراضياً، وفي الإعدادات > التشغيل خيار "حدّ التشغيل التلقائي في الخلفية".
-- صفحتان جداد في الإعدادات: "التشغيل" و"استخدام البيانات" (توفير البيانات والسرعة والاتصال). الخيارات اتنقلت لأماكنها الصح ومفيش حاجة متكررة، والمظهر بقى للشكل بس.
-- مصدر جديد بالخطوات الموجهة بس: الشيت القديم و"شاشة المصدر الكلاسيكية" اتشالوا.
-- زر التشغيل التلقائي في المشغّل بيتطبق في اللحظة من غير ما تخرج وتدخل.
-- التحديث من جوه التطبيق بقى أسرع: البصمة بتتحسب أثناء التحميل مش بعده، وشريط التقدم بيتحدّث مرة لكل 1% بدل كل جزء صغير، وبيكتب "انتظر" وقت التحقق بدل ما يتجمد على 100%. والملف بتاع التحديث بيتمسح تلقائياً أول ما تفتح التطبيق بعد التثبيت.
-- التشغيل: العشوائي والتكرار بقوا حالة واحدة ثابتة في الشاشة والإشعار والودجت وسماعة الأذن. تالي وسابق من الشاشة بقوا بدون فتح شاشة جديدة والأغنية الحالية تكمل لحد ما الجاية تجهز (أول ثانية من الجاية بتتحمّل مسبقاً على الواي فاي)، وآخر ضغطة هي اللي تنفّذ، وعند خطأ بيعيد المحاولة مرة وبعدها يروح للي بعدها.
-- تغيير أيقونة التطبيق: الأيقونة الجديدة بتتفعّل الأول وبعدين القديمة تتقفل، والاختيار بيتحفظ قبل التغيير.
-- شاشة إضافة مصدر: كلمة DFast العادية اتبدلت بنفس الشعار المزخرف بتاع القائمة الجانبية وتبويب البحث.
-- كارت الجودة لمصدر من غير جودات حقيقية (قناة أو قايمة أو مصدر جديد): شريط تفضيل جودة بترتيب من الأقل على الشمال لحد الأعلى، وفي الآخر "أفضل جودة"، بتختار بالضغط أو بالسحب، والتعبئة من الأقل للمختار. الفيديو من 144p إلى 4K، والصوت من 64k إلى 320k، والبداية 720p للفيديو و192k للصوت. بدون أزرار صيغة، والكارت ده مبيفتحش شيت الصيغ. الكروت اللي ليها جودات حقيقية زي ما هي.
-- إصلاح انهيار شاشة إضافة مصدر جديد عند الخروج من التطبيق إلى تطبيق آخر ثم العودة.
-- قوائم التشغيل: عند تشغيل أغنية من قائمة، تستمر القائمة نفسها بعد الأغنية الأولى ولا ينتقل التشغيل إلى المقترحات.
-- تغيير أيقونة التطبيق: بعد الاختيار يظهر سؤال لإعادة تشغيل التطبيق ليظهر التغيير على الشاشة الرئيسية.
-- "ذات صلة" تعرض الآن ما يعيده يوتيوب نفسه بترتيبه دون تغيير: في وضع الصوت راديو يوتيوب ميوزك (الأغاني)، وفي الفيديو الشريط الجانبي، وتبويب "تجميعات" لعرض الآخر، مع تحميل مزيد من العناصر. الاعتماد على الحساب غير مفعّل. التشغيل التلقائي و"التالي" لم يتغيرا.
-- المظهر: خيار "السمة" (تلقائي/داكن/فاتح) أصبح يعمل فعلاً. كان يُقرأ ولا يُطبَّق، فكان التطبيق يبقى داكناً. الألوان غير الافتراضية تبقى داكنة.
-- أيقونة التطبيق: في وضع المطوّر يظهر بعد الاختيار ما يُبلغ عنه النظام لكل أيقونة، لتحديد سبب عدم ظهور التغيير.
-- قوائم التشغيل في كل مكان: عند التشغيل من أي قائمة (البحث، القنوات، المكتبة، رابط قائمة ملصوق) تستمر القائمة نفسها في "التالي" وعند انتهاء الأغنية وفي بطاقة "التالي". المقترحات غير القوائم تبقى على "ذات صلة".
-- "التالي" أسرع: تجهيز روابط الأغاني الثلاث التالية على كل أنواع الاتصال، وتحميل أول جزء من الأغنية التالية مسبقاً حتى على بيانات الجوال (نحو 2 ميغابايت لكل أغنية)، وتجديد الرابط قبل انتهاء صلاحيته. اختيارات التشغيل التلقائي كما هي. في وضع المطوّر يظهر زمن كل "التالي" وما كان جاهزاً.
-- إزالة تبويبات "المرفوعة حديثاً" و"مباشر" و"Shorts" من نتائج البحث.
-- الموسيقى: صفوف القوائم والألبومات في رفوف الموسيقى صارت تظهر كبطاقات بدل أن يختفي الرف كله، وفي وضع المطوّر سطر تشخيص فوق كل رف.
-- زر "التالي" بقى أسرع مع الضغط المتتابع: التجهيز بيتجدد فوراً بعد كل تبديل فالأغاني الجاية دايماً جاهزة.
-- تغيير أيقونة التطبيق صار آمناً: يظهر تنبيه بأن الأيقونة ستتغير بعد إعادة التشغيل، ولا يُغلق التطبيق أثناء الاستخدام. اختر إعادة التشغيل أو إلغاء.
-- وضع الصوت والفيديو صار للجلسة: من الموسيقى صوت، ومن يوتيوب والبحث فيديو، ويستمر مع التالي والسابق، ولا يبقى عالقاً بعد ذلك.
-- ذات صلة والتالي والسابق وإشعار التشغيل يعتمدون الآن على القائمة المعروضة نفسها: راديو يوتيوب ميوزك في وضع الصوت وشريط يوتيوب في وضع الفيديو.
-- زر جديد "قائمة التشغيل" بين خيارات ذات صلة: يظهر أولاً عند الفتح من قائمة أو ألبوم، ويختفي في الفتح العادي.
-- تمت إزالة خيار تغيير أيقونة التطبيق بالكامل، وتبقى الأيقونة الافتراضية.
-- قائمة التشغيل التي تُفتح من تبويب الموسيقى تُشغَّل الآن كصوت وليس كفيديو.
-- صفحة قائمة التشغيل بتصميم جديد: غلاف وعنوان وعدد الأغاني وزرا «تشغيل الكل» و«عشوائي». من الموسيقى ترويسة مدمجة بغلاف مربع وصفوف مدمجة، ومن يوتيوب بطاقة بغلاف عريض. الغلاف هو صورة القائمة، وإن لم تتوفر فصورة أول أغنية.
-- الانتقال بين صفحات القائمة الجانبية صار تلاشياً هادئاً بدل تداخل الصفحتين وارتجاج الشاشة.
-- إصلاح انهيار قوائم التنزيلات عند اكتمال التنزيلات أثناء فتح الصفحة.
-- إصلاح ضياع التنزيلات: كان الحفظ دون إنترنت يقرأ مجلد التطبيق بمسار خاطئ فيكتمل التنزيل ولا يظهر في أي مكان. الآن يُحفظ دائماً ويظهر في «المحفوظ دون إنترنت»، وأي تنزيل لم يُحفظ ملفه يظهر كخطأ، والتنزيلات التي انقطعت بانهيار تعود إلى الطابور.
-- حفظ قائمة دون إنترنت: إعادة الحفظ تضيف الأغاني الناقصة فقط، ولا تتأثر بخيار منع التكرار، وإلغاء بعض الأغاني لا يؤثر على الباقي.
-- «المحفوظ دون إنترنت» صفحة واحدة بمفتاح: الموسيقى (الكل، قوائم التشغيل، الأغاني) والفيديو (تشغيل الكل، القوائم، الفيديوهات) والتنزيل. الأعداد والأحجام من الملفات الموجودة فعلاً، ويمكن حذف أغنية أو قائمة كاملة.
-- «ذات صلة»: القائمة الظاهرة لأغنية تُثبَّت، و«التالي» والتشغيل التلقائي يختاران منها نفسها بنفس الخوارزمية.
-- «التالي» لا يتعلق عند أغنية لا يمكن تشغيلها: تُتخطى وتُتذكر، وتظهر رسالة بدل الصمت.
-- الفيديو: لا يتم تجهيز أو تحميل الفيديوهات القادمة أثناء مشاهدة الفيديو لتخفيف التقطيع واستهلاك البيانات، ويعود التجهيز عند الخروج من التطبيق كالصوت. وعند الخروج من التطبيق يتوقف تحميل الفيديو ويبقى الصوت فقط، وتعود الصورة عند العودة. الصوت كما هو، وفي وضع المطوّر يظهر في سطر «التالي» حالة التجهيز.
-- قوائم التشغيل: صفحة القائمة تعرض أغاني القائمة نفسها فقط، دون فيديوهات مقترحة من يوتيوب، وعدد الرأس يطابق ما في القائمة.
-- تنزيل القائمة: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بنفس الأغاني الظاهرة في الصفحة (دون إعادة جلب)، و«تنزيل المحدد» يحمّل كل ما حددته وليس أغنية واحدة، وقوائم التشغيل الطويلة تُجلب كاملة.
-- إصلاح انهيار «تنزيل الكل» و«تنزيل المحدد» الذي ظهر في النسخة السابقة.
-- ورقة «تنزيل الكل» و«تنزيل المحدد»: تُقرأ الجودات بالتوازي (أربع أغانٍ معاً) فتظهر الأحجام أسرع بكثير، ولا يبقى المقياس فارغاً أثناء القياس، وعبارة «جارٍ قياس الأحجام الفعلية» تختفي حين ينتهي القياس.
-- «خيارات متقدمة» لعدة أغانٍ: مقياس جودة للكل في الأعلى (نفس مقياس ورقة التنزيل) وتحته الأغاني، واضغط أغنية لتخصيصها. واختيار التنسيق صار مقياساً بأسماء واضحة دون معرّفات تقنية، والقائمة الكاملة بزر «متقدم».
-- ورقة «تنزيل الكل» و«تنزيل المحدد»: أُزيل زر «متقدم»، فالتنزيل صار مباشراً بمقياس الجودة والمجلد والجدولة فقط.
-- قوائم التشغيل: صفحة قائمة المكتبة تعرض الأغاني نفسها وبنفس العدد الظاهر في بطاقة «من مكتبتك» (كانت تظهر أغانٍ مقترحة وتنقص أغانٍ).
+- تنزيل قوائم التشغيل: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بمقياس جودة وحجم إجمالي للأغاني المحددة، ويُنزَّل كل ما اخترته بالجودة والمجلد المحددين.
+- جودة التشغيل: اختيار الجودة الافتراضية للفيديو وللأغاني عند الفتح، بشكل منفصل للواي فاي وبيانات الجوال (الإعدادات > التشغيل).
+- المحفوظ دون إنترنت: صفحة واحدة للموسيقى والفيديو، مع أغلفة وقوائم تشغيل تعمل دون اتصال.
+- قوائم التشغيل: تعرض أغاني القائمة نفسها بعددها الصحيح، وتستمر القائمة نفسها عند «التالي» والتشغيل التلقائي، مع صفحة قائمة بتصميم جديد.
+- «التالي» أسرع وأكثر ثباتاً: تجهيز الأغاني القادمة مسبقاً، ومنع التكرار بين أغنيتين متتاليتين.
+- «ذات صلة» تعرض اقتراحات يوتيوب بترتيبها: راديو يوتيوب ميوزك في وضع الصوت، والشريط الجانبي في وضع الفيديو.
+- إعدادات أوضح: صفحتان جديدتان «التشغيل» و«استخدام البيانات»، وخيار السمة (تلقائي/داكن/فاتح) يعمل بالشكل الصحيح.
+- التحديث من داخل التطبيق أسرع وأوضح.
+- تحسينات في الأداء وإصلاحات متنوعة.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
-- Player offline: a song saved as audio only stays in audio mode and the Video chip is dimmed instead of a black screen; a saved video keeps both modes, and nothing changes with a connection.
-- Downloading a whole playlist: the selection comes first with no empty sheet before it, then the usual download sheet for the whole selection (type follows the tab, one quality, size = sum of the selected).
-- Covers offline: the cover of each saved song is kept with it and shows without internet (open the Offline page once with internet for older saves).
-- Playlist saved offline: the playlist chip shows and Next continues inside it without internet.
-- No loops in Next: a memory of what played lately stops a return to the song just before (A, B, A) and tries the other lists when one is exhausted. Picks are unchanged when there is no loop risk.
-- "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
-- New quality card (a scale) for audio and video, sizes shown, plus fixes for a Home crash, clipped text and the step bar.
-- "Next" from the playback notification no longer bounces between the same two songs: every switch from the notification is now recorded in the autoplay memory, and Next respects your playlist order first. The "Related" pick itself is unchanged.
-- App icons are now just Auto, Dark and Light, derived from our current icon. Blue and Green are gone, and anyone who had them goes back to Auto.
-- The quality card loads the real qualities in the background so the scale shows, and its edge is fixed.
-- One icon colour everywhere (light in dark mode, dark ink in light mode), fixes icons disappearing in dark mode, and icons stay visible on selected items.
-- The artist line shows the name only, without the play count.
-- The playback notification, system media card, lock screen, headset buttons and mini player keep following "Related" even after the player screen is closed, and stay on the background queue when a real queue is playing.
-- Autoplay continues when a song ends even with the screen closed. No limit by default; Settings > Playback has a "Background autoplay limit" option.
-- Two new Settings pages: "Playback" and "Data usage" (save data, speed, connection). Options moved to where they belong with nothing duplicated, and Appearance is for looks only.
-- New source uses the guided steps only: the old sheet and the "Classic source sheet" setting are gone.
-- The player's autoplay switch applies instantly, without leaving and re-entering.
-- The in-app update is faster: the checksum is computed while downloading (not in a second pass), the progress bar updates once per 1% instead of every small chunk, and it shows "Please wait" while verifying instead of a frozen 100%. The update file is removed automatically the first time you open the app after installing.
-- Playback: shuffle and repeat are now one steady state across the screen, the notification, the widget and the headset. Next and Previous from the screen no longer open a new screen, the current song keeps playing until the next one is ready (the first second of the next song is loaded ahead on Wi-Fi), the last tap wins, and an error retries once and then moves on.
-- Changing the app icon: the new icon is switched on first and the old one off after, and the choice is saved before the change.
-- Add-source screen: the plain DFast text is replaced by the same stylized wordmark as the drawer and the Search tab.
-- Quality card for a source without real levels (a channel, a playlist or a new source): a preferred-quality bar ordered from the lowest on the left up to the highest, with Best last. Pick by tap or drag, and the fill runs from the lowest up to your pick. Video goes 144p to 4K and audio 64k to 320k, starting on 720p for video and 192k for audio. No format chips, and this card does not open the format sheet. Cards with real levels are unchanged.
-- Fixed a crash in the add-source screen when you leave the app for another app and come back.
-- Playlists: when you play a song from a playlist, the same playlist continues after the first song instead of jumping to suggestions.
-- Changing the app icon: after you pick one, a prompt offers to restart the app so the home screen shows it.
-- "Related" now shows exactly what YouTube returns, in YouTube's order: in audio mode the YouTube Music radio (Songs), in video mode the watch-page sidebar, with a "Mixes" tab for the other one and more items loaded. No account is used. Autoplay and "Next" are unchanged.
-- Appearance: the Theme setting (System/Dark/Light) now works. It was read and ignored, so the app stayed dark. Non-default palettes stay dark.
-- App icon: in Developer mode, after picking an icon the dialog shows what the system reports for each icon, to find why a change does not show.
-- Playlists everywhere: playing from any playlist (search, channels, library, a pasted playlist link) keeps that playlist for Next, at the end of a song and in the Up next card. Shelves that are not playlists stay on Related.
-- Faster Next: the next three songs' links are prepared on every connection, the first part of the next song is loaded ahead even on mobile data (about 2 MB per song), and a link is refreshed before it expires. Autoplay picks are unchanged. In Developer mode each Next shows how long it took and what was ready.
-- The Recently uploaded, Live and Shorts tabs are removed from search results.
-- Music: playlist and album rows in Music shelves now show as cards instead of making the whole shelf vanish, and Developer mode adds a diagnostic line above each shelf.
-- Next stays fast when tapped repeatedly: the songs ahead are prepared again right after every switch.
-- Changing the app icon is now safe: a notice says the icon changes after a restart, and the app no longer closes while you use it. Choose Restart or Cancel.
-- Audio/video mode is now per session: Music opens audio, YouTube and Search open video, it follows Next and Previous, and no longer sticks afterwards.
-- Related, Next, Previous and the media card now use the same list that is shown: YouTube Music radio in audio mode, the YouTube sidebar in video mode.
-- A new Playlist chip among the Related choices: shown first when you open from a playlist or album, hidden on a normal open.
-- The app icon option is removed; the default icon stays.
-- A playlist opened from the Music tab now plays as audio, not video.
-- New playlist page: cover, title, song count, and Play all and Shuffle buttons. From Music: a compact header with a square cover and compact rows. From YouTube: a wide cover card. The cover is the playlist's own picture, or the first song's art when there is none.
-- Drawer page changes are a calm fade instead of two pages overlapping and the screen shaking.
-- Fixed a crash in the download lists when downloads finish while the page is open.
-- Fixed downloads going missing: Save offline used a wrong path for the app folder, so a download finished and showed nowhere. Now it is always saved and shown in Saved offline, a download whose file was not saved shows as an error, and downloads cut off by a crash go back to the queue.
-- Saving a playlist offline: saving again adds only the missing songs, ignores the prevent-duplicates setting, and cancelling some songs does not affect the rest.
-- Saved offline is one page with a switch: Music (All, Playlists, Songs), Videos (Play all, playlists, videos) and Downloading. Counts and sizes come from the files that really exist, and you can delete a song or a whole playlist.
-- Related: the list shown for a song is pinned, and Next and autoplay pick from that same list with the same algorithm.
-- Next no longer gets stuck on a song that cannot play: it is skipped and remembered, and a message shows instead of silence.
-- Video: upcoming videos are no longer prepared or downloaded while you watch, to cut stutter and data use; preparing comes back once you leave the app, like audio. Leaving the app also stops loading video and keeps only the sound, and the picture returns when you come back. Audio is unchanged, and Developer mode shows the prep state in the Next line.
-- Playlists: the playlist page shows only the songs in the playlist, no suggested videos from YouTube, and the header count matches the list.
-- Playlist download: Download all and Download selected open at once with the same songs the page shows (no second fetch), Download selected now takes everything you picked instead of one song, and long playlists load in full.
-- Fixed the crash on Download all and Download selected from the previous beta.
-- Download all / Download selected sheet: qualities are now read four songs at a time in parallel, so sizes show up much sooner, the chart is no longer empty while measuring, and the "measuring real sizes" line clears when measuring is done.
-- Advanced for several songs: a quality scale for the whole selection on top (same scale as the download sheet), songs below, tap a song to customise it. The format picker is now a scale with plain names and no technical ids; the full list is one tap away under "Advanced".
-- Download all / Download selected sheet: the "Advanced" link is removed; downloading is now direct, with the quality scale, folder and schedule.
-- Playlists: a library playlist page now shows the same songs and count as its card in "From your library" (it used to add suggested songs and miss some).
+- Playlist downloads: Download all and Download selected open at once with a quality scale and the total size of the selected songs, and everything you picked is downloaded with the chosen quality and folder.
+- Playback quality: choose the default video and song quality when opening, separately for Wi-Fi and mobile data (Settings > Playback).
+- Saved offline: one page for music and video, with covers and playlists that work without a connection.
+- Playlists: a playlist shows its own songs with the correct count, the same playlist continues for Next and autoplay, and the playlist page has a new design.
+- Next is faster and steadier: upcoming songs are prepared ahead, and going back and forth between two songs is prevented.
+- Related shows YouTube's own suggestions in their order: YouTube Music radio in audio mode and the watch-page sidebar in video mode.
+- Clearer settings: two new pages, Playback and Data usage, and the Theme option (System/Dark/Light) now works as expected.
+- In-app updates are faster and clearer.
+- Some performance improvements and some fixes.
 <!-- /whatsnew -->

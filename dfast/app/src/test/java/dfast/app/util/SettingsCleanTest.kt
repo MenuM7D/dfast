@@ -42,7 +42,7 @@ class SettingsCleanTest {
         val root = File(res, "xml/root_preferences.xml").readText()
         assertTrue(!root.contains("key=\"telegram\"") && !root.contains("key=\"rreth\""))
         val more = File(res, "layout/fragment_more.xml").readText()
-        assertTrue(more.contains("telegram_row") && more.contains("source_row"))
+        assertTrue(more.contains("telegram_row") && !more.contains("source_row"))
         assertTrue("download queue is already in the drawer", !more.contains("download_queue"))
     }
 

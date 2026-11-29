@@ -1135,12 +1135,6 @@ object UiUtil {
             context.getString(R.string.cancel)
         ) { _: DialogInterface?, _: Int -> }
 
-        builder.setNeutralButton("?")  { _: DialogInterface?, _: Int ->
-            val browserIntent =
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MenuM7D/dfast"))
-            context.startActivity(browserIntent)
-        }
-
         val dialog = builder.create()
         dialog.show()
         val imm = context.getSystemService(AppCompatActivity.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -2330,12 +2324,6 @@ object UiUtil {
         builder.setNegativeButton(
             context.getString(R.string.cancel)
         ) { _: DialogInterface?, _: Int -> }
-
-        builder.setNeutralButton("?")  { _: DialogInterface?, _: Int ->
-            val browserIntent =
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MenuM7D/dfast"))
-            context.startActivity(browserIntent)
-        }
 
         val dialog = builder.create()
         dialog.show()

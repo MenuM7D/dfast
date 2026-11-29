@@ -25,3 +25,15 @@ Every change must follow the design and the professionalism of the rest of DFast
 7. Build from scratch only after that whole-app search finds nothing that helps. Even then, use the app's own design system as the reference: the existing logos and wordmark, Tabler icons, colours and theme attributes, IBM Plex Sans Arabic type styles, spacing, shared components and card styles. The whole app must keep one consistent, professional design, and nothing may look random or new-for-its-own-sake.
 8. Linked changes (standing rule): when one thing changes and other parts share its logic, algorithm or state, find those dependents first and change them together, then test them. Verify by reading the code that a dependent truly shares the logic before touching it. Never touch or break unrelated parts or unrelated algorithms. In every report list each part "touched because" and each part "checked and left alone because".
 9. Linear (use when needed, not for every change): the owner connected a Linear workspace (team M7D-DEV, key M7D). When a bug, request or follow-up is worth tracking across sessions, an agent may open or update an issue there (tools linear: create-issue, update-issue, add-comment, search-issues). Create nothing outside DFast, and write no secrets. The repo, tests and CI stay the source of truth; Linear is a notebook, not a gate. Read access works; as of this note the workspace has no projects and nothing has been created yet.
+
+## Official releases: how to write the update notes (standing instruction from the owner)
+
+Applies to every official (non-beta) release. The owner should not have to explain it again.
+
+1. Notes live in `docs/whatsnew.md`, in the two marked blocks (`whatsnew:ar` then `whatsnew:en`). Both languages, same points, same order.
+2. Write for normal users, in a formal and professional tone. Arabic is formal Fusha. No dialect, no internal ids, no file or class names, no technical jargon, no developer-mode details, no emoji.
+3. Highlight only the key points of the update: the new features, the improvements and the important fixes a user would notice. Aim for roughly 6 to 10 short bullets, most important first. Each bullet says what the user gets, in one sentence.
+4. Do not list everything. Group all minor changes into one final bullet, exactly: Arabic `تحسينات في الأداء وإصلاحات متنوعة.` and English `Some performance improvements and some fixes.`
+5. Beta notes may be detailed and technical. When cutting the official release, rewrite the notes from scratch from the whole change list since the last official release; never copy the beta list.
+6. Say only what is true and checked. No promises, no claims about things not verified.
+7. An official release sets `versionBuild` to 0 and `isBeta` to false in `dfast/app/build.gradle`, is tagged `vX.Y.Z` with no beta suffix, and is verified afterwards (checksums, signing certificate, that it is the latest release, and that the notes show in both languages).
