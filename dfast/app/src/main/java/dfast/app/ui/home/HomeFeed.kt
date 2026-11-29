@@ -266,7 +266,7 @@ object HomeFeed {
             card.addView(TextView(ctx).apply { text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); setPadding(0, (6 * d).toInt(), 0, 0) }, LinearLayout.LayoutParams((148 * d).toInt(), -2))
             if (c.sub.isNotEmpty()) card.addView(TextView(ctx).apply { text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)) }, LinearLayout.LayoutParams((148 * d).toInt(), -2))
             card.setOnClickListener {
-                if (c.playlistId.isNotEmpty()) ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, "https://www.youtube.com/playlist?list=" + c.playlistId, c.title))
+                if (c.playlistId.isNotEmpty()) ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, "https://www.youtube.com/playlist?list=" + c.playlistId, c.title, audio = true))
                 else ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i]))
             }
             row.addView(card)

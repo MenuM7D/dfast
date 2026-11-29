@@ -69,4 +69,18 @@ class PlaylistEntryPointsTest {
         val s = src("ui/home/HomeFeed.kt")
         assertTrue(s.contains("PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i])"))
     }
+
+    @Test fun aPlaylistOpenedFromTheMusicTabPlaysAsAudio() {
+        val h = src("ui/home/HomeFeed.kt")
+        assertTrue(h.contains("c.title, audio = true))"))
+        val s = src("ui/play/SearchResultsActivity.kt")
+        assertTrue(s.contains("fun playlistIntent(c: Context, url: String, name: String, audio: Boolean = false)") && s.contains("putExtra(\"audio\", audio)"))
+        assertTrue(s.contains("audioOrigin = intent.getBooleanExtra(\"audio\", false)"))
+        // every song of the list carries the origin: the player opens in audio mode from it and Next follows audio
+        assertTrue(s.contains("fmtDur(it.duration), audioOrigin) }\n        when (chip)"))
+        assertTrue(s.contains("lastStreams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(\" - Topic\"), thumbOf(it), fmtDur(it.duration), audioOrigin) }"))
+        // a list opened from inside it keeps the origin; a normal search or channel does not set it
+        assertTrue(s.contains("playlistIntent(this, p.url, p.name, audioOrigin)"))
+        assertFalse(h.contains("channelIntent(ctx, \"https://www.youtube.com/channel/\" + c.id, c.name, "))
+    }
 }

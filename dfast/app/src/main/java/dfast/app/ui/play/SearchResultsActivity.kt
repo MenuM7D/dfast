@@ -69,6 +69,8 @@ class SearchResultsActivity : AppCompatActivity() {
     private var channelUrl: String? = null
     private var job = 0
     private var playlistUrl: String? = null
+    /** the list was opened from the Music tab: its songs are audio (the player opens in audio mode and Next follows audio) */
+    private var audioOrigin = false
     private var selecting = false
     private val selected = LinkedHashSet<String>()
     private var lastItems: List<InfoItem> = emptyList()
@@ -92,6 +94,7 @@ class SearchResultsActivity : AppCompatActivity() {
         query = intent.getStringExtra("query") ?: ""
         channelUrl = intent.getStringExtra("channel_url")
         playlistUrl = intent.getStringExtra("playlist_url")
+        audioOrigin = intent.getBooleanExtra("audio", false)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_orbit); isFocusableInTouchMode = true }
 
         // search bar
@@ -318,7 +321,7 @@ class SearchResultsActivity : AppCompatActivity() {
         // the same song uploaded twice (re-uploads, "official"/"lyrics" copies) shows once; a channel or playlist list is shown as it is
         if (channelUrl == null && playlistUrl == null) streams = dfast.app.util.AutoplayPick.dedupe(streams) { it.name }
         lastItems = items; lastStreams = streams
-        val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration)) }
+        val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }
         when (chip) {
             "playlists" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }
             "channels" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
@@ -431,7 +434,7 @@ class SearchResultsActivity : AppCompatActivity() {
         row.addView(box, LinearLayout.LayoutParams(dp(112), dp(63)))
         row.addView(texts(p.name, p.uploaderName ?: ""), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         row.addView(dlButton(p.url))
-        row.setOnClickListener { startActivity(playlistIntent(this, p.url, p.name)) }
+        row.setOnClickListener { startActivity(playlistIntent(this, p.url, p.name, audioOrigin)) }
         return row
     }
 
@@ -448,7 +451,7 @@ class SearchResultsActivity : AppCompatActivity() {
         row1.addView(pill(getString(R.string.o_select), R.drawable.ic_o_checkbox, selecting) { selecting = !selecting; selected.clear(); render(lastItems) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         row1.addView(pill(getString(R.string.o_save_offline_n), R.drawable.ic_o_offline, false) { offlineDialog(lastStreams) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         row1.addView(pill(getString(R.string.play_add_to_playlist), R.drawable.ic_o_add, false) {
-            dfast.app.util.PlaylistPicker.show(this, lastStreams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration)) }, intent.getStringExtra("channel_name") ?: "")
+            dfast.app.util.PlaylistPicker.show(this, lastStreams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }, intent.getStringExtra("channel_name") ?: "")
         }, LinearLayout.LayoutParams(-2, -2))
         r1.addView(row1); col.addView(r1)
         if (selecting) {
@@ -897,8 +900,8 @@ class SearchResultsActivity : AppCompatActivity() {
 
     companion object {
         fun intent(c: Context, q: String) = Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
-        fun playlistIntent(c: Context, url: String, name: String) =
-            Intent(c, SearchResultsActivity::class.java).putExtra("playlist_url", url).putExtra("channel_name", name)
+        fun playlistIntent(c: Context, url: String, name: String, audio: Boolean = false) =
+            Intent(c, SearchResultsActivity::class.java).putExtra("playlist_url", url).putExtra("channel_name", name).putExtra("audio", audio)
         fun channelIntent(c: Context, url: String, name: String) =
             Intent(c, SearchResultsActivity::class.java).putExtra("channel_url", url).putExtra("channel_name", name)
     }
