@@ -360,4 +360,5 @@
     <string name="quality_pref_hint">پسندیدہ معیار۔ ہر ویڈیو کے لیے اس کے برابر یا اس سے کم میں دستیاب بہترین معیار استعمال ہوتا ہے۔</string>
     <string name="quality_pref_hint_audio">پسندیدہ معیار۔ ہر کلپ کے لیے اس کے برابر یا اس سے کم میں دستیاب بہترین معیار استعمال ہوتا ہے۔</string>
     <string name="o_rel_mixes">مکس</string>
+    <string name="app_icon_change_later">ایپ دوبارہ شروع ہونے کے بعد ایپ کا آئیکن تبدیل ہو جائے گا۔</string>
 </resources>

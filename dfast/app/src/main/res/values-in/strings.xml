@@ -972,4 +972,5 @@
     <string name="quality_pref_hint">Kualitas pilihan. Untuk setiap video dipakai kualitas terbaik yang tersedia pada atau di bawahnya.</string>
     <string name="quality_pref_hint_audio">Kualitas pilihan. Untuk setiap klip dipakai kualitas terbaik yang tersedia pada atau di bawahnya.</string>
     <string name="o_rel_mixes">Mix</string>
+    <string name="app_icon_change_later">Ikon aplikasi akan berubah setelah aplikasi dimulai ulang.</string>
 </resources>

@@ -27,6 +27,7 @@
 - إزالة تبويبات "المرفوعة حديثاً" و"مباشر" و"Shorts" من نتائج البحث.
 - الموسيقى: صفوف القوائم والألبومات في رفوف الموسيقى صارت تظهر كبطاقات بدل أن يختفي الرف كله، وفي وضع المطوّر سطر تشخيص فوق كل رف.
 - زر "التالي" بقى أسرع مع الضغط المتتابع: التجهيز بيتجدد فوراً بعد كل تبديل فالأغاني الجاية دايماً جاهزة.
+- تغيير أيقونة التطبيق صار آمناً: يظهر تنبيه بأن الأيقونة ستتغير بعد إعادة التشغيل، ولا يُغلق التطبيق أثناء الاستخدام. اختر إعادة التشغيل أو إلغاء.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -57,4 +58,5 @@
 - The Recently uploaded, Live and Shorts tabs are removed from search results.
 - Music: playlist and album rows in Music shelves now show as cards instead of making the whole shelf vanish, and Developer mode adds a diagnostic line above each shelf.
 - Next stays fast when tapped repeatedly: the songs ahead are prepared again right after every switch.
+- Changing the app icon is now safe: a notice says the icon changes after a restart, and the app no longer closes while you use it. Choose Restart or Cancel.
 <!-- /whatsnew -->

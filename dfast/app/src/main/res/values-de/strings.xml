@@ -798,4 +798,5 @@
     <string name="quality_pref_hint">Bevorzugte Qualität. Für jedes Video wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
     <string name="quality_pref_hint_audio">Bevorzugte Qualität. Für jeden Clip wird die beste verfügbare Qualität bis zu dieser Stufe verwendet.</string>
     <string name="o_rel_mixes">Mixe</string>
+    <string name="app_icon_change_later">Das App-Symbol ändert sich nach einem Neustart der App.</string>
 </resources>

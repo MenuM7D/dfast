@@ -739,4 +739,5 @@
     <string name="quality_pref_hint">Voorkeurskwaliteit. Voor elke video wordt de beste beschikbare kwaliteit op of onder deze stand gebruikt.</string>
     <string name="quality_pref_hint_audio">Voorkeurskwaliteit. Voor elke clip wordt de beste beschikbare kwaliteit op of onder deze stand gebruikt.</string>
     <string name="o_rel_mixes">Mixen</string>
+    <string name="app_icon_change_later">Het app-pictogram verandert nadat de app opnieuw is gestart.</string>
 </resources>

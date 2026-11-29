@@ -961,4 +961,5 @@
     <string name="quality_pref_hint">선호 화질입니다. 각 영상에서는 이 화질 이하에서 사용할 수 있는 최고 화질이 쓰입니다.</string>
     <string name="quality_pref_hint_audio">선호 음질입니다. 각 클립에서는 이 음질 이하에서 사용할 수 있는 최고 음질이 쓰입니다.</string>
     <string name="o_rel_mixes">믹스</string>
+    <string name="app_icon_change_later">앱을 다시 시작하면 앱 아이콘이 바뀝니다.</string>
 </resources>

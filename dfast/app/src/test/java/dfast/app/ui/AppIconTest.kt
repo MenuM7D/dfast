@@ -83,7 +83,7 @@ class AppIconTest {
     }
     @Test fun choiceIsSavedSynchronouslyBeforePackageChange() {
         val a = File(main, "java/dfast/app/ui/adapter/IconsSheetAdapter.kt").readText()
-        assertTrue(a.indexOf("commit()") in 1 until a.indexOf("updateAppIcon"))
+        assertTrue(a.indexOf("commit()") in 1 until a.indexOf("applyIconAndRestart"))
     }
 }
 
@@ -94,11 +94,13 @@ class IconRestartTest {
     @Test fun pickingAnIconAsksForARestartAndDoesNotRecreateSilently() {
         val a = src("java/dfast/app/ui/adapter/IconsSheetAdapter.kt")
         assertTrue(a.contains("MaterialAlertDialogBuilder"))
-        assertTrue(a.contains("ThemeUtil.restartIntoIcon"))
+        assertTrue(a.contains("ThemeUtil.applyIconAndRestart"))
+        assertFalse(a.contains("ThemeUtil.updateAppIcon")) // the tap itself changes nothing
+        assertTrue(a.contains("R.string.app_icon_change_later"))
         assertTrue(a.contains("R.string.restart") && a.contains("R.string.cancel"))
         assertFalse(a.contains("recreate()"))
         // saved to disk before the package change
-        assertTrue(a.indexOf(".commit()") < a.indexOf("ThemeUtil.updateAppIcon"))
+        assertTrue(a.indexOf(".commit()") < a.indexOf("ThemeUtil.applyIconAndRestart"))
     }
 
     @Test fun restartOpensTheAliasThatIsNowTheIcon() {
@@ -109,7 +111,15 @@ class IconRestartTest {
         assertEquals("dfast.app.DarkIcon", dfast.app.util.IconSwitch.componentName("DarkIcon"))
     }
 
-    @Test fun noNewStringsNeeded() {
-        for (k in listOf("restart", "app_icon_change", "cancel")) assertTrue(src("res/values/strings.xml").contains("name=\"$k\""))
+    @Test fun restartAppliesNewAliasFirstAndDisablesOldOneLast() {
+        val t = src("java/dfast/app/util/ThemeUtil.kt")
+        val f = t.substring(t.indexOf("fun applyIconAndRestart"), t.indexOf("fun restartIntoIcon"))
+        assertTrue(f.indexOf("if (on) apply(a, true)") in 1 until f.indexOf("activity.startActivity"))
+        assertTrue(f.indexOf("activity.startActivity") < f.indexOf("if (!on) apply(a, false)"))
+    }
+    @Test fun iconLaterStringInEveryLocale() {
+        val dirs = listOf("", "-ar", "-aeb", "-apc", "-arq", "-ars", "-arz", "-egy", "-de", "-es", "-fa", "-fr", "-hi", "-in", "-it", "-ja", "-ko", "-nl", "-pl", "-pt-rBR", "-pt", "-ru", "-tr-rTR", "-uk", "-ur", "-vi", "-zh-rCN", "-zh-rTW")
+        for (d in dirs) assertTrue(d, src("res/values$d/strings.xml").contains("name=\"app_icon_change_later\""))
+        for (k in listOf("restart", "cancel")) assertTrue(src("res/values/strings.xml").contains("name=\"$k\""))
     }
 }

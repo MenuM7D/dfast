@@ -962,4 +962,5 @@
     <string name="quality_pref_hint">Qualità preferita. Per ogni video si usa la migliore disponibile pari o inferiore.</string>
     <string name="quality_pref_hint_audio">Qualità preferita. Per ogni clip si usa la migliore disponibile pari o inferiore.</string>
     <string name="o_rel_mixes">Mix</string>
+    <string name="app_icon_change_later">L’icona dell’app cambierà dopo il riavvio dell’app.</string>
 </resources>

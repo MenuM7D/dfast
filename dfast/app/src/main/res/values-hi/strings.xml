@@ -780,4 +780,5 @@
     <string name="quality_pref_hint">पसंदीदा गुणवत्ता। हर वीडियो के लिए इसके बराबर या इससे कम में उपलब्ध सबसे अच्छी गुणवत्ता इस्तेमाल होती है।</string>
     <string name="quality_pref_hint_audio">पसंदीदा गुणवत्ता। हर क्लिप के लिए इसके बराबर या इससे कम में उपलब्ध सबसे अच्छी गुणवत्ता इस्तेमाल होती है।</string>
     <string name="o_rel_mixes">मिक्स</string>
+    <string name="app_icon_change_later">ऐप को रीस्टार्ट करने के बाद ऐप का आइकन बदल जाएगा।</string>
 </resources>

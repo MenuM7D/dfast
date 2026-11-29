@@ -805,4 +805,5 @@
     <string name="quality_pref_hint">Chất lượng ưu tiên. Với mỗi video, dùng chất lượng tốt nhất có sẵn bằng hoặc thấp hơn mức này.</string>
     <string name="quality_pref_hint_audio">Chất lượng ưu tiên. Với mỗi đoạn, dùng chất lượng tốt nhất có sẵn bằng hoặc thấp hơn mức này.</string>
     <string name="o_rel_mixes">Bản phối</string>
+    <string name="app_icon_change_later">Biểu tượng ứng dụng sẽ thay đổi sau khi ứng dụng khởi động lại.</string>
 </resources>

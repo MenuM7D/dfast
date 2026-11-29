@@ -216,6 +216,36 @@ object ThemeUtil {
     }
 
     /** Restart the app through the launcher alias that is now the icon, so the home screen and the app agree. The saved choice is already on disk. */
+    /**
+     * The icon choice, applied together with the restart the user confirmed. The new alias is enabled first (that never ends the running app), the app is
+     * reopened through it in a fresh task, and only then is the old alias disabled: disabling the alias the running task was opened from is what closed the app mid-use.
+     */
+    fun applyIconAndRestart(activity: Activity, appIconMode: String) {
+        val pm = activity.packageManager
+        val pkg = activity.packageName
+        val all = availableIcons.map { it.activityAlias } + legacyAliases
+        val target = IconSwitch.targetAlias(appIconMode)
+        fun state(a: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> false
+            else -> a == "Default"
+        }
+        val steps = IconSwitch.iconSteps(target, all.associateWith { state(it) })
+        fun apply(a: String, on: Boolean) = pm.setComponentEnabledSetting(ComponentName(pkg, IconSwitch.componentName(a)),
+            if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+        for ((a, on) in steps) if (on) apply(a, true)
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+            .setComponent(ComponentName(pkg, IconSwitch.componentName(target)))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        activity.startActivity(intent)
+        activity.finishAffinity()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            for ((a, on) in steps) if (!on) apply(a, false)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ kotlin.system.exitProcess(0) }, 250)
+        }, 600)
+    }
+
     fun restartIntoIcon(activity: Activity, appIconMode: String) {
         val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
             .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
