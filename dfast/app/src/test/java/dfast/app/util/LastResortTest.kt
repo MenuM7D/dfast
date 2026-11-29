@@ -13,7 +13,7 @@ class LastResortTest {
     @Test fun abaIsBlocked() = assertNull(lr(listOf("a", "b"), "b", listOf("x", "a", "b"))) // a was just before b
     @Test fun neverPlayedFirst() = assertEquals("c", lr(listOf("a", "c"), "b", listOf("a", "x", "y", "b")))
     @Test fun oldestPlayedWhenAllPlayed() = assertEquals("a", lr(listOf("c", "a"), "z", listOf("a", "c", "q", "w", "z")))
-    @Test fun emptyList() = assertNull(lr(emptyList(), "a", listOf("b")))
+    @Test fun emptyCandidates() = assertNull(lr(emptyList(), "a", listOf("b")))
     @Test fun offlineQueueOfTwoDoesNotBounce() = assertNull(lr(listOf("a", "b"), "a", listOf("b", "a")))
     @Test fun blankIgnored() = assertEquals("b", lr(listOf("", "b"), "a", emptyList()))
     @Test fun normalPickUntouched() {
