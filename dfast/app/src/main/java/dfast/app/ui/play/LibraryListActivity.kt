@@ -56,7 +56,7 @@ open class LibraryListActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); render() }
 
-    private fun open(r: MediaRef, queue: List<MediaRef>) = startActivity(PlayerActivity.intent(this, r, queue))
+    private fun open(r: MediaRef, queue: List<MediaRef>) = startActivity(PlayerActivity.intent(this, r, queue, playlist = openedPlaylist != null))
 
     private fun render() {
         headerHolder.removeAllViews(); body.removeAllViews()

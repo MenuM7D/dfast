@@ -413,7 +413,7 @@ class SearchResultsActivity : AppCompatActivity() {
             // a playlist keeps the WHOLE list with the opened song inside it: the player continues from that playlist (next, end of song, previous).
             // Other lists (search results, a channel) keep passing only what follows, so their autoplay is unchanged.
             val q = if (playlistUrl != null) queue else queue.drop(i + 1)
-            startActivity(PlayerActivity.intent(this, queue[i], q, ri))
+            startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null))
         }
         dfast.app.util.Press.card(row)
         return row

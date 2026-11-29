@@ -27,7 +27,7 @@ object PlaylistQueue {
         }
         owner.lifecycleScope.launch {
             val q = withContext(Dispatchers.IO) { runCatching { queueFor(item, dfast.app.database.DBManager.getInstance(activity).resultDao.getAll()) }.getOrDefault(emptyList()) }
-            activity.startActivity(dfast.app.ui.play.PlayerActivity.intent(activity, ref, q, item))
+            activity.startActivity(dfast.app.ui.play.PlayerActivity.intent(activity, ref, q, item, playlist = q.size >= 2))
         }
     }
 }

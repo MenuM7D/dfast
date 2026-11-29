@@ -25,11 +25,18 @@ object PlayChain {
     @Volatile private var queue: List<MediaRef> = emptyList()
     @Volatile private var pool: List<MediaRef> = emptyList()
     @Volatile private var audio = false
+    @Volatile private var source = PlaySource.SONGS
+    @Volatile private var plContext = false
     private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
 
-    fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean) {
-        app = ctx.applicationContext; mediaId = playing; cur = ref; queue = q; pool = relatedPool; audio = audioOnly
+    fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean, src: String = PlaySource.defaultFor(audioOnly), playlistContext: Boolean = false) {
+        app = ctx.applicationContext; mediaId = playing; cur = ref; queue = q; pool = relatedPool; audio = audioOnly; source = src; plContext = playlistContext
     }
+
+    /** the session snapshot a screen opened from the media card or the mini player must start with, so the mode and the list in use survive the screen closing */
+    fun sourceNow() = source
+    fun playlistContextNow() = plContext
+    fun audioNow() = audio
     fun clear() { mediaId = ""; cur = null; queue = emptyList(); pool = emptyList() }
 
     /** true when the snapshot describes exactly what the service is playing now */
@@ -165,9 +172,9 @@ object PlayChain {
 
     private suspend fun pickFor(base: MediaRef, forward: Boolean): MediaRef? =
         if (forward) (if (isQueueNext(base)) pickNext(base) else (prepared(base, true) ?: pickNext(base)))
-        else (if (PlayerActivity.history.canBack()) PlayerActivity.history.pop() else queue.getOrNull(queue.indexOfFirst { it.url == base.url } - 1))
+        else (if (PlayerActivity.history.canBack()) PlayerActivity.history.pop() else if (PlaySource.usesQueue(plContext, source)) queue.getOrNull(queue.indexOfFirst { it.url == base.url } - 1) else null)
 
-    private fun isQueueNext(base: MediaRef) = queue.indexOfFirst { it.url == base.url } >= 0 && queue.size > 1
+    private fun isQueueNext(base: MediaRef) = queue.indexOfFirst { it.url == base.url } >= 0 && queue.size > 1 && PlaySource.usesQueue(plContext, source)
 
     private val retried = hashSetOf<String>()
 
@@ -196,10 +203,13 @@ object PlayChain {
     private suspend fun pickNext(c: MediaRef, mem: AutoplayState.Mem? = null, durSec: Long? = null): MediaRef? {
         val idx = queue.indexOfFirst { it.url == c.url }
         if (idx >= 0 && queue.size > 1) return if (shuffle) queue.filter { it.url != c.url }.randomOrNull() else queue.getOrNull(idx + 1)
+        // the candidates come from the list of the chip in use (what the screen shows): Music radio, YouTube sidebar or same channel; the old list only when that one is empty
+        val fsrc = PlaySource.feedSource(source, audio)
         val related: List<AutoCand> = withTimeoutOrNull(9000) {
             withContext(Dispatchers.IO) {
                 val vid = UrlIds.of(c.url)
-                if (vid.isNotEmpty()) runCatching { YtRelated.fetch(vid) }.getOrDefault(emptyList()) else emptyList()
+                if (vid.isEmpty()) emptyList()
+                else runCatching { PlaySource.fetch(vid, fsrc, c.author) }.getOrNull() ?: runCatching { YtRelated.fetch(vid) }.getOrDefault(emptyList())
             }
         }.orEmpty()
         val local = pool.map { AutoCand(it.url, it.title, it.author, it.thumb, AutoplayPick.parseDuration(it.duration), false) }
