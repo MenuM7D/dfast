@@ -378,7 +378,7 @@ class PlayerActivity : AppCompatActivity() {
                         if (g.type == C.TRACK_TYPE_VIDEO && f.height > 0) qPlaying = dfast.app.util.QualityLabels.standard(f.height)
                         android.util.Log.d("DFastStartup", "track ${if (g.type == C.TRACK_TYPE_VIDEO) "video" else "audio"} ${f.sampleMimeType} ${f.codecs} ${f.height}p ${f.bitrate / 1000}kbps (attempt $stage)") }
             }
-            if (audioOnly) return
+            if (audioOnly || bgVideoOff) return
             handler.removeCallbacks(pictureCheck); handler.postDelayed(pictureCheck, 2500)
         }
     }
@@ -1247,12 +1247,12 @@ class PlayerActivity : AppCompatActivity() {
             override fun onPlaybackStateChanged(state: Int) { if (state == androidx.media3.common.Player.STATE_READY && !audioOnly) schedule() }
             fun schedule() {
                 handler.postDelayed({
-                    if (!rendered && !audioOnly && kicks < 2 && p.playbackState == androidx.media3.common.Player.STATE_READY) {
+                    if (!rendered && !audioOnly && !bgVideoOff && kicks < 2 && p.playbackState == androidx.media3.common.Player.STATE_READY) {
                         kicks++
                         playerView.player = null; playerView.player = p
                         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
                         handler.postDelayed({
-                            if (!audioOnly) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
+                            if (!audioOnly && !bgVideoOff) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false).build()
                         }, 60)
                     }
                 }, 900)
@@ -1523,9 +1523,23 @@ class PlayerActivity : AppCompatActivity() {
         }.show()
     }
 
+    /** true while this screen has switched the video track off because the app went to the background */
+    private var bgVideoOff = false
+    private fun setVideoTrack(off: Boolean) {
+        val p = PlaybackService.player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, off).build()
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false))
+            Toast.makeText(applicationContext, "video track: " + (if (off) "off (background)" else "on (screen)"), Toast.LENGTH_SHORT).show()
+    }
+
     override fun onStart() {
         super.onStart()
         dfast.app.util.PlayNavHook.screenFront = true
+        if (bgVideoOff) { // back on screen: the picture track is restored (to what the screen needs) and the picture is checked again
+            bgVideoOff = false
+            setVideoTrack(audioOnly)
+            frameRendered = false; handler.removeCallbacks(pictureCheck); handler.postDelayed(pictureCheck, 1500)
+        }
         recreateFavIcon(PlayStore.isFavorite(this, ref.url))
         autoSwitch?.setOn(autoplayOn())
         handler.removeCallbacks(tick); handler.postDelayed(tick, 1500)
@@ -1534,6 +1548,10 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         dfast.app.util.PlayNavHook.screenFront = false
+        // background (screen left or locked): only the sound is needed, so the video track is switched off and no video data is pulled. Not for a rotation, not while another player screen
+        // took over (it sets its own state), not for the in-screen preview player, and not in audio mode (already off)
+        if (!isChangingConfigurations && ownPlayer == null && !audioOnly && !bgVideoOff && PlaybackService.player?.currentMediaItem != null &&
+            live.none { it.get() != null && it.get() !== this }) { bgVideoOff = true; setVideoTrack(true) }
         handler.removeCallbacks(tick)
         releaseHold()
         cancelNext()

@@ -73,4 +73,19 @@ class Beta19FeedbackTest {
             assertTrue(s.contains("vm.queueDownloads(made, ignoreDuplicates = true)"))
         }
     }
+
+    @Test fun backgroundVideoSessionPullsNoVideo() {
+        val a = src("java/dfast/app/ui/play/PlayerActivity.kt")
+        val stop = a.substringAfter("override fun onStop()").substringBefore("handler.removeCallbacks(tick)")
+        assertTrue(stop.contains("!isChangingConfigurations && ownPlayer == null && !audioOnly && !bgVideoOff"))
+        assertTrue(stop.contains("live.none { it.get() != null && it.get() !== this }") && stop.contains("setVideoTrack(true)"))
+        val start = a.substringAfter("override fun onStart()").substringBefore("override fun onStop()")
+        // restored on return, to what the screen needs, and the picture is checked again
+        assertTrue(start.contains("if (bgVideoOff)") && start.contains("setVideoTrack(audioOnly)") && start.contains("postDelayed(pictureCheck, 1500)"))
+        // a new screen always sets the track from its own mode when it attaches
+        assertTrue(a.split("setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, audioOnly)").size - 1 >= 3)
+        // the picture repair routines never switch the picture back on while backgrounded
+        assertTrue(a.contains("if (audioOnly || bgVideoOff) return") && a.contains("if (!audioOnly && !bgVideoOff) p.trackSelectionParameters"))
+        assertTrue(a.contains("\"video track: \""))
+    }
 }
