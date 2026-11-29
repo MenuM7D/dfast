@@ -1419,7 +1419,7 @@ class PlayerActivity : AppCompatActivity() {
                         if (usable) setOnClickListener {
                             mode = k; source = k; paint(); fill()
                             dfast.app.util.NextPrefetch.clear(); prefetchedFor = ""; publishChain() // what was prepared came from the other list
-                        } else isEnabled = false
+                        } else { isEnabled = false }
                     })
                 }
             }

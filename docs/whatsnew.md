@@ -28,6 +28,9 @@
 - الموسيقى: صفوف القوائم والألبومات في رفوف الموسيقى صارت تظهر كبطاقات بدل أن يختفي الرف كله، وفي وضع المطوّر سطر تشخيص فوق كل رف.
 - زر "التالي" بقى أسرع مع الضغط المتتابع: التجهيز بيتجدد فوراً بعد كل تبديل فالأغاني الجاية دايماً جاهزة.
 - تغيير أيقونة التطبيق صار آمناً: يظهر تنبيه بأن الأيقونة ستتغير بعد إعادة التشغيل، ولا يُغلق التطبيق أثناء الاستخدام. اختر إعادة التشغيل أو إلغاء.
+- وضع الصوت والفيديو صار للجلسة: من الموسيقى صوت، ومن يوتيوب والبحث فيديو، ويستمر مع التالي والسابق، ولا يبقى عالقاً بعد ذلك.
+- ذات صلة والتالي والسابق وإشعار التشغيل يعتمدون الآن على القائمة المعروضة نفسها: راديو يوتيوب ميوزك في وضع الصوت وشريط يوتيوب في وضع الفيديو.
+- زر جديد "قائمة التشغيل" بين خيارات ذات صلة: يكون مفعلاً عند الفتح من قائمة أو ألبوم، وباهتاً في غير ذلك.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
@@ -59,4 +62,7 @@
 - Music: playlist and album rows in Music shelves now show as cards instead of making the whole shelf vanish, and Developer mode adds a diagnostic line above each shelf.
 - Next stays fast when tapped repeatedly: the songs ahead are prepared again right after every switch.
 - Changing the app icon is now safe: a notice says the icon changes after a restart, and the app no longer closes while you use it. Choose Restart or Cancel.
+- Audio/video mode is now per session: Music opens audio, YouTube and Search open video, it follows Next and Previous, and no longer sticks afterwards.
+- Related, Next, Previous and the media card now use the same list that is shown: YouTube Music radio in audio mode, the YouTube sidebar in video mode.
+- A new Playlist chip among the Related choices: active when you open from a playlist or album, greyed out otherwise.
 <!-- /whatsnew -->
