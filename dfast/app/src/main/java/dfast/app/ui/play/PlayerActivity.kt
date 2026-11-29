@@ -164,6 +164,9 @@ class PlayerActivity : AppCompatActivity() {
         return MediaRef(pick.url, pick.title, pick.author, pick.thumb, if (pick.durationSec > 0) fmtDurSec(pick.durationSec) else "")
     }
 
+    /** nothing passed the normal rules: the song played longest ago from the lists on hand, never one of the last two played (a Next that bounced between two videos); null = say so instead of looping */
+    private fun safeFallback(): MediaRef? = dfast.app.util.AutoplayPick.lastResort((relatedPool + queueRefs).filter { !dfast.app.util.PlayChain.isFailed(it.url) }, ref.url, dfast.app.util.AutoplayState.recent()) { it.url }
+
     private fun startNextFlow() {
         autoJob?.cancel()
         autoJob = lifecycleScope.launch {
@@ -761,7 +764,7 @@ class PlayerActivity : AppCompatActivity() {
         // same screen, same song keeps playing until the next one is ready (no new screen, no stop); falls back to the old way when the chain does not own the song
         if (!isFinishing && dfast.app.util.PlayChain.next(PlaybackService.player)) return
         lifecycleScope.launch {
-            val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: relatedPool.firstOrNull { it.url != ref.url } ?: queueRefs.firstOrNull { it.url != ref.url }
+            val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: safeFallback()
             if (n == null) { Toast.makeText(this@PlayerActivity, getString(R.string.o_no_related), Toast.LENGTH_SHORT).show(); return@launch }
             history.push(ref)
             startActivity(navIntent(n.copy(audio = userAudio), queueRefs))
@@ -792,7 +795,7 @@ class PlayerActivity : AppCompatActivity() {
         if (isFinishing || isDestroyed) return false
         if (forward) {
             lifecycleScope.launch {
-                val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: relatedPool.firstOrNull { it.url != ref.url } ?: queueRefs.firstOrNull { it.url != ref.url } ?: return@launch
+                val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: safeFallback() ?: return@launch
                 headlessGo(n.copy(audio = userAudio), false)
             }
         } else {

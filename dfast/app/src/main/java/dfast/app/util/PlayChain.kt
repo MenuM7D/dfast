@@ -235,8 +235,24 @@ object PlayChain {
             AutoplayPick.Opts(music = audio || c.author.endsWith("- Topic"), recentAuthors = mem?.authors ?: AutoplayState.recentAuthors(),
                 recentTitles = mem?.titles ?: AutoplayState.recentTitles(), shuffle = shuffle))
         if (pick != null) { if (pick.durationSec > 0) durMemo[pick.url] = pick.durationSec; return MediaRef(pick.url, pick.title, pick.author, pick.thumb, "") }
-        // every candidate was filtered out (all played lately): the first listed song that is not the current one, so Next never does nothing
-        return pool.firstOrNull { it.url != c.url } ?: queue.firstOrNull { it.url != c.url }
-            ?: related.firstOrNull { it.url != c.url && it.url.isNotBlank() }?.let { MediaRef(it.url, it.title, it.author, it.thumb, "") }
+        // every candidate was filtered out (all played lately): look in YouTube's other lists for this song, then take the one played longest ago, never one of the last two (no A -> B -> A loop)
+        val recent = mem?.recent ?: AutoplayState.recent()
+        broaden(c.url, c.title, c.author, dur, audio, shuffle, fsrc, recent, mem?.authors, mem?.titles)?.let { return it }
+        val all = pool.map { MediaRef(it.url, it.title, it.author, it.thumb, "") } + queue + related.map { MediaRef(it.url, it.title, it.author, it.thumb, "") }
+        return AutoplayPick.lastResort(all.filter { it.url !in failed }, c.url, recent) { it.url }
+    }
+
+    /** the same pick over the OTHER feed lists of this song (Music radio, YouTube sidebar, same channel), used only when the list in use gave nothing; blocking network, call off the main thread */
+    suspend fun broaden(url: String, title: String, author: String, durSec: Long, music: Boolean, sh: Boolean, used: String, recent: List<String>, authors: List<String>?, titles: List<String>?): MediaRef? {
+        val vid = UrlIds.of(url)
+        if (vid.isEmpty()) return null
+        for (src in listOf(PlaySource.SONGS, PlaySource.MIXES, PlaySource.SAME)) {
+            if (src == used) continue
+            val l = withTimeoutOrNull(9000) { withContext(Dispatchers.IO) { runCatching { PlaySource.fetch(vid, src, author) }.getOrNull() } }.orEmpty().filter { it.url !in failed }
+            val p = AutoplayPick.pick(l, emptyList(), url, recent, AutoplayPick.Ctx(title, author, durSec),
+                AutoplayPick.Opts(music = music || author.endsWith("- Topic"), recentAuthors = authors ?: AutoplayState.recentAuthors(), recentTitles = titles ?: AutoplayState.recentTitles(), shuffle = sh)) ?: continue
+            return MediaRef(p.url, p.title, p.author, p.thumb, "")
+        }
+        return null
     }
 }

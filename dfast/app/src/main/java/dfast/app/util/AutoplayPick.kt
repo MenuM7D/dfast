@@ -89,6 +89,18 @@ object AutoplayPick {
         return local.firstOrNull { it.url.isNotBlank() && it.url !in avoid && !it.live && it.durationSec != 0L }
     }
 
+    /**
+     * When no candidate passes the normal rules (everything was played lately): the one played longest ago, never the song playing now
+     * and never one of the last two played (that is what made Next bounce between two videos). null = nothing safe, the caller says so instead of looping.
+     * Songs never played come first. The ordering rules of [pick] are not touched; this only replaces "the first listed one".
+     */
+    fun <T> lastResort(cands: List<T>, current: String, recent: List<String>, url: (T) -> String): T? {
+        val guard = recent.takeLast(2).toSet() + current
+        return cands.filter { url(it).isNotBlank() && url(it) != current }.distinctBy { url(it) }
+            .sortedBy { recent.lastIndexOf(url(it)) } // -1 (never played) first, then the oldest played
+            .firstOrNull { url(it) !in guard }
+    }
+
     /** the first usable item (no context): same as [pick] without the comfort rules */
     fun next(related: List<AutoCand>, local: List<AutoCand>, current: String, recent: List<String>): AutoCand? = pick(related, local, current, recent, null)
 

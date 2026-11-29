@@ -1,5 +1,8 @@
 <!-- whatsnew:ar -->
 - إعدادات > التشغيل: جودة الفيديو وجودة الأغاني عند الفتح، منفصلتان للواي فاي وبيانات الجوال. الخيارات الموجودة فعلاً فقط، وإن لم توجد الجودة المختارة تُستخدم الأقرب أدنى منها. تلقائي كما كان.
+- الأغلفة دون إنترنت: غلاف كل أغنية محفوظة يُحفظ معها ويظهر دون إنترنت (افتح صفحة «المحفوظ دون إنترنت» مرة واحدة مع الإنترنت للمحفوظات القديمة).
+- قائمة تشغيل محفوظة دون إنترنت: يظهر زر قائمة التشغيل و«التالي» يتابع منها دون إنترنت.
+- لا حلقات في «التالي»: ذاكرة للمشغَّل مؤخرًا تمنع العودة إلى أغنية سبقتها مباشرة (أ ثم ب ثم أ)، مع قوائم بديلة عند امتلاء القائمة. الاختيار لا يتغير حين لا يوجد خطر تكرار.
 - زر "التالي" بقى أسرع: التطبيق بيجهز الأغنية الجاية وإنت سامع الحالية، من غير تحميل صوت أو فيديو. التشغيل التلقائي والعشوائي زي ما هم.
 - كارت الجودة بتصميم جديد (مقياس) للصوت والفيديو، والأحجام ظاهرة، وصلحنا قفلة الصفحة الرئيسية وقص النصوص وشريط الخطوات.
 - زر "التالي" من إشعار التشغيل مبقاش بيلف بين نفس الأغنيتين: كل تبديل من الإشعار بيتسجل في ذاكرة التشغيل التلقائي، والتالي بيحترم ترتيب قايمتك الأول. اختيار "ذات صلة" نفسه ما اتغيرش.
@@ -46,6 +49,9 @@
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
 - Settings > Playback: default video quality and default song quality when opening, set apart for Wi-Fi and mobile data. Only qualities that really exist; if the chosen one is missing the nearest lower is used. Auto behaves as before.
+- Covers offline: the cover of each saved song is kept with it and shows without internet (open the Offline page once with internet for older saves).
+- Playlist saved offline: the playlist chip shows and Next continues inside it without internet.
+- No loops in Next: a memory of what played lately stops a return to the song just before (A, B, A) and tries the other lists when one is exhausted. Picks are unchanged when there is no loop risk.
 - "Next" is faster: the app prepares the next song while the current one plays, without downloading any audio or video. Autoplay and shuffle picks are unchanged.
 - New quality card (a scale) for audio and video, sizes shown, plus fixes for a Home crash, clipped text and the step bar.
 - "Next" from the playback notification no longer bounces between the same two songs: every switch from the notification is now recorded in the autoplay memory, and Next respects your playlist order first. The "Related" pick itself is unchanged.
