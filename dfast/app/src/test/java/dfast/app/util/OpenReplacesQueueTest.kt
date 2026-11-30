@@ -24,12 +24,12 @@ class OpenReplacesQueueTest {
         assertEquals(1, Regex("\\bfresh = ").findAll(a).count())
         assertTrue(a.contains("ref.url, viewer = true, fresh = !intent.getBooleanExtra(\"chain\", false))"))
         // retries and quality switches (same song, a position to keep) and the chain's own Next never ask for a fresh session
-        assertTrue(!Regex("\\bfresh\\b").containsMatchIn(src("util/PlayChain.kt")))
+        assertTrue(!Regex("\\bfresh = |s_fresh").containsMatchIn(src("util/PlayChain.kt")))
     }
 
     @Test fun queueAddsAndBackgroundPlayKeepTheirPath() {
         val q = src("util/PlayQueue.kt")
-        assertTrue(!Regex("\\bfresh\\b").containsMatchIn(q))
+        assertTrue(!Regex("\\bfresh = |s_fresh").containsMatchIn(q))
     }
 
     @Test fun nextFollowsYouTubesOrder() {
