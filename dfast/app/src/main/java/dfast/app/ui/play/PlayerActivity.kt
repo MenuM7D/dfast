@@ -1340,7 +1340,7 @@ class PlayerActivity : AppCompatActivity() {
                 // streams also play through the service so the system media card and background audio work
                 StartupTrace.mark("play-sent")
                 loadQualities(); preResolveQualities()
-                PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true)
+                PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true, fresh = !intent.getBooleanExtra("chain", false))
                 var tries = 0
                 fun attach() {
                     val p = PlaybackService.player

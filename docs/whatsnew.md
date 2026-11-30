@@ -1,22 +1,8 @@
 <!-- whatsnew:ar -->
-- تنزيل قوائم التشغيل: «تنزيل الكل» و«تنزيل المحدد» يفتحان فوراً بمقياس جودة وحجم إجمالي للأغاني المحددة، ويُنزَّل كل ما اخترته بالجودة والمجلد المحددين.
-- جودة التشغيل: اختيار الجودة الافتراضية للفيديو وللأغاني عند الفتح، بشكل منفصل للواي فاي وبيانات الجوال (الإعدادات > التشغيل).
-- المحفوظ دون إنترنت: صفحة واحدة للموسيقى والفيديو، مع أغلفة وقوائم تشغيل تعمل دون اتصال.
-- قوائم التشغيل: تعرض أغاني القائمة نفسها بعددها الصحيح، وتستمر القائمة نفسها عند «التالي» والتشغيل التلقائي، مع صفحة قائمة بتصميم جديد.
-- «التالي» أسرع وأكثر ثباتاً: تجهيز الأغاني القادمة مسبقاً، ومنع التكرار بين أغنيتين متتاليتين.
-- «ذات صلة» تعرض اقتراحات يوتيوب بترتيبها: راديو يوتيوب ميوزك في وضع الصوت، والشريط الجانبي في وضع الفيديو.
-- إعدادات أوضح: صفحتان جديدتان «التشغيل» و«استخدام البيانات»، وخيار السمة (تلقائي/داكن/فاتح) يعمل بالشكل الصحيح.
-- التحديث من داخل التطبيق أسرع وأوضح.
-- تحسينات في الأداء وإصلاحات متنوعة.
+- التشغيل التالي والتشغيل التلقائي يتبعان ترتيب يوتيوب نفسه: يُشغَّل أول عنصر صالح في قائمة «ذات صلة» كما يعرضها يوتيوب، دون إعادة ترتيب من التطبيق. القواعد الباقية للسلامة فقط: لا تكرار لما شُغِّل مؤخراً، ولا بث مباشر، ولا مقاطع قصيرة.
+- فتح أغنية من البحث أو الرئيسية أو أي قائمة يبدأ جلسة جديدة تحل محل قائمة التشغيل القديمة، فلا تتابع الأغاني المحفوظة دون إنترنت بعد الأغنية المفتوحة، وتعمل ترشيحات يوتيوب بدلاً منها. «إضافة إلى قائمة التشغيل» تبقى كما هي.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playlist downloads: Download all and Download selected open at once with a quality scale and the total size of the selected songs, and everything you picked is downloaded with the chosen quality and folder.
-- Playback quality: choose the default video and song quality when opening, separately for Wi-Fi and mobile data (Settings > Playback).
-- Saved offline: one page for music and video, with covers and playlists that work without a connection.
-- Playlists: a playlist shows its own songs with the correct count, the same playlist continues for Next and autoplay, and the playlist page has a new design.
-- Next is faster and steadier: upcoming songs are prepared ahead, and going back and forth between two songs is prevented.
-- Related shows YouTube's own suggestions in their order: YouTube Music radio in audio mode and the watch-page sidebar in video mode.
-- Clearer settings: two new pages, Playback and Data usage, and the Theme option (System/Dark/Light) now works as expected.
-- In-app updates are faster and clearer.
-- Some performance improvements and some fixes.
+- Next and autoplay now follow YouTube's own order: the first usable item of the Related list as YouTube returns it plays, with no re-ranking by the app. Only safety rules remain: nothing played recently, no live streams, no Shorts.
+- Opening a song from search, Home or any list now starts a new session that replaces the old play queue, so saved offline songs no longer continue after the opened song and YouTube's suggestions take over. "Add to queue" is unchanged.
 <!-- /whatsnew -->

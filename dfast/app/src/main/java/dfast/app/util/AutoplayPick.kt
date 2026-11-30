@@ -57,35 +57,17 @@ object AutoplayPick {
     }
 
     /**
-     * Picks the next item from [related] (YouTube's order for the video that just ended), then from [local] only if nothing in related is usable.
-     * Hard rules: not the same video, not one of the last [RECENT_WINDOW] played, not live, not zero length, not a Short, not a near-duplicate title.
-     * Comfort rules (language of the title, length within 0.4x-2.5x): used when something passes them, skipped when nothing does.
-     * Among the eligible, a same-channel item inside the first [SAME_CHANNEL_WINDOW] wins, otherwise the first one.
+     * Picks the next item from [related] (YouTube's own order for the video that just ended), then from [local] only if nothing in related is usable.
+     * YouTube decides: the first usable item of its list wins, no re-ranking of ours. Only hard safety rules apply: not the same video,
+     * not one of the last [RECENT_WINDOW] played (no loops), not live, not zero length, not a Short.
+     * With the shuffle switch on (the user's own choice) a random one of the first ten usable items is taken.
+     * [ctx] and the other [Opts] fields are kept so every caller stays as it is; they no longer change the pick.
      */
-    fun pick(related: List<AutoCand>, local: List<AutoCand>, current: String, recent: List<String>, ctx: Ctx? = null, opts: Opts = Opts()): AutoCand? {
+    fun pick(related: List<AutoCand>, local: List<AutoCand>, current: String, recent: List<String>, @Suppress("UNUSED_PARAMETER") ctx: Ctx? = null, opts: Opts = Opts()): AutoCand? {
         val avoid = recent.takeLast(RECENT_WINDOW).toSet() + current
-        fun ok(c: AutoCand) = c.url.isNotBlank() && c.url !in avoid && !c.live && c.durationSec != 0L &&
-            !(c.durationSec in 1..SHORT_MAX_SEC) && !(ctx != null && ctx.title.isNotBlank() && nearDuplicate(c.title, ctx.title))
-        fun comfy(c: AutoCand): Boolean {
-            if (ctx == null) return true
-            if (ctx.title.isNotBlank() && c.title.isNotBlank() && isArabic(c.title) != isArabic(ctx.title)) return false
-            if (ctx.durationSec > 0 && c.durationSec > 0) { val r = c.durationSec.toDouble() / ctx.durationSec; if (r < RATIO_MIN || r > RATIO_MAX) return false }
-            return true
-        }
-        val usable = related.filter(::ok)
-        var pool = usable.filter(::comfy).ifEmpty { usable }
-        pool = pool.filterNot { longForm(it, ctx) }.ifEmpty { pool }
-        pool = pool.filter { c -> opts.recentTitles.none { nearDuplicate(c.title, it) } }.ifEmpty { pool }
-        if (pool.isNotEmpty()) {
-            val author = ctx?.author.orEmpty()
-            if (opts.music) {
-                val avoid = (opts.recentAuthors.takeLast(3) + author).filter { it.isNotBlank() }.toSet()
-                return pool.firstOrNull { it.author !in avoid } ?: pool.first()
-            }
-            if (opts.shuffle) return pool.take(10).let { it[opts.rnd.nextInt(it.size)] }
-            val same = if (author.isBlank()) null else pool.take(SAME_CHANNEL_WINDOW).firstOrNull { it.author == author }
-            return same ?: pool.first()
-        }
+        fun ok(c: AutoCand) = c.url.isNotBlank() && c.url !in avoid && !c.live && c.durationSec != 0L && !(c.durationSec in 1..SHORT_MAX_SEC)
+        val pool = related.filter(::ok)
+        if (pool.isNotEmpty()) return if (opts.shuffle) pool.take(10).let { it[opts.rnd.nextInt(it.size)] } else pool.first()
         return local.firstOrNull { it.url.isNotBlank() && it.url !in avoid && !it.live && it.durationSec != 0L }
     }
 

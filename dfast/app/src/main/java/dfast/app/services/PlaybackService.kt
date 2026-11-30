@@ -269,7 +269,10 @@ class PlaybackService : MediaSessionService() {
                 val startMs = intent.getLongExtra("s_start", 0L).coerceAtLeast(0L) // 0 = from the beginning, exactly as before
                 val prevViewer = lastViewer
                 if (intent.getBooleanExtra("viewer", false)) lastViewer = page
-                if (p.mediaItemCount >= 2 || (p.mediaItemCount == 1 && p.currentMediaItem?.mediaId.orEmpty().let { it.isNotBlank() && it != prevViewer && it != page })) {
+                // a song the user opened himself from outside the player screen (search, home, a list) starts its own session and replaces an old queue: without this the old queue (often saved offline songs) went on after it and YouTube's Related never took over
+                val fresh = intent.getBooleanExtra("s_fresh", false)
+                android.util.Log.d("DFastPlay", "stream open: items=${p.mediaItemCount} fresh=$fresh viewer=${intent.getBooleanExtra("viewer", false)}")
+                if (!fresh && (p.mediaItemCount >= 2 || (p.mediaItemCount == 1 && p.currentMediaItem?.mediaId.orEmpty().let { it.isNotBlank() && it != prevViewer && it != page }))) {
                     // a queue (or a single song somebody queued, not a video the player screen opened) exists: the opened video/song joins it as the current item and the rest stays (shuffle/repeat untouched)
                     var at = if (page.isBlank()) -1 else (0 until p.mediaItemCount).firstOrNull { p.getMediaItemAt(it).mediaId == page } ?: -1
                     if (at >= 0) exo.removeMediaItem(at) else at = (p.currentMediaItemIndex + 1).coerceIn(0, p.mediaItemCount)
@@ -349,10 +352,10 @@ class PlaybackService : MediaSessionService() {
         /** The song the player screen itself opened last. Alone in the player it is replaced by the next one; next to a real queue it is kept. */
         @Volatile var lastViewer: String = ""
 
-        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L) {
+        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false) {
             if (urls.isEmpty()) return
             val i = Intent(context, PlaybackService::class.java)
-                .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs)
+                .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 

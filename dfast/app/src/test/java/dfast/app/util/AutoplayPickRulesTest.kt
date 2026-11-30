@@ -13,26 +13,32 @@ class AutoplayPickRulesTest {
     @Test fun skipsShorts() =
         assertEquals("b", AutoplayPick.pick(listOf(c("a", d = 45), c("b")), emptyList(), "x", emptyList(), ctx)!!.url)
 
-    @Test fun skipsNearDuplicateTitle() =
-        assertEquals("b", AutoplayPick.pick(listOf(c("a", t = "Some English Song!"), c("b", t = "Other thing")), emptyList(), "x", emptyList(), ctx)!!.url)
+    /** YouTube decides: a title like the current one is not skipped by us (only the played-lately rule stops loops) */
+    @Test fun nearDuplicateTitleIsNotSkipped() =
+        assertEquals("a", AutoplayPick.pick(listOf(c("a", t = "Some English Song!"), c("b", t = "Other thing")), emptyList(), "x", emptyList(), ctx)!!.url)
 
-    @Test fun keepsScript() =
-        assertEquals("b", AutoplayPick.pick(listOf(c("a", t = "اغنية عربية"), c("b", t = "Another english one")), emptyList(), "x", emptyList(), ctx)!!.url)
+    @Test fun scriptOfTheTitleDoesNotReorder() =
+        assertEquals("a", AutoplayPick.pick(listOf(c("a", t = "اغنية عربية"), c("b", t = "Another english one")), emptyList(), "x", emptyList(), ctx)!!.url)
 
-    @Test fun keepsLengthRatio() =
-        assertEquals("b", AutoplayPick.pick(listOf(c("a", t = "aa", d = 3000), c("b", t = "bb", d = 250)), emptyList(), "x", emptyList(), ctx)!!.url)
+    @Test fun lengthRatioDoesNotReorder() =
+        assertEquals("a", AutoplayPick.pick(listOf(c("a", t = "aa", d = 3000), c("b", t = "bb", d = 250)), emptyList(), "x", emptyList(), ctx)!!.url)
 
     @Test fun comfortSkippedWhenNothingPasses() =
         assertEquals("a", AutoplayPick.pick(listOf(c("a", t = "اغنية", d = 3000)), emptyList(), "x", emptyList(), ctx)!!.url)
 
-    @Test fun sameChannelInFirstFiveWins() {
+    @Test fun sameChannelGetsNoBonus() {
         val l = listOf(c("a", t = "t1"), c("b", t = "t2"), c("c", t = "t3", a = "Chan"))
-        assertEquals("c", AutoplayPick.pick(l, emptyList(), "x", emptyList(), ctx)!!.url)
+        assertEquals("a", AutoplayPick.pick(l, emptyList(), "x", emptyList(), ctx)!!.url)
     }
 
-    @Test fun sameChannelBeyondWindowIgnored() {
+    @Test fun firstUsableOfYouTubesListWins() {
         val l = (1..6).map { c("v$it", t = "t$it") } + c("z", t = "tz", a = "Chan")
         assertEquals("v1", AutoplayPick.pick(l, emptyList(), "x", emptyList(), ctx)!!.url)
+    }
+
+    @Test fun hardRulesStillApply() {
+        val l = listOf(AutoCand("live", "l", "", "", 200, true), c("zero", d = 0), c("short", d = 30), c("cur"), c("played"), c("ok"))
+        assertEquals("ok", AutoplayPick.pick(l, emptyList(), "cur", listOf("played"), ctx)!!.url)
     }
 
     @Test fun fallsBackToLocal() =
@@ -55,11 +61,11 @@ class AutoplayPickStep1Test {
     private val ctx = AutoplayPick.Ctx("Some English song", "Chan", 200)
     private fun pick(l: List<AutoCand>, o: AutoplayPick.Opts = AutoplayPick.Opts()) = AutoplayPick.pick(l, emptyList(), "x", emptyList(), ctx, o)?.url
 
-    @Test fun longCompilationNotPickedWhenOthersExist() = assertEquals("b", pick(listOf(c("a", t = "aaa", d = 5000), c("b", t = "bbb"))))
-    @Test fun fullAlbumTitleNotPicked() = assertEquals("b", pick(listOf(c("a", t = "Artist Full Album 2020"), c("b", t = "Some other song"))))
-    @Test fun nonStopAndOneHourNotPicked() {
-        assertEquals("b", pick(listOf(c("a", t = "Best songs non stop"), c("b", t = "plain title"))))
-        assertEquals("b", pick(listOf(c("a", t = "Rain sounds 1 hour"), c("b", t = "plain title"))))
+    @Test fun longCompilationKeepsYouTubesOrder() = assertEquals("a", pick(listOf(c("a", t = "aaa", d = 5000), c("b", t = "bbb"))))
+    @Test fun fullAlbumTitleKeepsYouTubesOrder() = assertEquals("a", pick(listOf(c("a", t = "Artist Full Album 2020"), c("b", t = "Some other song"))))
+    @Test fun nonStopAndOneHourKeepYouTubesOrder() {
+        assertEquals("a", pick(listOf(c("a", t = "Best songs non stop"), c("b", t = "plain title"))))
+        assertEquals("a", pick(listOf(c("a", t = "Rain sounds 1 hour"), c("b", t = "plain title"))))
     }
     @Test fun remixIsNotAMix() = assertEquals("a", pick(listOf(c("a", t = "Song (Remix)"), c("b", t = "plain title"))))
     @Test fun longFormKeptWhenItIsTheOnlyOne() = assertEquals("a", pick(listOf(c("a", t = "Full Album", d = 300))))
@@ -69,18 +75,18 @@ class AutoplayPickStep1Test {
         assertFalse(AutoplayPick.longForm(c("a", d = 4200), longCtx))
         assertTrue(AutoplayPick.longForm(c("a", d = 4200), ctx))
     }
-    @Test fun musicPrefersOtherArtist() {
+    @Test fun musicKeepsTheSameArtistWhenYouTubeListsItFirst() {
         val l = listOf(c("a", t = "t1", a = "Chan"), c("b", t = "t2", a = "Other"), c("c", t = "t3", a = "Third"))
-        assertEquals("b", pick(l, AutoplayPick.Opts(music = true)))
+        assertEquals("a", pick(l, AutoplayPick.Opts(music = true)))
     }
-    @Test fun musicAvoidsRecentAuthorsAndFallsBack() {
+    @Test fun musicDoesNotAvoidRecentAuthors() {
         val l = listOf(c("a", t = "t1", a = "Chan"), c("b", t = "t2", a = "Other"), c("c", t = "t3", a = "Third"))
-        assertEquals("c", pick(l, AutoplayPick.Opts(music = true, recentAuthors = listOf("Other"))))
+        assertEquals("a", pick(l, AutoplayPick.Opts(music = true, recentAuthors = listOf("Chan", "Other"))))
         assertEquals("a", pick(listOf(c("a", t = "t1", a = "Chan")), AutoplayPick.Opts(music = true)))
     }
     @Test fun musicBlankAuthorsStillPick() = assertEquals("a", pick(listOf(c("a", t = "t1"), c("b", t = "t2")), AutoplayPick.Opts(music = true)))
-    @Test fun skipsRecentTitlesButFallsBack() {
-        assertEquals("b", pick(listOf(c("a", t = "Seen Song"), c("b", t = "Fresh")), AutoplayPick.Opts(recentTitles = listOf("seen song!"))))
+    @Test fun recentTitlesDoNotReorder() {
+        assertEquals("a", pick(listOf(c("a", t = "Seen Song"), c("b", t = "Fresh")), AutoplayPick.Opts(recentTitles = listOf("seen song!"))))
         assertEquals("a", pick(listOf(c("a", t = "Seen Song")), AutoplayPick.Opts(recentTitles = listOf("Seen Song"))))
     }
     @Test fun shuffleStaysInsideEligibleTop() {
