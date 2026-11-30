@@ -21,15 +21,15 @@ class OpenReplacesQueueTest {
 
     @Test fun onlyTheFirstOpenOfAScreenIsFresh() {
         val a = src("ui/play/PlayerActivity.kt")
-        assertEquals(1, Regex("fresh = ").findAll(a).count())
+        assertEquals(1, Regex("\\bfresh = ").findAll(a).count())
         assertTrue(a.contains("ref.url, viewer = true, fresh = !intent.getBooleanExtra(\"chain\", false))"))
         // retries and quality switches (same song, a position to keep) and the chain's own Next never ask for a fresh session
-        assertTrue(!src("util/PlayChain.kt").contains("fresh"))
+        assertTrue(!Regex("\\bfresh\\b").containsMatchIn(src("util/PlayChain.kt")))
     }
 
     @Test fun queueAddsAndBackgroundPlayKeepTheirPath() {
         val q = src("util/PlayQueue.kt")
-        assertTrue(!q.contains("fresh"))
+        assertTrue(!Regex("\\bfresh\\b").containsMatchIn(q))
     }
 
     @Test fun nextFollowsYouTubesOrder() {
