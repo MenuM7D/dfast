@@ -199,7 +199,7 @@ object PlayQueue {
         scope.launch {
             val urls = withContext(Dispatchers.IO) { resolve(ref.url) }
             if (urls.isEmpty()) { Toast.makeText(app, app.getString(R.string.o_load_fail), Toast.LENGTH_LONG).show(); return@launch }
-            PlaybackService.playStream(app, urls, ref.title, ref.author, ref.thumb, ref.url)
+            PlaybackService.playStream(app, urls, ref.title, ref.author, ref.thumb, ref.url, keep = true)
             Handler(Looper.getMainLooper()).postDelayed({ PlaybackService.player?.let { attach(app, it) } }, 600)
         }
     }

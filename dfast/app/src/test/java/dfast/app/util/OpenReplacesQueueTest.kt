@@ -37,4 +37,18 @@ class OpenReplacesQueueTest {
         assertTrue(p.contains("else pool.first()"))
         assertTrue(!p.contains("nearDuplicate(c.title, ctx.title)") && !p.contains("author !in avoid"))
     }
+
+    /** 1.0.3 beta 2: background play of another song keeps the song the player screen had opened (audio or video) and puts it in Next. */
+    @Test fun backgroundPlayKeepsThePlayerScreensSongInNext() {
+        val s = src("services/PlaybackService.kt")
+        assertTrue(s.contains("val keep = intent.getBooleanExtra(\"s_keep\", false)"))
+        assertTrue(s.contains("(keep || (it != prevViewer && it != page))"))
+        assertTrue(s.contains("keep: Boolean = false") && s.contains(".putExtra(\"s_keep\", keep)"))
+        // the kept song becomes a normal placeholder (audio, resolved when next up)
+        assertTrue(s.contains("exo.replaceMediaItem(oi,") && s.contains("PlayQueue.PENDING"))
+        // only the background play action asks for it; the player screen, chain, retries and quality switch never do
+        assertTrue(src("util/PlayQueue.kt").contains("ref.url, keep = true)"))
+        assertTrue(!Regex("keep = |s_keep").containsMatchIn(src("util/PlayChain.kt")))
+        assertTrue(!Regex("keep = |s_keep").containsMatchIn(src("ui/play/PlayerActivity.kt")))
+    }
 }

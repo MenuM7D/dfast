@@ -271,12 +271,20 @@ class PlaybackService : MediaSessionService() {
                 if (intent.getBooleanExtra("viewer", false)) lastViewer = page
                 // a song the user opened himself from outside the player screen (search, home, a list) starts its own session and replaces an old queue: without this the old queue (often saved offline songs) went on after it and YouTube's Related never took over
                 val fresh = intent.getBooleanExtra("s_fresh", false)
+                // background play (headphone) of another song: the song the player screen had opened (audio or video, alone in the player) is kept and goes to Next instead of being replaced
+                val keep = intent.getBooleanExtra("s_keep", false)
                 android.util.Log.d("DFastPlay", "stream open: items=${p.mediaItemCount} fresh=$fresh viewer=${intent.getBooleanExtra("viewer", false)}")
-                if (!fresh && (p.mediaItemCount >= 2 || (p.mediaItemCount == 1 && p.currentMediaItem?.mediaId.orEmpty().let { it.isNotBlank() && it != prevViewer && it != page }))) {
+                if (!fresh && (p.mediaItemCount >= 2 || (p.mediaItemCount == 1 && p.currentMediaItem?.mediaId.orEmpty().let { it.isNotBlank() && (keep || (it != prevViewer && it != page)) }))) {
                     // a queue (or a single song somebody queued, not a video the player screen opened) exists: the opened video/song joins it as the current item and the rest stays (shuffle/repeat untouched)
+                    val oldItem = p.currentMediaItem
                     var at = if (page.isBlank()) -1 else (0 until p.mediaItemCount).firstOrNull { p.getMediaItemAt(it).mediaId == page } ?: -1
                     if (at >= 0) exo.removeMediaItem(at) else at = (p.currentMediaItemIndex + 1).coerceIn(0, p.mediaItemCount)
                     exo.addMediaSource(at, src); exo.seekTo(at, startMs); exo.prepare(); exo.play()
+                    if (keep && oldItem != null && oldItem.mediaId != page && oldItem.mediaId == prevViewer && oldItem.mediaId.startsWith("http") && !dfast.app.util.PlayQueue.isPending(oldItem)) {
+                        // the kept song becomes a normal queue placeholder (audio, resolved when it is next up), not the screen's video stream whose link may expire
+                        val oi = (0 until p.mediaItemCount).firstOrNull { it != at && p.getMediaItemAt(it).mediaId == oldItem.mediaId }
+                        if (oi != null) exo.replaceMediaItem(oi, MediaItem.Builder().setMediaId(oldItem.mediaId).setUri(Uri.parse("${dfast.app.util.PlayQueue.PENDING}://item")).setMediaMetadata(oldItem.mediaMetadata).build())
+                    }
                     return super.onStartCommand(intent, flags, startId)
                 }
                 dfast.app.util.PlayState.mirror() // the one shared shuffle / repeat state, not a reset
@@ -352,10 +360,10 @@ class PlaybackService : MediaSessionService() {
         /** The song the player screen itself opened last. Alone in the player it is replaced by the next one; next to a real queue it is kept. */
         @Volatile var lastViewer: String = ""
 
-        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false) {
+        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false) {
             if (urls.isEmpty()) return
             val i = Intent(context, PlaybackService::class.java)
-                .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh)
+                .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh).putExtra("s_keep", keep)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 
