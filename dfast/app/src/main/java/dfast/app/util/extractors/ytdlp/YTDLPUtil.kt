@@ -572,9 +572,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             }
         }
 
+        // 1.0.4: playback lookups share yt-dlp's own cache folder (the one downloads already use), so the YouTube player data it works out is kept for the next play
+        request.addOption("--cache-dir", dfast.app.util.FileUtil.getCacheYTDLPPath(context))
         val formats = try {
             RuntimeManager.getInstance().runKillable { processId ->
-                RuntimeManager.getInstance().executeStreaming(request, processId) { stream ->
+                RuntimeManager.getInstance().executeStreaming(request, processId, usingCacheDir = true) { stream ->
                     JsonReader(InputStreamReader(stream, StandardCharsets.UTF_8)).use { reader ->
                         reader.strictness = Strictness.LENIENT
                         readFormatsList(reader)
@@ -714,8 +716,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 request.setYoutubeExtractorArgs(url)
             }
 
+            request.addOption("--cache-dir", dfast.app.util.FileUtil.getCacheYTDLPPath(context)) // 1.0.4: same shared yt-dlp cache as above
             val ytdlResponse = RuntimeManager.getInstance().runKillable { processId ->
-                RuntimeManager.getInstance().execute(request, processId)
+                RuntimeManager.getInstance().execute(request, processId, usingCacheDir = true)
             }
             android.util.Log.d("DFastQuality", "yt-dlp stream run account=$withAccount height=$height took=${android.os.SystemClock.elapsedRealtime() - t0}ms out=${ytdlResponse.out.length}b err=${ytdlResponse.err.take(160).replace('\n', ' ')}")
             val json = JSONObject(ytdlResponse.out)

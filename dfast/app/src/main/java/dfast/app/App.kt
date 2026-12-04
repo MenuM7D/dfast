@@ -75,6 +75,9 @@ class App : Application() {
                     .filter { it.status == ObserveSourcesRepository.SourceStatus.ACTIVE && !it.hasReachedEnd() }
                     .forEach { scheduler.schedule(it) }         // idempotent: FLAG_UPDATE_CURRENT updates in place
 
+                // last: a tiny yt-dlp run a few seconds later, so the first song opens faster. Nothing above waits for it.
+                applicationScope.launch(Dispatchers.IO) { runCatching { dfast.app.util.YtDlpWarm.run(this@App) } }
+
             }catch (e: Exception){
                 Looper.prepare().runCatching {
                     Toast.makeText(this@App, e.message, Toast.LENGTH_SHORT).show()
