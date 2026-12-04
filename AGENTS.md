@@ -39,6 +39,10 @@ Applies to every official (non-beta) release. The owner should not have to expla
 7. An official release sets `versionBuild` to 0 and `isBeta` to false in `dfast/app/build.gradle`, is tagged `vX.Y.Z` with no beta suffix, and is verified afterwards (checksums, signing certificate, that it is the latest release, and that the notes show in both languages).
 8. Verify every official asset, not only arm64: download all APKs (each architecture and the universal), run `sha256sum -c SHA256SUMS.txt` and check the signing certificate on each. Betas check only the arm64 build.
 
+## Release notes file must match the version (cause of a repeated-notes bug)
+
+`docs/whatsnew.md` is pasted into every release page (beta and official) and is what the in-app update card shows. Every version bump (each beta and the official release) must rewrite it for that version and set its first line to `<!-- whatsnew-for: <versionName> -->` (for example `1.0.4.1-beta`, or `1.0.4` for the official release). A unit test (`ReleaseNotesVersionTest`) fails the build when that line does not match `dfast/app/build.gradle`. v1.0.4-beta.1 shipped with v1.0.3's bullets because the file was not rewritten.
+
 ## Change log in Linear for every beta (standing instruction from the owner)
 
 Applies to every future beta and release. This is permanent, not a one-time request.
