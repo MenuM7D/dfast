@@ -231,6 +231,9 @@ object LrcLibUtil {
     internal fun artistOk(recordArtist: String?, resolved: String?, channel: String?, recordTrack: String, title: String): Boolean {
         if (artistMatches(recordArtist, resolved)) return true
         if (!channel.isNullOrBlank() && channel != resolved && artistMatches(recordArtist, channel)) return true
+        // Only a title that names no artist of its own may lean on an exact title match, and only
+        // on a channel: a record by a different artist is never accepted.
+        if (titleArtist(title).isNotEmpty() || channel.isNullOrBlank()) return false
         // the fallback never carries a bare year, and never a title that is only similar
         return norm(title).isNotEmpty() && !yearRe.matches(title) && norm(recordTrack) == norm(title)
     }

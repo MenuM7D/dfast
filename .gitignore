@@ -1,0 +1,3 @@
+
+# a local python run must not put compiled files in the shipped assets
+__pycache__/

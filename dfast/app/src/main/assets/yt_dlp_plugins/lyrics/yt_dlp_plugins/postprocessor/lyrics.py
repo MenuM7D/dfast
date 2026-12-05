@@ -231,6 +231,10 @@ def _artist_ok(record_artist, resolved, channel, record_track, title):
         return True
     if channel and channel != resolved and _artist_matches(record_artist, channel):
         return True
+    # Only a title that names no artist of its own may lean on an exact title match, and only
+    # on a channel: a record by a different artist is never accepted.
+    if _title_artist(title) or not channel:
+        return False
     # the fallback never carries a bare year, and never a title that is only similar
     return bool(_norm(title)) and not _YEAR.match(title or '') and _norm(record_track) == _norm(title)
 
