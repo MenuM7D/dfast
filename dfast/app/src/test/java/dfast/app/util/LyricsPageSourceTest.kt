@@ -92,7 +92,9 @@ class LyricsPageSourceTest {
 
     @Test fun theLastLineIsNeverCutByTheTransport() {
         assertTrue("room under the words", page.contains("setPadding(dp(18), dp(8), dp(18), dp(72))"))
-        assertTrue("a soft fade at the foot of the words", page.contains("GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x99000000.toInt())"))
+        // the fade at the foot is the page colour, not black, so the words end on no band at all
+        assertTrue("a soft fade at the foot of the words", page.contains("FootFade(activity, 0xFF2E278E.toInt(), 0xFF362D9C.toInt())"))
+        assertTrue("no dark band at the foot", !page.contains("0x99000000"))
     }
 
     @Test fun theCardShowsTheResolvedTrackAndArtist() {
