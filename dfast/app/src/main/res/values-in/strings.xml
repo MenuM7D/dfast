@@ -986,4 +986,9 @@
     <plurals name="items_left_count">
         <item quantity="other">%d butir tersisa</item>
     </plurals>
+    <string name="empty_hint_scheduled">Unduhan terjadwal menunggu di sini sampai waktunya.</string>
+    <string name="empty_hint_cancelled">Unduhan yang Anda batalkan muncul di sini.</string>
+    <string name="empty_hint_failed">Unduhan yang gagal muncul di sini.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

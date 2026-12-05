@@ -96,6 +96,7 @@ class CancelledDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClic
             )
 
         noResults = view.findViewById(R.id.no_results)
+        view.findViewById<android.widget.TextView>(R.id.empty_hint_text)?.text = getString(R.string.empty_hint_cancelled)
         cancelledRecyclerView = view.findViewById(R.id.download_recyclerview)
         cancelledRecyclerView.forceFastScrollMode()
         cancelledRecyclerView.adapter = adapter

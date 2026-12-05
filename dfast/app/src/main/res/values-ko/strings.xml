@@ -975,4 +975,9 @@
     <plurals name="items_left_count">
         <item quantity="other">%d개 항목 남음</item>
     </plurals>
+    <string name="empty_hint_scheduled">예약된 다운로드는 시간이 될 때까지 여기에 표시됩니다.</string>
+    <string name="empty_hint_cancelled">취소한 다운로드는 여기에 표시됩니다.</string>
+    <string name="empty_hint_failed">실패한 다운로드는 여기에 표시됩니다.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

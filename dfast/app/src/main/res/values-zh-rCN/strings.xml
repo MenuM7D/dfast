@@ -986,4 +986,9 @@
     <plurals name="items_left_count">
         <item quantity="other">剩余 %d 项</item>
     </plurals>
+    <string name="empty_hint_scheduled">已排定的下载会在此等待到预定时间。</string>
+    <string name="empty_hint_cancelled">你取消的下载会显示在这里。</string>
+    <string name="empty_hint_failed">失败的下载会显示在这里。</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

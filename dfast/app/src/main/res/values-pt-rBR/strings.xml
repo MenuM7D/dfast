@@ -943,4 +943,9 @@
         <item quantity="one">%d item restante</item>
         <item quantity="other">%d itens restantes</item>
     </plurals>
+    <string name="empty_hint_scheduled">Os downloads agendados ficam aqui até o horário.</string>
+    <string name="empty_hint_cancelled">Os downloads que você cancelar aparecem aqui.</string>
+    <string name="empty_hint_failed">Os downloads que falharem aparecem aqui.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

@@ -148,7 +148,7 @@ open class LibraryListActivity : AppCompatActivity() {
             // counts and sizes are always read from the files that really exist, so cancelling, deleting or an interrupted save can never leave a wrong number
             val mine = all.filter { it.ref.audio == wantAudio }
             body.removeAllViews()
-            fun mb(n: Long) = if (n >= 1_000_000_000L) "%.1f GB".format(n / 1e9) else "%.1f MB".format(n / 1e6)
+            fun mb(n: Long) = if (n >= 1_000_000_000L) getString(R.string.o_size_gb, "%.1f".format(n / 1e9)) else getString(R.string.o_size_mb, "%.1f".format(n / 1e6))
             fun removeOff(list: List<OffItem>) = lifecycleScope.launch(Dispatchers.IO) {
                 val dao = DBManager.getInstance(this@LibraryListActivity).historyDao
                 list.forEach { o -> File(o.path).delete(); dao.delete(o.id); File(o.path).parentFile?.let { d -> if (o.folder != null && d.listFiles().isNullOrEmpty()) d.delete() } }

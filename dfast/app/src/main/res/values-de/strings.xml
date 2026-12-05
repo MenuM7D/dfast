@@ -814,4 +814,9 @@
         <item quantity="one">%d Element verbleibt</item>
         <item quantity="other">%d Elemente verbleiben</item>
     </plurals>
+    <string name="empty_hint_scheduled">Geplante Downloads warten hier bis zu ihrer Zeit.</string>
+    <string name="empty_hint_cancelled">Abgebrochene Downloads erscheinen hier.</string>
+    <string name="empty_hint_failed">Fehlgeschlagene Downloads erscheinen hier.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

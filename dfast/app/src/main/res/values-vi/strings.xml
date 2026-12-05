@@ -819,4 +819,9 @@
     <plurals name="items_left_count">
         <item quantity="other">còn %d mục</item>
     </plurals>
+    <string name="empty_hint_scheduled">Tải xuống đã lên lịch chờ ở đây đến giờ hẹn.</string>
+    <string name="empty_hint_cancelled">Các mục tải xuống bạn hủy sẽ hiện ở đây.</string>
+    <string name="empty_hint_failed">Các mục tải xuống thất bại sẽ hiện ở đây.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

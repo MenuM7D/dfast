@@ -1002,4 +1002,9 @@
         <item quantity="many">%d عنصرًا متبقيًا</item>
         <item quantity="other">%d عنصر متبقٍ</item>
     </plurals>
+    <string name="empty_hint_scheduled">تنتظر التنزيلات المجدولة هنا حتى موعدها.</string>
+    <string name="empty_hint_cancelled">تظهر هنا التنزيلات التي تُلغى.</string>
+    <string name="empty_hint_failed">تظهر هنا التنزيلات التي تفشل.</string>
+    <string name="o_size_mb">%1$s ميغابايت</string>
+    <string name="o_size_gb">%1$s غيغابايت</string>
 </resources>

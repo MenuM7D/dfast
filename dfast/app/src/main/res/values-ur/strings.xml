@@ -375,4 +375,9 @@
         <item quantity="one">%d آئٹم باقی</item>
         <item quantity="other">%d آئٹم باقی</item>
     </plurals>
+    <string name="empty_hint_scheduled">شیڈول شدہ ڈاؤن لوڈز اپنے وقت تک یہاں رہتے ہیں۔</string>
+    <string name="empty_hint_cancelled">آپ کی منسوخ کردہ ڈاؤن لوڈز یہاں دکھائی دیتی ہیں۔</string>
+    <string name="empty_hint_failed">ناکام ڈاؤن لوڈز یہاں دکھائی دیتی ہیں۔</string>
+    <string name="o_size_mb">%1$s ایم بی</string>
+    <string name="o_size_gb">%1$s جی بی</string>
 </resources>

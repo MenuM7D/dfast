@@ -932,4 +932,9 @@
         <item quantity="one">queda %d artículo</item>
         <item quantity="other">quedan %d artículos</item>
     </plurals>
+    <string name="empty_hint_scheduled">Las descargas programadas esperan aquí hasta su hora.</string>
+    <string name="empty_hint_cancelled">Las descargas que canceles aparecen aquí.</string>
+    <string name="empty_hint_failed">Las descargas que fallen aparecen aquí.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

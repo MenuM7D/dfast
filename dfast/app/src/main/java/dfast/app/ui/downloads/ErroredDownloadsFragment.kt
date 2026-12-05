@@ -97,6 +97,7 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
             )
 
         noResults = view.findViewById(R.id.no_results)
+        view.findViewById<android.widget.TextView>(R.id.empty_hint_text)?.text = getString(R.string.empty_hint_failed)
         erroredRecyclerView = view.findViewById(R.id.download_recyclerview)
         erroredRecyclerView.forceFastScrollMode()
         erroredRecyclerView.adapter = adapter

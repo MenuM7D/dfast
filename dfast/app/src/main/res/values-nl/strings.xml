@@ -756,4 +756,9 @@
         <item quantity="one">%d item te gaan</item>
         <item quantity="other">%d items te gaan</item>
     </plurals>
+    <string name="empty_hint_scheduled">Geplande downloads wachten hier tot hun tijd.</string>
+    <string name="empty_hint_cancelled">Geannuleerde downloads verschijnen hier.</string>
+    <string name="empty_hint_failed">Mislukte downloads verschijnen hier.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

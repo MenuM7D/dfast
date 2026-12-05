@@ -817,4 +817,9 @@
     <plurals name="items_left_count">
         <item quantity="other">残り %d 項目</item>
     </plurals>
+    <string name="empty_hint_scheduled">予約したダウンロードは時間までここに表示されます。</string>
+    <string name="empty_hint_cancelled">キャンセルしたダウンロードがここに表示されます。</string>
+    <string name="empty_hint_failed">失敗したダウンロードがここに表示されます。</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

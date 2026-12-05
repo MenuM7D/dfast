@@ -678,4 +678,9 @@
         <item quantity="one">یک مورد باقی مانده</item>
         <item quantity="other">%d مورد باقی مانده</item>
     </plurals>
+    <string name="empty_hint_scheduled">دانلودهای زمانبندیشده تا موعدشان اینجا میمانند.</string>
+    <string name="empty_hint_cancelled">دانلودهایی که لغو کنید اینجا نمایش داده میشوند.</string>
+    <string name="empty_hint_failed">دانلودهایی که ناموفق شوند اینجا نمایش داده میشوند.</string>
+    <string name="o_size_mb">%1$s مگابایت</string>
+    <string name="o_size_gb">%1$s گیگابایت</string>
 </resources>

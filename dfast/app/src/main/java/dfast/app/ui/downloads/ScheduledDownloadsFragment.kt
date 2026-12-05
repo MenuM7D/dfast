@@ -93,6 +93,7 @@ class ScheduledDownloadsFragment : Fragment(), ScheduledDownloadAdapter.OnItemCl
             )
 
         noResults = view.findViewById(R.id.no_results)
+        view.findViewById<android.widget.TextView>(R.id.empty_hint_text)?.text = getString(R.string.empty_hint_scheduled)
         scheduledRecyclerView = view.findViewById(R.id.download_recyclerview)
         scheduledRecyclerView.forceFastScrollMode()
         scheduledRecyclerView.adapter = adapter

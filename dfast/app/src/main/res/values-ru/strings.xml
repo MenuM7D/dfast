@@ -1019,4 +1019,9 @@
         <item quantity="many">осталось %d фрагментов</item>
         <item quantity="other">осталось %d фрагмента</item>
     </plurals>
+    <string name="empty_hint_scheduled">Запланированные загрузки ждут здесь до назначенного времени.</string>
+    <string name="empty_hint_cancelled">Отменённые загрузки появятся здесь.</string>
+    <string name="empty_hint_failed">Неудачные загрузки появятся здесь.</string>
+    <string name="o_size_mb">%1$s МБ</string>
+    <string name="o_size_gb">%1$s ГБ</string>
 </resources>

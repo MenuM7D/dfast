@@ -901,4 +901,9 @@
         <item quantity="one">%d élément restant</item>
         <item quantity="other">%d éléments restants</item>
     </plurals>
+    <string name="empty_hint_scheduled">Les téléchargements programmés attendent ici jusqu\'à l\'heure prévue.</string>
+    <string name="empty_hint_cancelled">Les téléchargements annulés apparaissent ici.</string>
+    <string name="empty_hint_failed">Les téléchargements en échec apparaissent ici.</string>
+    <string name="o_size_mb">%1$s Mo</string>
+    <string name="o_size_gb">%1$s Go</string>
 </resources>

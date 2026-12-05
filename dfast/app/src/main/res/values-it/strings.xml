@@ -978,4 +978,9 @@
         <item quantity="one">%d oggetto rimasto</item>
         <item quantity="other">%d oggetti rimasti</item>
     </plurals>
+    <string name="empty_hint_scheduled">I download programmati restano qui fino al loro orario.</string>
+    <string name="empty_hint_cancelled">I download annullati compaiono qui.</string>
+    <string name="empty_hint_failed">I download non riusciti compaiono qui.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

@@ -895,4 +895,9 @@
         <item quantity="one">%d öge kaldı</item>
         <item quantity="other">%d öge kaldı</item>
     </plurals>
+    <string name="empty_hint_scheduled">Zamanlanmış indirmeler saati gelene kadar burada bekler.</string>
+    <string name="empty_hint_cancelled">İptal ettiğiniz indirmeler burada görünür.</string>
+    <string name="empty_hint_failed">Başarısız indirmeler burada görünür.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

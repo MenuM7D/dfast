@@ -796,4 +796,9 @@
         <item quantity="one">%d आइटम शेष</item>
         <item quantity="other">%d आइटम शेष</item>
     </plurals>
+    <string name="empty_hint_scheduled">निर्धारित डाउनलोड अपने समय तक यहाँ रहते हैं।</string>
+    <string name="empty_hint_cancelled">आपके रद्द किए डाउनलोड यहाँ दिखते हैं।</string>
+    <string name="empty_hint_failed">विफल डाउनलोड यहाँ दिखते हैं।</string>
+    <string name="o_size_mb">%1$s एमबी</string>
+    <string name="o_size_gb">%1$s जीबी</string>
 </resources>

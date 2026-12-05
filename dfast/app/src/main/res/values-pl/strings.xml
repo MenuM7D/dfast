@@ -833,4 +833,9 @@
         <item quantity="many">pozostało %d elementów</item>
         <item quantity="other">pozostało %d elementu</item>
     </plurals>
+    <string name="empty_hint_scheduled">Zaplanowane pobrania czekają tu do swojego czasu.</string>
+    <string name="empty_hint_cancelled">Anulowane pobrania pojawią się tutaj.</string>
+    <string name="empty_hint_failed">Nieudane pobrania pojawią się tutaj.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>

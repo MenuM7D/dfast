@@ -995,4 +995,9 @@
         <item quantity="one">%d item left</item>
         <item quantity="other">%d items left</item>
     </plurals>
+    <string name="empty_hint_scheduled">Scheduled downloads wait here until their time.</string>
+    <string name="empty_hint_cancelled">Downloads you cancel appear here.</string>
+    <string name="empty_hint_failed">Downloads that fail appear here.</string>
+    <string name="o_size_mb">%1$s MB</string>
+    <string name="o_size_gb">%1$s GB</string>
 </resources>
