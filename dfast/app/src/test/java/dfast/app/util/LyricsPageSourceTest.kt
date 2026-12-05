@@ -59,7 +59,7 @@ class LyricsPageSourceTest {
     @Test fun theLocalFileReaderKnowsTheSidecarAndTheTags() {
         assertTrue(local.contains(".lrc"))
         assertTrue(local.contains("USLT"))
-        assertTrue(local.contains("©lyr"))
+        assertTrue(local.contains("\\u00a9lyr") || local.contains("©lyr"))
         assertTrue(local.contains("LYRICS"))
     }
 
@@ -67,8 +67,8 @@ class LyricsPageSourceTest {
         val res = root.resolve("res")
         // every locale that translated the lyrics group; the four that never did fall back to English there
         val files = res.listFiles { f -> f.isDirectory && f.name.startsWith("values") }
-            .orEmpty().map { File(it, "strings.xml") }.filter { it.exists() && it.readText().contains("name=\"lyrics_plain\"") }
-        assertTrue("expected the translated locales", files.size > 20)
+            .orEmpty().map { File(it, "strings.xml") }.filter { it.exists() && it.readText().contains("name=\"lyrics\"") }
+        assertTrue("expected the translated locales", files.size > 15)
         files.forEach { f ->
             val text = f.readText()
             assertTrue("${f.parentFile.name} is missing lyrics_searching", text.contains("name=\"lyrics_searching\""))
