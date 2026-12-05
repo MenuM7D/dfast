@@ -7,6 +7,7 @@
 - الشاشة للأغاني الموجودة على الهاتف فقط.
 - إصلاح في مطابقة كلمات الأغاني: التطبيق الآن لا يقبل إلا الأغنية نفسها، فلا تظهر كلمات أغنية أخرى مكان أغنية تشغّلها.
 - لم يعد التطبيق يبحث باسم الفنان أو بسنة الإصدار على أنهما عنوان أغنية، ولم يعد يقبل نتيجة باسم فنان مختلف.
+- اسم الفنان يُقرأ من عنوان الفيديو قبل اسم القناة، فلا تُفقد كلمات أغنية صحيحة لأن القناة قناة شركة إنتاج.
 - مدة الأغنية أصبحت شرطًا حقيقيًا في المطابقة، ولم يعد الفرق الزمني الكبير يُقبل.
 - عند عدم وجود كلمات مطابقة تظهر رسالة "لم يتم العثور على كلمات" بدلًا من كلمات أغنية مختلفة.
 - المطابقة موحّدة الآن بين مسار التنزيل ومعاينة الكلمات داخل التطبيق، فلا يختلف ما يُضمَّن في الملف عمّا تراه قبل التنزيل.
@@ -20,6 +21,7 @@
 - The screen works for songs that are on the phone.
 - Lyrics matching is fixed: the app now accepts only the same song, so the lyrics of another song no longer replace the ones for what you are playing.
 - The app no longer searches the artist name or the release year as if it were a song title, and it no longer accepts a result by a different artist.
+- The artist name is read from the video title before the channel name, so the right lyrics are no longer lost when the channel is a label.
 - The track duration is now a real condition in the match, so a large time difference is rejected.
 - When nothing matches, the app shows "No lyrics found" instead of the lyrics of a different song.
 - Matching is now the same in the download path and in the in-app lyrics preview, so what is written into the file matches what you saw before downloading.
