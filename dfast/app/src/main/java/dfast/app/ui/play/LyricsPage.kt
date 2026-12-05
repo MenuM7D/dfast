@@ -41,6 +41,14 @@ import kotlinx.coroutines.withContext
  * so and offers the manual search instead of showing another song's words.
  */
 class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
+    private companion object {
+        // the page is always dark: white words over DFast's Orbit gradient
+        val INK = 0xFFFFFFFF.toInt()
+        val INK_SOFT = 0xB3FFFFFF.toInt()
+        val PILL = 0xFFFFFFFF.toInt()
+        val PILL_TEXT = 0xFF1B1470.toInt()
+    }
+
     var onClose: (() -> Unit)? = null
     var onPrev: (() -> Unit)? = null
     var onNext: (() -> Unit)? = null
@@ -84,9 +92,10 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
     }
 
     init {
-        setBackgroundResource(R.drawable.bg_orbit)
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1B1470.toInt(), 0xFF4A3FE0.toInt(), 0xFFA06BFF.toInt()))
         addView(View(activity).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x33000000, 0x99000000.toInt(), 0xCC000000.toInt()))
+            // a soft scrim so the white words stay readable over the gradient, never a grey wash
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x26000000, 0x4D000000, 0x66000000))
         }, LayoutParams(-1, -1))
         build()
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
@@ -98,7 +107,12 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
-    private fun icon(res: Int, size: Int, tint: Int = OrbitColors.ink(activity), onClick: (() -> Unit)? = null) = ImageButton(activity).apply {
+    private fun glassCard(radiusDp: Int = 22) = GradientDrawable().apply {
+        cornerRadius = radiusDp * resources.displayMetrics.density
+        setColor(0x26FFFFFF)
+    }
+
+    private fun icon(res: Int, size: Int, tint: Int = INK, onClick: (() -> Unit)? = null) = ImageButton(activity).apply {
         setImageResource(res)
         setColorFilter(tint)
         background = null
@@ -125,7 +139,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             text = activity.getString(R.string.lyrics)
             textSize = 17f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(OrbitColors.ink(activity))
+            setTextColor(INK)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(0, -2, 1f))
         bar.addView(icon(R.drawable.ic_search, 44) { manualSearch() }, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -135,18 +149,18 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = PlayUi.glass(activity)
+            background = glassCard()
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         songTitle = TextView(activity).apply {
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(OrbitColors.ink(activity))
+            setTextColor(INK)
             maxLines = 2
         }
         songArtist = TextView(activity).apply {
             textSize = 12f
-            setTextColor(OrbitColors.inkSoft(activity))
+            setTextColor(INK_SOFT)
             maxLines = 1
             setPadding(0, dp(2), 0, dp(6))
         }
@@ -154,8 +168,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             textSize = 11f
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(5), dp(12), dp(5))
-            setTextColor(OrbitColors.pillText(activity))
-            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(OrbitColors.pill(activity)) }
+            setTextColor(PILL_TEXT)
+            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(PILL) }
             visibility = View.GONE
         }
         val texts = LinearLayout(activity).apply {
@@ -171,7 +185,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             text = activity.getString(R.string.lyrics_unsynced)
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(OrbitColors.inkSoft(activity))
+            setTextColor(INK_SOFT)
             setPadding(dp(20), dp(4), dp(20), dp(4))
             visibility = View.GONE
         }
@@ -209,7 +223,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             addView(TextView(activity).apply {
                 text = activity.getString(R.string.lyrics_searching)
                 textSize = 14f
-                setTextColor(OrbitColors.inkSoft(activity))
+                setTextColor(INK_SOFT)
                 gravity = Gravity.CENTER
                 setPadding(0, dp(14), 0, 0)
             })
@@ -227,14 +241,14 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             text = activity.getString(R.string.lyrics_not_found)
             textSize = 17f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(OrbitColors.ink(activity))
+            setTextColor(INK)
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(4))
         })
         emptyBox.addView(TextView(activity).apply {
             text = activity.getString(R.string.lyrics_source)
             textSize = 12f
-            setTextColor(OrbitColors.inkSoft(activity))
+            setTextColor(INK_SOFT)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(18))
         })
@@ -247,15 +261,15 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             textSize = 14f
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT
-            setTextColor(OrbitColors.ink(activity))
-            setHintTextColor(OrbitColors.inkSoft(activity))
+            setTextColor(INK)
+            setHintTextColor(INK_SOFT)
             setBackgroundColor(0x00000000)
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         searchRow.addView(LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = PlayUi.glass(activity, 24)
+            background = glassCard(24)
             addView(searchField, LinearLayout.LayoutParams(0, -2, 1f))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         searchRow.addView(TextView(activity).apply {
@@ -263,8 +277,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             textSize = 13f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
-            setTextColor(OrbitColors.pillText(activity))
-            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(OrbitColors.pill(activity)) }
+            setTextColor(PILL_TEXT)
+            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(PILL) }
             setPadding(dp(18), dp(12), dp(18), dp(12))
             setOnClickListener { runSearch(searchField.text.toString()) }
             dfast.app.util.Press.pill(this)
@@ -303,8 +317,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         }
         footer.addView(seek, LinearLayout.LayoutParams(-1, -2))
         val times = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        posText = TextView(activity).apply { textSize = 11f; setTextColor(OrbitColors.inkSoft(activity)); text = "0:00" }
-        durText = TextView(activity).apply { textSize = 11f; setTextColor(OrbitColors.inkSoft(activity)); text = "0:00"; gravity = Gravity.END }
+        posText = TextView(activity).apply { textSize = 11f; setTextColor(INK_SOFT); text = "0:00" }
+        durText = TextView(activity).apply { textSize = 11f; setTextColor(INK_SOFT); text = "0:00"; gravity = Gravity.END }
         times.addView(posText, LinearLayout.LayoutParams(0, -2, 1f))
         times.addView(durText, LinearLayout.LayoutParams(0, -2, 1f))
         footer.addView(times)
@@ -322,7 +336,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             text = activity.getString(R.string.lyrics_source)
             textSize = 10f
             gravity = Gravity.CENTER
-            setTextColor(OrbitColors.inkSoft(activity))
+            setTextColor(INK_SOFT)
             setPadding(0, dp(6), 0, 0)
         })
         column.addView(footer, LinearLayout.LayoutParams(-1, -2))
