@@ -764,7 +764,10 @@
     <string name="o_add_to_queue">Kuyruğa ekle</string>
     <string name="o_play_audio_now">Şimdi ses olarak çal</string>
     <string name="o_added_to_queue">Kuyruğa eklendi</string>
-    <string name="o_queue_count">%1$d şarkı</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d şarkı</item>
+        <item quantity="other">%1$d şarkı</item>
+    </plurals>
     <string name="o_now_playing">Şimdi çalıyor</string>
     <string name="o_up_next">Sıradaki</string>
     <string name="o_shuffle_queue">Karışık</string>

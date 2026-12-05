@@ -658,7 +658,10 @@
     <string name="o_add_to_queue">Adicionar à fila</string>
     <string name="o_play_audio_now">Reproduzir como áudio agora</string>
     <string name="o_added_to_queue">Adicionado à fila</string>
-    <string name="o_queue_count">%1$d músicas</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d músicas</item>
+        <item quantity="other">%1$d músicas</item>
+    </plurals>
     <string name="o_now_playing">A tocar</string>
     <string name="o_up_next">A seguir</string>
     <string name="o_shuffle_queue">Aleatório</string>

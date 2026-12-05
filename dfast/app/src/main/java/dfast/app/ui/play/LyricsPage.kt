@@ -215,10 +215,11 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         // against the seek bar
         val listBox = FrameLayout(activity)
         listBox.addView(list, FrameLayout.LayoutParams(-1, -1))
-        listBox.addView(View(activity).apply {
+        // Option C: the fade at the foot is the page's own colour, not black, so the list no longer ends on a
+        // dark band. A line scrolling out dissolves into the page instead of being cut against a strip.
+        listBox.addView(FootFade(activity, 0xFF2E278E.toInt(), 0xFF362D9C.toInt()).apply {
             isClickable = false
             isFocusable = false
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x99000000.toInt()))
         }, FrameLayout.LayoutParams(-1, dp(56), Gravity.BOTTOM))
         contentBox.addView(listBox, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -581,3 +582,21 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
 
 /** One row of the lyrics list: a text view that the adapter styles and colours. */
 private class LineHolder(val text: TextView) : RecyclerView.ViewHolder(text)
+
+/** Foot fade that is invisible over the page: the page's own bottom colours with an alpha ramp on top. */
+private class FootFade(context: android.content.Context, private val left: Int, private val right: Int) : View(context) {
+    private val colour = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val into = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        if (width == 0 || height == 0) return
+        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        colour.shader = android.graphics.LinearGradient(0f, 0f, width.toFloat(), 0f, left, right, android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), colour)
+        mask.shader = android.graphics.LinearGradient(0f, 0f, 0f, height.toFloat(), 0x00000000, 0xFF000000.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        mask.xfermode = into
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
+        canvas.restoreToCount(layer)
+    }
+}

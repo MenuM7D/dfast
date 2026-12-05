@@ -770,7 +770,10 @@
     <string name="o_add_to_queue">Ajouter à la file</string>
     <string name="o_play_audio_now">Lire en audio maintenant</string>
     <string name="o_added_to_queue">Ajouté à la file</string>
-    <string name="o_queue_count">%1$d titres</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d titres</item>
+        <item quantity="other">%1$d titres</item>
+    </plurals>
     <string name="o_now_playing">En lecture</string>
     <string name="o_up_next">À suivre</string>
     <string name="o_shuffle_queue">Aléatoire</string>

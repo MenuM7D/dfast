@@ -244,7 +244,10 @@
     <string name="o_add_to_queue">قطار میں شامل کریں</string>
     <string name="o_play_audio_now">ابھی آڈیو کے طور پر چلائیں</string>
     <string name="o_added_to_queue">قطار میں شامل ہو گیا</string>
-    <string name="o_queue_count">%1$d گانے</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d گانے</item>
+        <item quantity="other">%1$d گانے</item>
+    </plurals>
     <string name="o_now_playing">ابھی چل رہا ہے</string>
     <string name="o_up_next">اگلا</string>
     <string name="o_shuffle_queue">شفل</string>

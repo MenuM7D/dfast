@@ -547,7 +547,10 @@
     <string name="o_add_to_queue">افزودن به صف</string>
     <string name="o_play_audio_now">پخش صوتی اکنون</string>
     <string name="o_added_to_queue">به صف اضافه شد</string>
-    <string name="o_queue_count">%1$d آهنگ</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d آهنگ</item>
+        <item quantity="other">%1$d آهنگ</item>
+    </plurals>
     <string name="o_now_playing">در حال پخش</string>
     <string name="o_up_next">بعدی</string>
     <string name="o_shuffle_queue">تصادفی</string>

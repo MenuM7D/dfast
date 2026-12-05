@@ -859,7 +859,10 @@
     <string name="o_add_to_queue">添加到队列</string>
     <string name="o_play_audio_now">立即以音频播放</string>
     <string name="o_added_to_queue">已添加到队列</string>
-    <string name="o_queue_count">%1$d 首歌曲</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d 首歌曲</item>
+        <item quantity="other">%1$d 首歌曲</item>
+    </plurals>
     <string name="o_now_playing">正在播放</string>
     <string name="o_up_next">接下来</string>
     <string name="o_shuffle_queue">随机</string>

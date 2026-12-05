@@ -193,8 +193,21 @@ class PlaybackService : MediaSessionService() {
 
     /** The smallest notification that satisfies startForeground() before anything is playing. */
     private fun placeholderForeground() {
-        runCatching {
-            val nm = androidx.core.app.NotificationManagerCompat.from(this)
+        // Hardening (not a proven root cause): this used to swallow every failure silently, and a failed
+        // startForeground leaves the 5-second window open - the app is then killed with a RemoteServiceException
+        // and nothing in the app says why. Now the failure is recorded and the call is retried once.
+        runCatching { startForegroundPlaceholder() }.onFailure { first ->
+            android.util.Log.e("DFastPlay", "placeholder foreground failed: $first")
+            runCatching { dfast.app.util.CrashRecorder.record(this, Thread.currentThread(), first) }
+            runCatching { startForegroundPlaceholder() }.onFailure { second ->
+                android.util.Log.e("DFastPlay", "placeholder foreground failed twice: $second")
+            }
+        }
+    }
+
+    private fun startForegroundPlaceholder() {
+        // throws on failure on purpose: placeholderForeground() decides what to do with it
+        val nm = androidx.core.app.NotificationManagerCompat.from(this)
             nm.createNotificationChannel(
                 androidx.core.app.NotificationChannelCompat.Builder("dfast_playback", androidx.core.app.NotificationManagerCompat.IMPORTANCE_LOW)
                     .setName(getString(dfast.app.R.string.o_playback_channel)).build()
@@ -205,11 +218,23 @@ class PlaybackService : MediaSessionService() {
                 .setOngoing(true).setSilent(true).build()
             androidx.core.app.ServiceCompat.startForeground(this, 1001, n,
                 if (android.os.Build.VERSION.SDK_INT >= 29) android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
-        }.onFailure { android.util.Log.w("DFastPlay", "placeholder foreground failed: $it") }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            // Hardening (not a proven root cause): the close (x) arrives as an action instead of a stopService from
+            // outside, so the service is the one that stops itself - after it has put the foreground notification
+            // up. A stopService that landed inside the 5-second window of a startForegroundService killed the app
+            // with "did not then call Service.startForeground()".
+            "dfast.quit" -> {
+                player?.clearMediaItems()
+                dfast.app.util.QueueStore.clear(this)
+                player?.stop()
+                placeholderForeground()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
             "dfast.prev" -> { if (dfast.app.util.PlayNavHook.prev(player)) return START_NOT_STICKY; player?.let { dfast.app.util.PlayQueue.previous(it) }; postCard(); return START_NOT_STICKY }
             "dfast.next" -> { if (dfast.app.util.PlayNavHook.next(player)) return START_NOT_STICKY; player?.seekToNextMediaItem(); postCard(); return START_NOT_STICKY }
             "dfast.toggle" -> { player?.let { dfast.app.util.PlayQueue.togglePlay(it) }; postCard(); return START_NOT_STICKY }
@@ -388,10 +413,12 @@ class PlaybackService : MediaSessionService() {
 
         /** The close (x) button: stops playback AND forgets the saved queue. */
         fun stop(context: Context) {
-            player?.clearMediaItems()
-            dfast.app.util.QueueStore.clear(context)
-            player?.stop()
-            context.stopService(Intent(context, PlaybackService::class.java))
+            // Hardening (not a proven root cause): never stopService() while a startForegroundService() start may
+            // still be inside its 5-second window (tap a song, then X). The close is delivered as an action and the
+            // service stops itself after satisfying the foreground contract.
+            val i = Intent(context, PlaybackService::class.java).setAction("dfast.quit")
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(context, i) }
+                .onFailure { context.stopService(Intent(context, PlaybackService::class.java)) }
         }
     }
 }

@@ -247,7 +247,7 @@ class MiniPlayer(private val activity: Activity) {
         val p = attached
         sheetList.removeAllViews()
         if (p == null) return
-        queueTitle.text = activity.getString(R.string.o_queue) + " · " + activity.getString(R.string.o_queue_count, p.mediaItemCount)
+        queueTitle.text = activity.getString(R.string.o_queue) + " · " + activity.resources.getQuantityString(R.plurals.o_queue_count, p.mediaItemCount, p.mediaItemCount)
         repeatChip?.text = activity.getString(R.string.o_repeat_mode) + when (p.repeatMode) { Player.REPEAT_MODE_ALL -> " ∞"; Player.REPEAT_MODE_ONE -> " 1"; else -> "" }
         val cur = p.currentMediaItemIndex
         fun header(t: String) = TextView(activity).apply { text = t; textSize = 12f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(2), dp(10), 0, dp(4)) }

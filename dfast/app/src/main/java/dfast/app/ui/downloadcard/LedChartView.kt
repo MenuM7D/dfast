@@ -10,7 +10,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /** DFast quality chart: one column of LED cells per quality. Lit cells encode the size. Solid colours only. */
-class LedChartView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) : View(c, a) {
+class LedChartView @JvmOverloads constructor(private val ctx: Context, a: AttributeSet? = null) : View(ctx, a) {
     class Col(val label: String, val sizeText: String, val frac: Float, val tag: String = "")
 
     private var cols: List<Col> = emptyList()
@@ -19,6 +19,25 @@ class LedChartView @JvmOverloads constructor(c: Context, a: AttributeSet? = null
     var onChange: (Int) -> Unit = {}
     private val accent = 0xFF8E7CFF.toInt()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    // Option A: the chart follows the theme. A dark theme keeps the exact LED palette it has today; a light
+    // theme draws the same chart from the theme ink at low alpha, so columns, size labels and tags are readable
+    // on the near-white card instead of white on white.
+    private val lightTheme: Boolean by lazy {
+        androidx.core.graphics.ColorUtils.calculateLuminance(dfast.app.util.OrbitColors.ink(ctx)) > 0.5
+    }
+    private fun a(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+    private val ink get() = dfast.app.util.OrbitColors.ink(ctx)
+    private val cellOff get() = if (lightTheme) a(ink, 0x16) else 0xFF23222F.toInt()
+    private val cellOn get() = if (lightTheme) a(ink, 0x5C) else 0xFF5A5878.toInt()
+    private val sizeSel get() = if (lightTheme) ink else 0xFFFFFFFF.toInt()
+    private val sizeOff get() = if (lightTheme) a(ink, 0x99) else 0x99FFFFFF.toInt()
+    private val labelSel get() = accent
+    private val labelOff get() = if (lightTheme) a(ink, 0xB3) else 0xB3FFFFFF.toInt()
+    private val tagBgSel get() = 0x558E7CFF
+    private val tagBgOff get() = if (lightTheme) a(ink, 0x14) else 0x22FFFFFF
+    private val tagTxtSel get() = if (lightTheme) ink else 0xEEFFFFFF.toInt()
+    private val tagTxtOff get() = if (lightTheme) a(ink, 0x99) else 0x99FFFFFF.toInt()
     private fun d(n: Float) = n * resources.displayMetrics.density
     private val cells = 9
 
@@ -68,26 +87,26 @@ class LedChartView @JvmOverloads constructor(c: Context, a: AttributeSet? = null
                         paint.color = 0x338E7CFF
                         canvas.drawRoundRect(x - cw / 2 - d(3f), top - d(2f), x + cw / 2 + d(3f), bot + d(2f), d(6f), d(6f), paint)
                     }
-                    paint.color = if (sel) accent else 0xFF5A5878.toInt()
-                } else paint.color = 0xFF23222F.toInt()
+                    paint.color = if (sel) accent else cellOn
+                } else paint.color = cellOff
                 canvas.drawRoundRect(x - cw / 2, top, x + cw / 2, bot, d(4f), d(4f), paint)
             }
             paint.textAlign = Paint.Align.CENTER
             paint.isFakeBoldText = sel
             paint.textSize = d(if (sel) 13f else 11f)
-            paint.color = if (sel) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt()
+            paint.color = if (sel) sizeSel else sizeOff
             canvas.drawText(col.sizeText, x, topText + area - lit * cellH - d(6f).coerceAtLeast(0f) + 0f, paint)
             paint.textSize = d(if (sel) 14f else 12f)
-            paint.color = if (sel) accent else 0xB3FFFFFF.toInt()
+            paint.color = if (sel) labelSel else labelOff
             canvas.drawText(col.label, x, if (hasTags) topText + area + d(20f) else height - d(6f), paint)
             paint.isFakeBoldText = false
             if (col.tag.isNotEmpty()) {
                 paint.textSize = d(10.5f)
                 val tw = paint.measureText(col.tag)
                 val ty = topText + area + d(30f)
-                paint.color = if (sel) 0x558E7CFF else 0x22FFFFFF
+                paint.color = if (sel) tagBgSel else tagBgOff
                 canvas.drawRoundRect(x - tw / 2 - d(7f), ty, x + tw / 2 + d(7f), ty + d(18f), d(9f), d(9f), paint)
-                paint.color = if (sel) 0xEEFFFFFF.toInt() else 0x99FFFFFF.toInt()
+                paint.color = if (sel) tagTxtSel else tagTxtOff
                 canvas.drawText(col.tag, x, ty + d(13f), paint)
             }
         }

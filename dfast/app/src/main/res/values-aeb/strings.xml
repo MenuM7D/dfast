@@ -165,7 +165,14 @@
     <string name="o_add_to_queue">إضافة إلى القائمة</string>
     <string name="o_play_audio_now">تشغيل كصوت الآن</string>
     <string name="o_added_to_queue">تمت الإضافة إلى القائمة</string>
-    <string name="o_queue_count">%1$d أغنية</string>
+    <plurals name="o_queue_count">
+        <item quantity="zero">لا أغاني</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتان</item>
+        <item quantity="few">%1$d أغانٍ</item>
+        <item quantity="many">%1$d أغنية</item>
+        <item quantity="other">%1$d أغنية</item>
+    </plurals>
     <string name="o_now_playing">يتم التشغيل الآن</string>
     <string name="o_up_next">التالي</string>
     <string name="o_shuffle_queue">عشوائي</string>

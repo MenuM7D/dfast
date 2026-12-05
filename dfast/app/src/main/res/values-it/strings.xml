@@ -849,7 +849,10 @@
     <string name="o_add_to_queue">Aggiungi alla coda</string>
     <string name="o_play_audio_now">Riproduci ora come audio</string>
     <string name="o_added_to_queue">Aggiunto alla coda</string>
-    <string name="o_queue_count">%1$d brani</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d brani</item>
+        <item quantity="other">%1$d brani</item>
+    </plurals>
     <string name="o_now_playing">In riproduzione</string>
     <string name="o_up_next">Prossimi</string>
     <string name="o_shuffle_queue">Casuale</string>

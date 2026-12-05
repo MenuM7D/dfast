@@ -698,7 +698,12 @@
     <string name="o_add_to_queue">Dodaj do kolejki</string>
     <string name="o_play_audio_now">Odtwórz teraz jako audio</string>
     <string name="o_added_to_queue">Dodano do kolejki</string>
-    <string name="o_queue_count">Utwory: %1$d</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">Utwory: %1$d</item>
+        <item quantity="few">Utwory: %1$d</item>
+        <item quantity="many">Utwory: %1$d</item>
+        <item quantity="other">Utwory: %1$d</item>
+    </plurals>
     <string name="o_now_playing">Odtwarzanie</string>
     <string name="o_up_next">Następne</string>
     <string name="o_shuffle_queue">Losowo</string>

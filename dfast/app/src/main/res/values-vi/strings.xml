@@ -690,7 +690,10 @@
     <string name="o_add_to_queue">Thêm vào hàng chờ</string>
     <string name="o_play_audio_now">Phát dưới dạng âm thanh ngay</string>
     <string name="o_added_to_queue">Đã thêm vào hàng chờ</string>
-    <string name="o_queue_count">%1$d bài</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">%1$d bài</item>
+        <item quantity="other">%1$d bài</item>
+    </plurals>
     <string name="o_now_playing">Đang phát</string>
     <string name="o_up_next">Tiếp theo</string>
     <string name="o_shuffle_queue">Ngẫu nhiên</string>

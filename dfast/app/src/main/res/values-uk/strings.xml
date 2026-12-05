@@ -886,7 +886,12 @@
     <string name="o_add_to_queue">Додати в чергу</string>
     <string name="o_play_audio_now">Грати як аудіо зараз</string>
     <string name="o_added_to_queue">Додано в чергу</string>
-    <string name="o_queue_count">Треків: %1$d</string>
+    <plurals name="o_queue_count">
+        <item quantity="one">Треків: %1$d</item>
+        <item quantity="few">Треків: %1$d</item>
+        <item quantity="many">Треків: %1$d</item>
+        <item quantity="other">Треків: %1$d</item>
+    </plurals>
     <string name="o_now_playing">Зараз грає</string>
     <string name="o_up_next">Далі</string>
     <string name="o_shuffle_queue">Перемішати</string>
