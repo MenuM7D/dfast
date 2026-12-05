@@ -746,4 +746,6 @@
     <string name="o_q_low">Laagste (data besparen)</string>
     <string name="o_q_mid">Gemiddeld</string>
     <string name="o_q_high">Hoogste</string>
+    <string name="lyrics_searching">Songtekst zoeken…</string>
+    <string name="lyrics_search_hint">Zoek op nummer of artiest</string>
 </resources>

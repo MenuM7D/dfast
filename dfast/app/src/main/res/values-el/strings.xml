@@ -683,6 +683,8 @@
     <string name="lyrics_no_preview">Η προεπισκόπηση δεν είναι διαθέσιμη, οι στίχοι θα προστεθούν κατά τη λήψη</string>
     <string name="lyrics_synced">Συγχρονισμένο</string>
     <string name="lyrics_plain">Απλό κείμενο</string>
+    <string name="lyrics_searching">Αναζήτηση στίχων…</string>
+    <string name="lyrics_search_hint">Αναζήτηση με τίτλο ή καλλιτέχνη</string>
     <string name="embed_lyrics_summary">Ανάκτηση στίχων από το lrclib.net και ενσωμάτωσή τους σε αρχεία ήχου που λαμβάνονται</string>
     <string name="save_lrc_file_summary">Αποθήκευση συγχρονισμένων στίχων ως αρχείο .lrc δίπλα στις λήψεις ήχου</string>
 </resources>

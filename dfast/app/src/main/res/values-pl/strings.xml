@@ -819,4 +819,6 @@
     <string name="o_q_low">Najniższa (oszczędzanie danych)</string>
     <string name="o_q_mid">Średnia</string>
     <string name="o_q_high">Najwyższa</string>
+    <string name="lyrics_searching">Wyszukiwanie tekstu piosenki…</string>
+    <string name="lyrics_search_hint">Szukaj według piosenki lub wykonawcy</string>
 </resources>

@@ -796,4 +796,6 @@
     <string name="o_q_low">最低（節省流量）</string>
     <string name="o_q_mid">中等</string>
     <string name="o_q_high">最高</string>
+    <string name="lyrics_searching">正在搜尋歌詞…</string>
+    <string name="lyrics_search_hint">依歌曲或歌手搜尋</string>
 </resources>

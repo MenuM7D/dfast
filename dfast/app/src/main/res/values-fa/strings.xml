@@ -668,4 +668,6 @@
     <string name="o_q_low">کمترین (صرفه‌جویی در داده)</string>
     <string name="o_q_mid">متوسط</string>
     <string name="o_q_high">بیشترین</string>
+    <string name="lyrics_searching">در حال جست‌وجوی متن آهنگ…</string>
+    <string name="lyrics_search_hint">بر اساس نام آهنگ یا خواننده جست‌وجو کنید</string>
 </resources>

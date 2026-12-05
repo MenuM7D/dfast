@@ -885,4 +885,6 @@
     <string name="o_q_low">En düşük (veri tasarrufu)</string>
     <string name="o_q_mid">Orta</string>
     <string name="o_q_high">En yüksek</string>
+    <string name="lyrics_searching">Şarkı sözleri aranıyor…</string>
+    <string name="lyrics_search_hint">Şarkı veya sanatçı adıyla ara</string>
 </resources>

@@ -547,4 +547,6 @@
     <string name="skip_backlog_desc">ਸਰੋਤ ਵਿੱਚ ਮੌਜੂਦਾ ਹਰ ਚੀਜ਼ ਨੂੰ ਹੋ ਗਿਆ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ — ਸਿਰਫ਼ ਭਵਿੱਖ ਦੇ ਅੱਪਲੋਡ ਡਾਊਨਲੋਡ ਕਰੋ</string>
     <string name="unskip_ignored">ਅਣਡਿੱਠ ਕੀਤੇ ਅੱਪਲੋਡਾਂ ਨੂੰ ਅਨ-ਸਕਿੱਪ ਕਰੋ</string>
     <string name="unskip_ignored_desc">ਪਹਿਲੀ ਵਾਰ ਛੱਡੇ ਗਏ ਮੌਜੂਦ ਅੱਪਲੋਡਾਂ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰੋ</string>
+    <string name="lyrics_searching">ਗੀਤ ਦੇ ਬੋਲ ਲੱਭ ਰਹੇ ਹਾਂ…</string>
+    <string name="lyrics_search_hint">ਗੀਤ ਜਾਂ ਕਲਾਕਾਰ ਨਾਲ ਲੱਭੋ</string>
 </resources>

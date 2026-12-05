@@ -684,6 +684,8 @@
     <string name="lyrics_no_preview">Önizləmə mövcud deyil, sözlər yükləmə zamanı əlavə olunacaq</string>
     <string name="lyrics_synced">Sinxronlaşdırılıb</string>
     <string name="lyrics_plain">Aydın mətn</string>
+    <string name="lyrics_searching">Mahnı sözləri axtarılır…</string>
+    <string name="lyrics_search_hint">Mahnı və ya ifaçı adı ilə axtarın</string>
     <string name="embed_lyrics_summary">Mahnı sözlərini lrclib.net-dən əldə et və səs yükləmələrində yerləşdir</string>
     <string name="save_lrc_file_summary">Sinxronlaşdırılmış sözləri səs yükləmələrin yanında .lrc faylı kimi saxla</string>
     <plurals name="updates_available_summary">

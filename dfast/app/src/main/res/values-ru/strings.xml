@@ -697,6 +697,8 @@
     <string name="lyrics_no_preview">Предварительный просмотр недоступен, но текст песни будет добавлен при скачивании</string>
     <string name="lyrics_synced">Синхронизировано</string>
     <string name="lyrics_plain">Обычный текст</string>
+    <string name="lyrics_searching">Поиск текста песни…</string>
+    <string name="lyrics_search_hint">Искать по песне или исполнителю</string>
     <string name="embed_lyrics_summary">Загрузить тексты песен с lrclib.net и встроить их в аудиофайлы для скачивания</string>
     <string name="save_lrc_file_summary">Сохранить синхронизированные тексты песен в формате .lrc рядом с загруженными аудиофайлами</string>
     <plurals name="updates_available_summary">

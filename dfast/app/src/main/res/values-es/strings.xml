@@ -922,4 +922,6 @@
     <string name="o_q_low">La más baja (ahorro de datos)</string>
     <string name="o_q_mid">Media</string>
     <string name="o_q_high">La más alta</string>
+    <string name="lyrics_searching">Buscando la letra…</string>
+    <string name="lyrics_search_hint">Busca por canción o artista</string>
 </resources>

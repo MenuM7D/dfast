@@ -63,6 +63,8 @@ class PlayerActivity : AppCompatActivity() {
     /** Share only exists for a real web link; with none the button is hidden (no empty gap, the others re-space). */
     private fun updateShare() { if (::shareBtn.isInitialized) shareBtn.visibility = if (dfast.app.util.ShareLink.canShare(ref.url)) View.VISIBLE else View.GONE }
     private var localUri: String? = null
+    private lateinit var lyricsBtn: TextView
+    private var lyricsPage: LyricsPage? = null
     /** false while there is no connection and no saved VIDEO copy of this song: only audio can play, so the Video chip is off (an audio-only file has no picture) */
     @Volatile private var videoPossible = true
     /** true only when the app's own Saved-offline copy exists; a normal download keeps playing locally but is not "saved offline" */
@@ -890,6 +892,25 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
+    /** The lyrics page needs a song that is on the phone: nothing to read for a stream. */
+    private fun updateLyricsBtn() {
+        if (!::lyricsBtn.isInitialized) return
+        lyricsBtn.visibility = if (audioOnly && localUri != null) View.VISIBLE else View.GONE
+    }
+
+    private fun openLyrics() {
+        val page = lyricsPage ?: return
+        val seconds = runCatching {
+            val parts = ref.duration.split(":").map { it.trim().toInt() }
+            when (parts.size) {
+                3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
+                2 -> parts[0] * 60 + parts[1]
+                else -> 0
+            }
+        }.getOrDefault(0)
+        page.open(ref, localUri, seconds)
+    }
+
     /** the next screen of the chain keeps the history, and keeps fullscreen if this one was fullscreen */
     /** audio/video chip: the session mode changed. The source follows it (a playlist stays), what was prepared for the other mode is dropped, the Related list is read again from the new mode's feed, and the media card learns the new mode. */
     private fun onModeChanged() {
@@ -1108,7 +1129,10 @@ class PlayerActivity : AppCompatActivity() {
         frame.addView(audioBack, android.widget.FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.START).apply { marginStart = dp(8); topMargin = dp(8) })
         root.addView(frame, LinearLayout.LayoutParams(-1, -2))
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (fullscreen) exitFullscreen(true) else { isEnabled = false; onBackPressedDispatcher.onBackPressed() } }
+            override fun handleOnBackPressed() {
+                if (lyricsPage?.visibility == View.VISIBLE) { lyricsPage?.close(); return }
+                if (fullscreen) exitFullscreen(true) else { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            }
         })
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(24)) }
@@ -1164,6 +1188,7 @@ class PlayerActivity : AppCompatActivity() {
             disc.layoutParams = android.widget.FrameLayout.LayoutParams(-1, if (audioOnly) (resources.displayMetrics.widthPixels * 1.2f).toInt() else inlineH())
             dock.visibility = if (audioOnly) View.GONE else View.VISIBLE
             if (::audioBack.isInitialized) audioBack.visibility = if (audioOnly) View.VISIBLE else View.GONE
+            updateLyricsBtn()
             if (audioOnly) disc.invalidate()
             updateSpinner()
             placeSpinner()
@@ -1184,6 +1209,21 @@ class PlayerActivity : AppCompatActivity() {
         chips.addView(videoChip); chips.addView(audioChip); chips.addView(speedChip)
         col.addView(chips)
 
+        // the way into the lyrics page: only for a song that is on the phone, in the audio view
+        lyricsBtn = TextView(this).apply {
+            text = getString(R.string.lyrics); textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(OrbitColors.pillText(this@PlayerActivity)); compoundDrawablePadding = dp(8)
+            val d = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.ic_lyrics)!!.mutate()
+            d.setBounds(0, 0, dp(18), dp(18)); d.setTint(OrbitColors.pillText(this@PlayerActivity))
+            setCompoundDrawables(d, null, null, null)
+            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(OrbitColors.pill(this@PlayerActivity)) }
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            visibility = View.GONE
+            setOnClickListener { openLyrics() }
+            dfast.app.util.Press.pill(this)
+        }
+        col.addView(lyricsBtn, LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(16), dp(2), dp(16), dp(6)) })
+
         col.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(10), dp(16), dp(2))
             addView(TextView(this@PlayerActivity).apply {
@@ -1201,6 +1241,14 @@ class PlayerActivity : AppCompatActivity() {
         scrollView = ScrollView(this).apply { addView(col); setOnScrollChangeListener { _, _, y, _, oy -> if (y != oy && ::nextCard.isInitialized && nextCard.visibility == View.VISIBLE) cancelNext() } }
         root.addView(scrollView, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        // the lyrics page sits over the whole screen and drives the same player
+        val page = LyricsPage(this).apply {
+            playerProvider = { activePlayer }
+            onPrev = { close(); goPrev() }
+            onNext = { close(); goNext() }
+        }
+        lyricsPage = page
+        addContentView(page, android.widget.FrameLayout.LayoutParams(-1, -1))
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(0, b.top, 0, b.bottom); insets
         }
@@ -1284,6 +1332,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!videoPossible && !audioOnly) { audioOnly = true }
         runOnUiThread { repaint() }
         localUri = if (skipLocal) null else findLocal(ref.url, video = !audioOnly)
+        runOnUiThread { updateLyricsBtn() }
         offlineSaved = if (skipLocal) false else hasOfflineCopy(ref.url, video = !audioOnly)
         runOnUiThread { offBtn.text = getString(when (dfast.app.util.PlaybackPick.saveState(offlineSaved, localUri != null)) {
             dfast.app.util.PlaybackPick.SaveState.OFFLINE -> R.string.o_saved

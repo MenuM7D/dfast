@@ -804,4 +804,6 @@
     <string name="o_q_low">Niedrigste (Datensparen)</string>
     <string name="o_q_mid">Mittel</string>
     <string name="o_q_high">Höchste</string>
+    <string name="lyrics_searching">Songtext wird gesucht…</string>
+    <string name="lyrics_search_hint">Nach Titel oder Interpret suchen</string>
 </resources>

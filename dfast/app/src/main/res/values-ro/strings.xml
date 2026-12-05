@@ -503,4 +503,6 @@
     <string name="required">Nevoită</string>
     <string name="crop_validation_exceeds_w">X+W excedă %d</string>
     <string name="crop_validation_exceeds_h">Y+H depășește %d</string>
+    <string name="lyrics_searching">Se caută versurile…</string>
+    <string name="lyrics_search_hint">Caută după melodie sau artist</string>
 </resources>

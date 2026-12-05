@@ -577,4 +577,6 @@
         <item quantity="one">প্রতি মাসে</item>
         <item quantity="other">প্রতি %d মাসে</item>
     </plurals>
+    <string name="lyrics_searching">গানের কথা খোঁজা হচ্ছে…</string>
+    <string name="lyrics_search_hint">গান বা শিল্পীর নাম দিয়ে খুঁজুন</string>
 </resources>

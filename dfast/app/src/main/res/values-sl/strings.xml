@@ -506,4 +506,6 @@
     <string name="bundled">V paketu</string>
     <string name="use_app_language_for_metadata_summary">Če je omogočeno, bodo polja z metapodatki sledila jeziku vaše aplikacije in celo vplivala na izbiro formata, tako da bodo dajala prednost sinhroniziranim različicam namesto izvirnika</string>
     <string name="prefer_drc_audio">Prednostni zvok DRC</string>
+    <string name="lyrics_searching">Iskanje besedila pesmi…</string>
+    <string name="lyrics_search_hint">Iskanje po pesmi ali izvajalcu</string>
 </resources>

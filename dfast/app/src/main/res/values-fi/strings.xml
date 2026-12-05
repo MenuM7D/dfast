@@ -526,4 +526,6 @@
     <string name="y_offset">Y-siirtymä</string>
     <string name="width">Leveys</string>
     <string name="height">Korkeus</string>
+    <string name="lyrics_searching">Haetaan sanoitusta…</string>
+    <string name="lyrics_search_hint">Hae kappaleen tai artistin mukaan</string>
 </resources>

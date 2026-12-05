@@ -786,4 +786,6 @@
     <string name="o_q_low">सबसे कम (डेटा बचत)</string>
     <string name="o_q_mid">मध्यम</string>
     <string name="o_q_high">सबसे अधिक</string>
+    <string name="lyrics_searching">गाने के बोल खोजे जा रहे हैं…</string>
+    <string name="lyrics_search_hint">गाने या कलाकार के नाम से खोजें</string>
 </resources>

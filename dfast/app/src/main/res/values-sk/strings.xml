@@ -698,6 +698,8 @@
     <string name="lyrics_no_preview">Náhľad nie je dostupný, texty piesní sa aj tak pridajú pri sťahovaní</string>
     <string name="lyrics_synced">Synchronizované</string>
     <string name="lyrics_plain">Obyčajný text</string>
+    <string name="lyrics_searching">Hľadá sa text piesne…</string>
+    <string name="lyrics_search_hint">Hľadajte podľa piesne alebo interpreta</string>
     <string name="embed_lyrics_summary">Načítať texty piesní z lrclib.net a vložiť ich do stiahnutých zvukových súborov</string>
     <string name="save_lrc_file_summary">Uložiť synchronizované texty piesní ako súbor .lrc pri stiahnutých zvukových súboroch</string>
 </resources>

@@ -809,4 +809,6 @@
     <string name="o_q_low">最低（データ節約）</string>
     <string name="o_q_mid">中</string>
     <string name="o_q_high">最高</string>
+    <string name="lyrics_searching">歌詞を検索しています…</string>
+    <string name="lyrics_search_hint">曲名またはアーティストで検索</string>
 </resources>

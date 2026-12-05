@@ -523,4 +523,6 @@
     <string name="y_offset">Y offset</string>
     <string name="width">Bredd</string>
     <string name="height">Höjd</string>
+    <string name="lyrics_searching">Söker efter låttext…</string>
+    <string name="lyrics_search_hint">Sök på låt eller artist</string>
 </resources>

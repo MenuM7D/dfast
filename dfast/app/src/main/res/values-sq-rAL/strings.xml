@@ -683,6 +683,8 @@
     <string name="lyrics_no_preview">Paraqitja e paarritshme, teksti do të shtohet gjatë shkarkimit</string>
     <string name="lyrics_synced">E sinkronizuar</string>
     <string name="lyrics_plain">Tekst i thjeshtë</string>
+    <string name="lyrics_searching">Duke kërkuar tekstin…</string>
+    <string name="lyrics_search_hint">Kërko sipas këngës ose artistit</string>
     <string name="embed_lyrics_summary">Merr tekste nga lrclib.net dhe ngjiti ato në shkarkimet audio</string>
     <string name="save_lrc_file_summary">Ruaj tekstet e sinkronizuara si skedar .lrc pranë skedarit audio</string>
     <plurals name="updates_available_summary">

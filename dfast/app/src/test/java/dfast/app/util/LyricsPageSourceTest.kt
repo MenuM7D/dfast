@@ -1,0 +1,84 @@
+package dfast.app.util
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * The player lyrics page: where the words come from, what the three states do, and the
+ * scroll behaviour. The page is plain Android views with no state object of its own, so the
+ * guard reads the sources the same way the other page tests do.
+ */
+class LyricsPageSourceTest {
+    private val root = listOf(File("src/main"), File("app/src/main"), File("dfast/app/src/main")).first { it.exists() }
+
+    private fun src(path: String) = root.resolve("java/dfast/app/$path").readText()
+
+    private val page = src("ui/play/LyricsPage.kt")
+    private val activity = src("ui/play/PlayerActivity.kt")
+    private val local = src("util/LocalLyrics.kt")
+
+    @Test fun readsTheFileOnThePhoneBeforeTheNetwork() {
+        val file = page.indexOf("LocalLyrics.read(")
+        val net = page.indexOf("LrcLibUtil.find(")
+        assertTrue("page must read the local lyrics", file >= 0)
+        assertTrue("page must fall back to lrclib", net >= 0)
+        assertTrue("the file on the phone comes first", file < net)
+    }
+
+    @Test fun aMissShowsTheNoLyricsStateInsteadOfAnotherSong() {
+        assertTrue(page.contains("adapter.setLines(emptyList(), emptyList())"))
+        assertTrue(page.contains("emptyBox.visibility = View.VISIBLE"))
+        assertTrue(page.contains("R.string.lyrics_not_found"))
+        assertTrue(page.contains("R.string.lyrics_source"))
+    }
+
+    @Test fun plainLyricsCarryNoHighlight() {
+        assertTrue(page.contains("if (lines.isEmpty())"))
+        assertTrue(page.contains("R.string.lyrics_plain"))
+        assertTrue("plain lines get no timestamps to highlight", page.contains("adapter.setLines(plain, emptyList())"))
+    }
+
+    @Test fun syncedLyricsFollowTheSongAndPauseWhileTheReaderScrolls() {
+        assertTrue(page.contains("R.string.lyrics_synced"))
+        assertTrue(page.contains("SystemClock.uptimeMillis() - lastUserScroll < 4000"))
+        assertTrue(page.contains("RecyclerView.SCROLL_STATE_DRAGGING"))
+        assertTrue("the current line is held near the middle", page.contains("startSmoothScroll"))
+    }
+
+    @Test fun tappingALineSeeksThePlayer() {
+        assertTrue(page.contains("p.seekTo(ms)"))
+    }
+
+    @Test fun thePageIsReachedFromThePlayerOnlyForASongOnThePhone() {
+        assertTrue(activity.contains("lyricsBtn.visibility = if (audioOnly && localUri != null) View.VISIBLE else View.GONE"))
+        assertTrue(activity.contains("addContentView(page, android.widget.FrameLayout.LayoutParams(-1, -1))"))
+        assertTrue("back closes the page before it leaves the player", activity.contains("if (lyricsPage?.visibility == View.VISIBLE)"))
+    }
+
+    @Test fun theLocalFileReaderKnowsTheSidecarAndTheTags() {
+        assertTrue(local.contains(".lrc"))
+        assertTrue(local.contains("USLT"))
+        assertTrue(local.contains("©lyr"))
+        assertTrue(local.contains("LYRICS"))
+    }
+
+    @Test fun theNewStringsExistInEveryLocaleThatIsTranslated() {
+        val res = root.resolve("res")
+        // every locale that translated the lyrics group; the four that never did fall back to English there
+        val files = res.listFiles { f -> f.isDirectory && f.name.startsWith("values") }
+            .orEmpty().map { File(it, "strings.xml") }.filter { it.exists() && it.readText().contains("name=\"lyrics_plain\"") }
+        assertTrue("expected the translated locales", files.size > 20)
+        files.forEach { f ->
+            val text = f.readText()
+            assertTrue("${f.parentFile.name} is missing lyrics_searching", text.contains("name=\"lyrics_searching\""))
+            assertTrue("${f.parentFile.name} is missing lyrics_search_hint", text.contains("name=\"lyrics_search_hint\""))
+        }
+    }
+
+    @Test fun thePageUsesTheStringsAndNoLetterIcons() {
+        assertTrue(page.contains("R.string.lyrics_search_hint"))
+        assertTrue(page.contains("R.string.lyrics_searching"))
+        assertTrue("icons come from drawables, never letters", page.contains("R.drawable.ic_lyrics"))
+    }
+}

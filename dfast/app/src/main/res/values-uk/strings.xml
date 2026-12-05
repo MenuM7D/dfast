@@ -697,6 +697,8 @@
     <string name="lyrics_no_preview">Передперегляд недоступний, текст пісні все одно буде додано під час завантаження</string>
     <string name="lyrics_synced">Сихронізовано</string>
     <string name="lyrics_plain">Звичайний текст</string>
+    <string name="lyrics_searching">Пошук тексту пісні…</string>
+    <string name="lyrics_search_hint">Шукати за піснею або виконавцем</string>
     <string name="embed_lyrics_summary">Завантажуйте тексти пісень із lrclib.net і вбудовуйте їх у завантажені аудіофайли</string>
     <string name="save_lrc_file_summary">Зберігайте синхронізовані тексти пісень у файлі .lrc поруч із завантаженими аудіофайлами</string>
     <plurals name="updates_available_summary">

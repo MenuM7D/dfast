@@ -674,6 +674,8 @@
     <string name="lyrics_no_preview">Pratinjau tidak tersedia, lirik akan tetap ditambahkan saat diunduh</string>
     <string name="lyrics_synced">Tersinkron</string>
     <string name="lyrics_plain">Teks biasa</string>
+    <string name="lyrics_searching">Mencari lirik…</string>
+    <string name="lyrics_search_hint">Cari berdasarkan lagu atau artis</string>
     <string name="embed_lyrics_summary">Ambil lirik dari lrclib.net dan tanamkan ke dalam unduhan audio</string>
     <string name="save_lrc_file_summary">Simpan lirik tersinkron sebagai berkas .lrc berdampingan dengan unduhan audio</string>
     <plurals name="updates_available_summary">

@@ -683,6 +683,8 @@
     <string name="lyrics_no_preview">Anteprima non disponibile, i testi verranno comunque aggiunti al download</string>
     <string name="lyrics_synced">Sincronizzati</string>
     <string name="lyrics_plain">Testo non formattato</string>
+    <string name="lyrics_searching">Ricerca del testo…</string>
+    <string name="lyrics_search_hint">Cerca per brano o artista</string>
     <string name="embed_lyrics_summary">Recupera i testi da lrclib.net e incorporarli nei download audio</string>
     <string name="play_title">Riproduci</string>
     <string name="play_shuffle">Casuale</string>

@@ -271,6 +271,8 @@
     <string name="lyrics_no_preview">المعاينة غير متاحة، وستُضاف الكلمات عند التنزيل</string>
     <string name="lyrics_synced">متزامنة</string>
     <string name="lyrics_plain">نص عادي</string>
+    <string name="lyrics_searching">جارٍ البحث عن كلمات الأغنية…</string>
+    <string name="lyrics_search_hint">ابحث باسم الأغنية أو الفنان</string>
     <string name="embed_lyrics_summary">جلب الكلمات من lrclib.net وتضمينها في التنزيلات الصوتية</string>
     <string name="save_lrc_file_summary">حفظ الكلمات المتزامنة كملف ‎.lrc بجانب التنزيلات الصوتية</string>
     <string name="crop_unsupported">القص غير متاح لهذا العنصر</string>
