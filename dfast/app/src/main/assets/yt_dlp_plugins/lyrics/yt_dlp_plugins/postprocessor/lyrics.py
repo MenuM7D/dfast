@@ -227,9 +227,12 @@ def _artist_ok(record_artist, resolved, channel, record_track, title):
     When the title names no artist and the channel is a label, the only thing left to carry
     the match is an exactly equal title, never a merely similar one.
     """
-    if _artist_matches(record_artist, resolved) or _artist_matches(record_artist, channel):
+    if _artist_matches(record_artist, resolved):
         return True
-    return bool(_norm(title)) and _norm(record_track) == _norm(title)
+    if channel and channel != resolved and _artist_matches(record_artist, channel):
+        return True
+    # the fallback never carries a bare year, and never a title that is only similar
+    return bool(_norm(title)) and not _YEAR.match(title or '') and _norm(record_track) == _norm(title)
 
 
 def _variants(track, artist, also=None, allow_no_artist=False):

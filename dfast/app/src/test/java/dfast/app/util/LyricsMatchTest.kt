@@ -92,8 +92,9 @@ class LyricsMatchTest {
             assertTrue("lyrics.py: $marker", py.contains(marker))
         }
         // the artist-less fallbacks that returned the wrong song must stay gone
-        assertFalse(py.contains("add(base, '')"))
+        // an artist-less pair may only be added under the label-channel rule, never blindly
         assertFalse(py.contains("add(piece, '')"))
+        assertTrue(py.contains("if allow_no_artist:\n        add(base, '')"))
         assertFalse(py.contains("_pick_loose"))
         assertFalse(kt.contains("private fun pick("))
         // the download path still runs the plugin and the preview still asks for the same thing

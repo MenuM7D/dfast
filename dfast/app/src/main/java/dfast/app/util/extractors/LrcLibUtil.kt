@@ -229,8 +229,10 @@ object LrcLibUtil {
      * names no artist and the channel is a label, only an exactly equal title carries the match.
      */
     internal fun artistOk(recordArtist: String?, resolved: String?, channel: String?, recordTrack: String, title: String): Boolean {
-        if (artistMatches(recordArtist, resolved) || artistMatches(recordArtist, channel)) return true
-        return norm(title).isNotEmpty() && norm(recordTrack) == norm(title)
+        if (artistMatches(recordArtist, resolved)) return true
+        if (!channel.isNullOrBlank() && channel != resolved && artistMatches(recordArtist, channel)) return true
+        // the fallback never carries a bare year, and never a title that is only similar
+        return norm(title).isNotEmpty() && !yearRe.matches(title) && norm(recordTrack) == norm(title)
     }
 
     /** Candidate (title, artist) pairs, most specific first, built from the video title only. */
