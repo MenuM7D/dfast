@@ -285,7 +285,7 @@ object FolderSettingsModule: SettingModule {
                         val total = withContext(Dispatchers.IO) {
                             TemporaryFilesUtil.Category.values().sumOf { TemporaryFilesUtil.getSize(context, it) }
                         }
-                        summary = TemporaryFilesUtil.formatSize(total)
+                        summary = TemporaryFilesUtil.formatSize(context, total)
                         host.refreshUI()
                     }
                     setOnPreferenceClickListener {

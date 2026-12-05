@@ -79,10 +79,10 @@ object TemporaryFilesModule : SettingModule {
             }
 
             sizes.forEach { (category, size) ->
-                (host.findPref(category.key) as? SizePreference)?.sizeText = TemporaryFilesUtil.formatSize(size)
+                (host.findPref(category.key) as? SizePreference)?.sizeText = TemporaryFilesUtil.formatSize(context, size)
             }
             (host.findPref("temporary_files_summary") as? TemporaryFilesSummaryPreference)?.totalSize =
-                TemporaryFilesUtil.formatSize(sizes.values.sum())
+                TemporaryFilesUtil.formatSize(context, sizes.values.sum())
             (host.findPref("clear_all_temporary_files") as? DangerButtonPreference)?.isEnabled = sizes.values.sum() > 0
         }
     }
@@ -93,7 +93,7 @@ object TemporaryFilesModule : SettingModule {
                 categories.sumOf { TemporaryFilesUtil.getSize(context, it) }
             }
 
-            UiUtil.showGenericConfirmDialog(host.getHostContext(), title, context.getString(R.string.clear_temporary_files_confirm, TemporaryFilesUtil.formatSize(size))) {
+            UiUtil.showGenericConfirmDialog(host.getHostContext(), title, context.getString(R.string.clear_temporary_files_confirm, TemporaryFilesUtil.formatSize(context, size))) {
                 host.hostLifecycleOwner.lifecycleScope.launch {
                     if (categories.any { it.needsIdleDownloads }) {
                         val downloadViewModel = ViewModelProvider(host.hostViewModelStoreOwner)[DownloadViewModel::class.java]

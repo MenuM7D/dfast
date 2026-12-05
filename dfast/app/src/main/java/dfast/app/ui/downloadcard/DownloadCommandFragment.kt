@@ -195,7 +195,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                 }
 
                 freeSpace = view.findViewById(R.id.freespace)
-                val free = FileUtil.convertFileSize(
+                val free = FileUtil.convertFileSize(requireContext(), 
                     File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
                 freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
                 if (free == "?") freeSpace.visibility = View.GONE
@@ -309,7 +309,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
             downloadItem.downloadPath = result.data?.data.toString()
             saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
 
-            freeSpace.text = String.format(getString(R.string.freespace) + ": " + FileUtil.convertFileSize(
+            freeSpace.text = String.format(getString(R.string.freespace) + ": " + FileUtil.convertFileSize(requireContext(), 
                 File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace
             ))
         }

@@ -186,7 +186,7 @@ object UiUtil {
                 ?: (androidx.core.view.ViewCompat.getBackgroundTintList(this) to textColors).also { setTag(R.id.file_size, it) }
             var approxShown = false
             if (showSize) {
-                val readable = FileUtil.convertFileSize(filesize)
+                val readable = FileUtil.convertFileSize(context, filesize)
                 approxShown = isApprox && readable != "?"
                 text = if (approxShown) "~ $readable" else readable
             }else{
@@ -702,7 +702,7 @@ object UiUtil {
             codec.text = codecText
         }
 
-        val fileSizeReadable = FileUtil.convertFileSize(item.format.filesize)
+        val fileSizeReadable = FileUtil.convertFileSize(context, item.format.filesize)
         if (fileSizeReadable == "?") fileSize!!.visibility = View.GONE
         else fileSize!!.text = fileSizeReadable
 
@@ -921,7 +921,7 @@ object UiUtil {
             codec.text = codecText
         }
 
-        val fileSizeReadable = FileUtil.convertFileSize(if (file.exists()) file.length() else item.format.filesize)
+        val fileSizeReadable = FileUtil.convertFileSize(context, if (file.exists()) file.length() else item.format.filesize)
         if (fileSizeReadable == "?" || item.downloadPath.size > 1) fileSize!!.visibility = View.GONE
         else fileSize!!.text = fileSizeReadable
 
@@ -1068,7 +1068,7 @@ object UiUtil {
 
         if (format.filesize != 0L) filesizeParent?.visibility = View.GONE
         else {
-            filesizeParent?.findViewById<TextView>(R.id.filesize_value)?.text = FileUtil.convertFileSize(format.filesize)
+            filesizeParent?.findViewById<TextView>(R.id.filesize_value)?.text = FileUtil.convertFileSize(activity, format.filesize)
             filesizeParent?.setOnClickListener(clicker)
             filesizeParent?.setOnLongClickListener(longClicker)
         }
@@ -2903,7 +2903,7 @@ object UiUtil {
         val view = updateDialog.show()
         val apkSize = v.assets.firstOrNull { it.name.contains(android.os.Build.SUPPORTED_ABIS[0]) && !it.name.contains("foss") && !it.name.contains("izzy") }?.size ?: 0L
         content.findViewById<TextView>(R.id.update_version).text = v.tag_name
-        content.findViewById<TextView>(R.id.update_sub).text = context.getString(R.string.update_available) + if (apkSize > 0) "  -  " + FileUtil.convertFileSize(apkSize) else ""
+        content.findViewById<TextView>(R.id.update_sub).text = context.getString(R.string.update_available) + if (apkSize > 0) "  -  " + FileUtil.convertFileSize(context, apkSize) else ""
         val textView = content.findViewById<TextView>(R.id.update_notes)
         textView.movementMethod = LinkMovementMethod.getInstance()
         val mw = Markwon.builder(context).usePlugin(object: AbstractMarkwonPlugin() {
@@ -2997,7 +2997,7 @@ object UiUtil {
         var negativeButton: Button? = null
 
         val updateDialog = MaterialAlertDialogBuilder(context)
-            .setTitle("${item.tag_name} (${FileUtil.convertFileSize(item.downloadSize)})")
+            .setTitle("${item.tag_name} (${FileUtil.convertFileSize(context, item.downloadSize)})")
             .setMessage(item.body)
             .setIcon(R.drawable.ic_update_app)
             .setCancelable(false)

@@ -227,7 +227,7 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
         lifecycleScope.launch {
             downloadMultipleCardViewModel.totalProcessingFileSize.collectLatest { totalBytes ->
                 if (totalBytes > 0) {
-                    val size = FileUtil.convertFileSize(totalBytes)
+                    val size = FileUtil.convertFileSize(requireContext(), totalBytes)
                     filesize.isVisible = size != "?" && !listAdapter.isCheckingItems()
                     filesize.text = "${getString(R.string.file_size)}: >~ $size"
                     formatViewModel.checkFreeSpace(totalBytes, Environment.getExternalStorageDirectory().path)

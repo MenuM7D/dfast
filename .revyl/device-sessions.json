@@ -1,0 +1,18 @@
+{
+  "active": -1,
+  "next_index": 0,
+  "org_id": "d6517ca8-306e-4475-9731-da62096c2c2b",
+  "user_email": "mm3877464@gmail.com",
+  "sessions": [],
+  "ended_sessions": [
+    {
+      "index": 0,
+      "session_id": "0b6b8b22-2c8e-4241-ae9f-1ad9e4a43c77",
+      "workflow_run_id": "7b2cfc86-50c3-4f21-ab01-c81f3e6082f6",
+      "platform": "android",
+      "ended_at": "2026-12-05T14:16:00.838139Z",
+      "reason": "stopped",
+      "idle_timeout_seconds": 900
+    }
+  ]
+}

@@ -491,6 +491,22 @@ object FileUtil {
         return "${DecimalFormat("#,##0.#", symbols).format(s / 1024.0.pow(digitGroups.toDouble()))} ${units[digitGroups]}"
     }
 
+    // Locale-aware variant: the number follows the app's locale (Arabic-Indic digits in Arabic),
+    // and MB/GB use the translated unit strings so rows match the offline page.
+    fun convertFileSize(context: Context, s: Long): String {
+        if (s <= 1) return "?"
+        val units = arrayOf("B", "kB", "MB", "GB", "TB")
+        val digitGroups = (log10(s.toDouble()) / log10(1024.0)).toInt()
+        val locale = context.resources.configuration.locales[0]
+        val symbols = DecimalFormatSymbols(locale)
+        val number = DecimalFormat("#,##0.#", symbols).format(s / 1024.0.pow(digitGroups.toDouble()))
+        return when (units[digitGroups]) {
+            "MB" -> context.getString(R.string.o_size_mb, number)
+            "GB" -> context.getString(R.string.o_size_gb, number)
+            else -> "$number ${units[digitGroups]}"
+        }
+    }
+
 
     fun openFileIntent(context: Context, downloadPath: String) {
         val uri = if (downloadPath.startsWith("content://")) downloadPath.toUri()

@@ -212,7 +212,7 @@ class ActiveQueuedDownloadsFragment : Fragment() {
 
     private suspend fun updateFileSize() {
         val size = withContext(Dispatchers.IO) {
-            if (queueCount == 0) "?" else FileUtil.convertFileSize(downloadViewModel.getQueuedCollectedFileSize())
+            if (queueCount == 0) "?" else FileUtil.convertFileSize(requireContext(), downloadViewModel.getQueuedCollectedFileSize())
         }
         if (!isAdded) return
         fileSizeText = if (size == "?") "" else size

@@ -122,7 +122,7 @@ class GenericDownloadAdapter(onItemClickListener: OnItemClickListener, activity:
         }
 
         val fileSize = card.findViewById<TextView>(R.id.file_size)
-        val fileSizeReadable = FileUtil.convertFileSize(item.format.filesize)
+        val fileSizeReadable = FileUtil.convertFileSize(activity, item.format.filesize)
         if (fileSizeReadable == "?") fileSize.visibility = View.GONE
         else fileSize.text = fileSizeReadable
 

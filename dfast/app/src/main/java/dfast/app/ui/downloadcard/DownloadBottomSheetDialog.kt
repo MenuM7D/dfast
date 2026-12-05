@@ -869,7 +869,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         fun label(t: String, sz: Float, bold: Boolean = false, alpha: Float = 1f) = TextView(ctx).apply { text = t; textSize = sz; this.alpha = alpha; setTextColor(ink); if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD) }
         root.addView(label(getString(R.string.dl_save_location), 18f, true))
         val cur = currentRawPath(audio).ifBlank { if (audio) dfast.app.util.FileUtil.getDefaultAudioPath() else dfast.app.util.FileUtil.getDefaultVideoPath() }
-        val free = dfast.app.util.FileUtil.convertFileSize(java.io.File(dfast.app.util.FileUtil.formatPath(cur)).freeSpace)
+        val free = dfast.app.util.FileUtil.convertFileSize(requireContext(), java.io.File(dfast.app.util.FileUtil.formatPath(cur)).freeSpace)
         root.addView(label(folderName(cur), 15f, true).apply { setPadding(0, (16 * dm.density).toInt(), 0, 0) })
         root.addView(label(dfast.app.util.FileUtil.formatPath(cur) + if (free != "?") " · " + getString(R.string.dl_free_space, free) else "", 11f, alpha = 0.6f))
         val recent = (sharedPreferences.getString("dl_recent_folders", "") ?: "").split("\n").filter { it.isNotBlank() && it != cur }

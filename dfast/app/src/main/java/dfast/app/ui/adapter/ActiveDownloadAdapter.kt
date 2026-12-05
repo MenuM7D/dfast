@@ -98,7 +98,7 @@ class ActiveDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
         sideDetails.add(chips.note)
         sideDetails.add(item.container.uppercase().ifEmpty { item.format.container.uppercase() })
 
-        val fileSize = FileUtil.convertFileSize(item.format.filesize)
+        val fileSize = FileUtil.convertFileSize(activity, item.format.filesize)
         if (fileSize != "?" && item.downloadSections.isBlank()) sideDetails.add(fileSize)
         formatDetailsChip.text = sideDetails.filter { it.isNotBlank() }.joinToString("  ·  ")
 

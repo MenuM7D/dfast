@@ -175,10 +175,10 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
 
         val fileSize = card.findViewById<TextView>(R.id.file_size)
         val fileSizeReadable = if(item.type != DownloadType.video){
-            FileUtil.convertFileSize(item.format.filesize)
+            FileUtil.convertFileSize(activity, item.format.filesize)
         }else{
             if (item.format.filesize < 10L) {
-                FileUtil.convertFileSize(0)
+                FileUtil.convertFileSize(activity, 0)
             }else{
                 val preferredAudioFormatIDs = item.videoPreferences.audioFormatIDs
                 val audioFilesize = if (item.videoPreferences.removeAudio) {
@@ -189,7 +189,7 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
                         .sumOf { it.filesize }
                 }
 
-                FileUtil.convertFileSize(item.format.filesize + audioFilesize)
+                FileUtil.convertFileSize(activity, item.format.filesize + audioFilesize)
             }
 
         }

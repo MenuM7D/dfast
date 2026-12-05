@@ -65,5 +65,5 @@ object TemporaryFilesUtil {
         }
     }
 
-    fun formatSize(size: Long) : String = if (size <= 1) "0 B" else FileUtil.convertFileSize(size)
+    fun formatSize(context: Context, size: Long) : String = if (size <= 1) "0 B" else FileUtil.convertFileSize(context, size)
 }
