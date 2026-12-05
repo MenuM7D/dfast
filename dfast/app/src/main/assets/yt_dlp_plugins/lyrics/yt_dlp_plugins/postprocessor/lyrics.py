@@ -98,31 +98,37 @@ def format_lrc(lines, offset=0):
     return '\n'.join(out)
 
 
-def _pick(results, duration):
-    best = None
-    for r in results or []:
-        if r.get('instrumental'):
-            continue
-        if not (r.get('syncedLyrics') or r.get('plainLyrics')):
-            continue
-        diff = abs((r.get('duration') or 0) - duration) if duration else 0
-        if duration and diff > DURATION_TOLERANCE:
-            continue
-        # synced lyrics first, then closest duration
-        key = (0 if r.get('syncedLyrics') else 1, diff)
-        if best is None or key < best[0]:
-            best = (key, r)
-    return best[1] if best else None
-
-
 _ANY_BRACKETS = re.compile(r'[\(\[\{\u3010\u300c\u300e\uff08][^\)\]\}\u3011\u300d\u300f\uff09]*[\)\]\}\u3011\u300d\u300f\uff09]')
 _NOISE = re.compile(
     r'\b(official|music video|video|lyrics?|lyric video|video clip|audio|visuali[sz]er|hd|4k|mv|remaster(?:ed)?|karaoke)\b'
-    r'|\u0643\u0644\u0645\u0627\u062a|\u0641\u064a\u062f\u064a\u0648 \u0643\u0644\u064a\u0628|\u0627\u0644\u0645\u0648\u0633\u064a\u0642\u064a|\u0627\u0644\u0631\u0633\u0645\u064a'
+    r'|\u0643\u0644\u0645\u0627\u062a|\u0641\u064a\u062f\u064a\u0648 \u0643\u0644\u064a\u0628|\u0627\u0644\u0645\u0648\u0633\u064a\u0642\u0649|\u0627\u0644\u0631\u0633\u0645\u064a'
     r'|#\S+', re.IGNORECASE)
 _FEAT = re.compile(r'\s*[\(\[]?\s*(?:feat\.?|ft\.?|featuring)\s+[^\)\]]*[\)\]]?', re.IGNORECASE)
 _SEPARATORS = (' - ', ' \u2013 ', ' \u2014 ', ' | ', ' : ', ' \u2022 ')
-DURATION_STEPS = (3, 6, 12)
+
+# ---- Matching rules -------------------------------------------------------
+# These rules are duplicated in LrcLibUtil.kt (the preview path in the app).
+# The two must stay identical: change both in the same commit.
+# 1. Only the video title can supply a track name. The artist name and bare
+#    years are never searched as titles.
+# 2. The artist must agree. When the request has an artist, a record by a
+#    different artist is rejected.
+# 3. The title must match strongly: equal after normalisation, or similar
+#    enough, or one inside the other with a long enough overlap.
+# 4. Duration is a real filter: 5 seconds, or 10 seconds only when the title
+#    and the artist match exactly.
+# 5. No match means no lyrics. Never fall back to a different song.
+DURATION_TOLERANCE_EXACT = 10
+TITLE_SIMILARITY = 0.85
+TITLE_CONTAINS = 0.8
+ARTIST_SIMILARITY = 0.75
+ARTIST_CONTAINS = 0.8
+
+_YEAR = re.compile(r'^(?:19|20)\d{2}$')
+_TASHKEEL = re.compile('[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]')
+_ALEF = str.maketrans({'\u0623': '\u0627', '\u0625': '\u0627', '\u0622': '\u0627', '\u0671': '\u0627',
+                       '\u0649': '\u064a', '\u0626': '\u064a', '\u0624': '\u0648', '\u0629': '\u0647'})
+_ARTIST_SPLIT = re.compile(r'\s*(?:,|&|/|\bwith\b|\bfeat\.?\b|\bft\.?\b)\s*|\s+\u0648\s+', re.IGNORECASE)
 
 
 def _clean(text):
@@ -134,92 +140,135 @@ def _clean(text):
     return re.sub(r'\s+', ' ', text).strip(' -\u2013\u2014|:\u2022"\'')
 
 
-def _variants(track, artist):
-    """Candidate (track, artist) pairs, most specific first. Works for any script."""
-    out = []
+def _norm(text):
+    """Letters and digits only: lower case, Arabic letter forms unified, tashkeel dropped."""
+    text = _TASHKEEL.sub('', (text or '').lower()).translate(_ALEF)
+    return ''.join(ch for ch in text if ch.isalnum())
 
-    def add(t, a):
-        t, a = _clean(t), (a or '').strip()
-        if t and (t, a) not in out:
-            out.append((t, a))
 
-    base = track or ''
-    add(base, artist)
-    for sep in _SEPARATORS:
-        if sep in base:
-            left, right = base.split(sep, 1)
-            add(right, left)
-            add(left, right)
-            add(right, artist)
-            break
-    no_brackets = _ANY_BRACKETS.sub(' ', base)
-    add(no_brackets, artist)
-    for sep in _SEPARATORS:
-        if sep in no_brackets:
-            left, right = no_brackets.split(sep, 1)
-            add(right, left)
-            break
-    # titles often mix scripts and credits ("HAL | هل - محمد سعيد"): try every piece on its own
-    pieces = [x.strip() for x in re.split(r'\s*[|\u2013\u2014]\s*|\s+-\s+', no_brackets) if x.strip()]
-    art = _norm(artist)
-    for piece in pieces:
-        if art and _norm(piece) == art:
-            continue
-        add(piece, artist)
-    add(base, '')
-    for piece in pieces:
-        if not (art and _norm(piece) == art):
-            add(piece, '')
+def _ratio(a, b):
+    """2 * longest common subsequence / total length. Identical to ratio() in LrcLibUtil.kt."""
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    prev = [0] * (len(b) + 1)
+    for ca in a:
+        cur = [0]
+        for j, cb in enumerate(b, 1):
+            cur.append(prev[j - 1] + 1 if ca == cb else max(prev[j], cur[j - 1]))
+        prev = cur
+    return 2.0 * prev[-1] / (len(a) + len(b))
+
+
+def _contains(a, b, need):
+    return bool(a) and bool(b) and (a in b or b in a) and min(len(a), len(b)) / max(len(a), len(b)) >= need
+
+
+def _title_matches(name, title):
+    a, b = _norm(name), _norm(title)
+    if not a or not b:
+        return False
+    return a == b or _contains(a, b, TITLE_CONTAINS) or _ratio(a, b) >= TITLE_SIMILARITY
+
+
+def _artist_matches(name, artist):
+    req = [p for p in _ARTIST_SPLIT.split(artist or '') if _norm(p)]
+    if not req:
+        return True  # no artist in the request, nothing to compare against
+    rec = [p for p in _ARTIST_SPLIT.split(name or '') if _norm(p)]
+    if not rec:
+        return False  # a record with no artist is not a confirmed match
+    for r in rec:
+        rn = _norm(r)
+        for q in req:
+            qn = _norm(q)
+            if rn == qn or _contains(rn, qn, ARTIST_CONTAINS) or _ratio(rn, qn) >= ARTIST_SIMILARITY:
+                return True
+    return False
+
+
+def _artist_pieces(artist):
+    """The artist's own names, so that none of them is ever searched as a title."""
+    out = set()
+    for part in [artist or ''] + _ARTIST_SPLIT.split(artist or ''):
+        for sep in _SEPARATORS:
+            part = part.replace(sep, '|')
+        for piece in part.split('|'):
+            if _norm(piece):
+                out.add(_norm(piece))
     return out
 
 
-def _norm(text):
-    return ''.join(ch for ch in (text or '').lower() if ch.isalnum())
+def _variants(track, artist):
+    """Candidate (track, artist) pairs, most specific first, built from the video title only."""
+    out = []
+    art = (artist or '').strip()
+    owned = _artist_pieces(art)
+
+    def add(title, by):
+        title = _clean(title)
+        by = (by or '').strip()
+        if not title or len(_norm(title)) < 2:
+            return
+        if _norm(title) in owned or _YEAR.match(title):
+            return
+        if not by and art:
+            return
+        if (title, by) not in out:
+            out.append((title, by))
+
+    base = track or ''
+    no_brackets = _ANY_BRACKETS.sub(' ', base)
+    add(base, art)
+    add(no_brackets, art)
+    for source in (base, no_brackets):
+        for sep in _SEPARATORS:
+            if sep in source:
+                left, right = source.split(sep, 1)
+                add(right, left)
+                add(left, right)
+                add(right, art)
+                add(left, art)
+                break
+    for source in (no_brackets, base):
+        for piece in re.split(r'\s*[|\u2013\u2014]\s*|\s+-\s+', source):
+            add(piece, art)
+    return out
 
 
-def _similar(a, b):
-    a, b = _norm(a), _norm(b)
-    if not a or not b:
+def _plausible(r, title, artist, duration):
+    """True only for the same song: strong title, agreeing artist, real duration."""
+    if r.get('instrumental') or not (r.get('syncedLyrics') or r.get('plainLyrics')):
         return False
-    if a in b or b in a:
-        # a short piece inside a long name is not the same song
-        return min(len(a), len(b)) / max(len(a), len(b)) >= 0.5
-    import difflib
-    return difflib.SequenceMatcher(None, a, b).ratio() >= 0.7
-
-
-def _plausible(r, title, artist):
-    """Reject lyrics of a different song: the title (and artist when known) must resemble the request."""
     name = r.get('trackName') or ''
     low = name.lower()
     for bad in ('inst', 'karaoke', 'instrumental'):
         if bad in low and bad not in (title or '').lower():
             return False
-    if not _similar(name, title):
+    if not _title_matches(name, title):
         return False
-    if artist and r.get('artistName') and not _similar(r.get('artistName'), artist):
+    if not _artist_matches(r.get('artistName'), artist):
         return False
+    if duration:
+        diff = abs((r.get('duration') or 0) - duration)
+        if diff > DURATION_TOLERANCE:
+            exact = _norm(name) == _norm(title) and _norm(r.get('artistName')) == _norm(artist)
+            if not (exact and diff <= DURATION_TOLERANCE_EXACT):
+                return False
     return True
 
 
-def _pick_loose(results, duration, title, artist):
-    """Widen the duration window step by step, but only accept results that look like the same song."""
-    for tol in DURATION_STEPS:
-        best = None
-        for r in results or []:
-            if r.get('instrumental') or not (r.get('syncedLyrics') or r.get('plainLyrics')):
-                continue
-            if not _plausible(r, title, artist):
-                continue
-            diff = abs((r.get('duration') or 0) - duration) if duration else 0
-            if duration and diff > tol:
-                continue
-            key = (0 if r.get('syncedLyrics') else 1, diff)
-            if best is None or key < best[0]:
-                best = (key, r)
-        if best:
-            return best[1]
-    return None
+def _best(results, title, artist, duration):
+    best = None
+    for r in results or []:
+        if not _plausible(r, title, artist, duration):
+            continue
+        diff = abs((r.get('duration') or 0) - duration) if duration else 0
+        key = (0 if r.get('syncedLyrics') else 1, diff)
+        if best is None or key < best[0]:
+            best = (key, r)
+    return best[1] if best else None
 
 
 def find_lyrics(track, artist, album, duration, lrclib_id=None):
@@ -229,16 +278,18 @@ def find_lyrics(track, artist, album, duration, lrclib_id=None):
     variants = _variants(track, artist)
     # exact signature lookup first (cheap and precise)
     for t, a in variants[:3]:
-        if a:
-            res = _get_json('get', {'track_name': t, 'artist_name': a,
-                                    'album_name': album, 'duration': duration or None})
-            if res and (res.get('syncedLyrics') or res.get('plainLyrics')) and not res.get('instrumental'):
-                return res
-    # then searches, with fuzzy duration
+        if not a:
+            continue  # the exact lookup needs an artist
+        res = _get_json('get', {'track_name': t, 'artist_name': a,
+                                'album_name': album, 'duration': duration or None})
+        if res and _plausible(res, t, a, duration):
+            return res
+    # then searches, still requiring the same song
     for t, a in variants:
-        for params in ({'track_name': t, 'artist_name': a} if a else {'track_name': t},
-                       {'q': f'{a} {t}'.strip()}):
-            res = _pick_loose(_get_json('search', params), duration, t, a)
+        params_list = [{'track_name': t, 'artist_name': a}] if a else [{'track_name': t}]
+        params_list.append({'q': f'{a} {t}'.strip()})
+        for params in params_list:
+            res = _best(_get_json('search', params), t, a, duration)
             if res:
                 return res
     return None
