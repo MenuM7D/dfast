@@ -505,4 +505,14 @@
     <string name="crop_validation_exceeds_h">Y+H depășește %d</string>
     <string name="lyrics_searching">Se caută versurile…</string>
     <string name="lyrics_search_hint">Caută după melodie sau artist</string>
+    <plurals name="items_count">
+        <item quantity="one">%d element</item>
+        <item quantity="few">%d elemente</item>
+        <item quantity="other">%d de elemente</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">a rămas %d element</item>
+        <item quantity="few">au rămas %d elemente</item>
+        <item quantity="other">au rămas %d de elemente</item>
+    </plurals>
 </resources>

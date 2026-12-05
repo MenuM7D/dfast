@@ -639,4 +639,16 @@
     <string name="bgutils_pot_server_summary">זה שרת HTTP שמתופעל ב־JavaScript, בפתחה 4416. אם הוא לא זמין, הוא מפעיל את השרת אוטומטית כשטיפול בתור ההורדות מתחיל או שמקורות השגחה מתוזמנים. כדי לכבות אותו, צריך לעשות זאת ידנית מההתראות!</string>
     <string name="lyrics_searching">מחפש מילים…</string>
     <string name="lyrics_search_hint">חיפוש לפי שיר או אמן</string>
+    <plurals name="items_count">
+        <item quantity="one">%d פריט</item>
+        <item quantity="two">%d פריטים</item>
+        <item quantity="many">%d פריטים</item>
+        <item quantity="other">%d פריטים</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">נותר %d פריט</item>
+        <item quantity="two">נותרו %d פריטים</item>
+        <item quantity="many">נותרו %d פריטים</item>
+        <item quantity="other">נותרו %d פריטים</item>
+    </plurals>
 </resources>

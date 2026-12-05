@@ -525,4 +525,12 @@
     <string name="height">Höjd</string>
     <string name="lyrics_searching">Söker efter låttext…</string>
     <string name="lyrics_search_hint">Sök på låt eller artist</string>
+    <plurals name="items_count">
+        <item quantity="one">%d objekt</item>
+        <item quantity="other">%d objekt</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d objekt kvar</item>
+        <item quantity="other">%d objekt kvar</item>
+    </plurals>
 </resources>

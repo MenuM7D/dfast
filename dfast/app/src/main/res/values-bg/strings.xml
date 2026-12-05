@@ -511,4 +511,12 @@
     <string name="auto_update_ytdlp_summary">Препоръчително е да оставите тази опция активирана за правилната работа на приложението, тъй като yt-dlp се актуализира често! Всички данни се извличат от хранилището на yt-dlp в GitHub.</string>
     <string name="lyrics_searching">Търсене на текста на песента…</string>
     <string name="lyrics_search_hint">Търсете по песен или изпълнител</string>
+    <plurals name="items_count">
+        <item quantity="one">%d артикул</item>
+        <item quantity="other">%d артикула</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">остава %d артикул</item>
+        <item quantity="other">остават %d артикула</item>
+    </plurals>
 </resources>

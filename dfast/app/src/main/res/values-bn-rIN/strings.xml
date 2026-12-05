@@ -579,4 +579,12 @@
     </plurals>
     <string name="lyrics_searching">গানের কথা খোঁজা হচ্ছে…</string>
     <string name="lyrics_search_hint">গান বা শিল্পীর নাম দিয়ে খুঁজুন</string>
+    <plurals name="items_count">
+        <item quantity="one">%d আইটেম</item>
+        <item quantity="other">%d আইটেম</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d আইটেম বাকি</item>
+        <item quantity="other">%d আইটেম বাকি</item>
+    </plurals>
 </resources>

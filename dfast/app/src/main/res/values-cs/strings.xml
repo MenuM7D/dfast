@@ -702,4 +702,16 @@
     <string name="lyrics_search_hint">Hledejte podle písně nebo interpreta</string>
     <string name="embed_lyrics_summary">Načíst texty písní z lrclib.net a vložit je do stažených zvukových souborů</string>
     <string name="save_lrc_file_summary">Uložit synchronizované texty písní jako soubor .lrc vedle stažených zvukových souborů</string>
+    <plurals name="items_count">
+        <item quantity="one">%d položka</item>
+        <item quantity="few">%d položky</item>
+        <item quantity="many">%d položky</item>
+        <item quantity="other">%d položky</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">zbývá %d položka</item>
+        <item quantity="few">zbývají %d položky</item>
+        <item quantity="many">zbývá %d položky</item>
+        <item quantity="other">zbývá %d položky</item>
+    </plurals>
 </resources>

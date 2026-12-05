@@ -469,4 +469,14 @@
     <string name="prefer_container_over_codec_audio_summary">एतत् सक्षमं कृत्वा, प्राधान्यं श्रव्यकोडेक् प्राधान्यं उपेक्षितं भविष्यति तथा च केवलं पात्रं परिवर्तयिष्यति</string>
     <string name="list">सूची</string>
     <string name="custom">Custom</string>
+    <plurals name="items_count">
+        <item quantity="one">%d वस्तु</item>
+        <item quantity="two">%d वस्तुनी</item>
+        <item quantity="other">%d वस्तूनि</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d वस्तु अवशिष्टम्</item>
+        <item quantity="two">%d वस्तुनी अवशिष्टे</item>
+        <item quantity="other">%d वस्तूनि अवशिष्टानि</item>
+    </plurals>
 </resources>

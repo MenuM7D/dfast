@@ -528,4 +528,12 @@
     <string name="height">Korkeus</string>
     <string name="lyrics_searching">Haetaan sanoitusta…</string>
     <string name="lyrics_search_hint">Hae kappaleen tai artistin mukaan</string>
+    <plurals name="items_count">
+        <item quantity="one">%d kohde</item>
+        <item quantity="other">%d kohdetta</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d kohde jäljellä</item>
+        <item quantity="other">%d kohdetta jäljellä</item>
+    </plurals>
 </resources>

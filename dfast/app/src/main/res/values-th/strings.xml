@@ -594,4 +594,10 @@
     <string name="clear_info_json">ล้างข้อมูลไฟล์ info.json</string>
     <string name="lyrics_searching">กำลังค้นหาเนื้อเพลง…</string>
     <string name="lyrics_search_hint">ค้นหาด้วยชื่อเพลงหรือศิลปิน</string>
+    <plurals name="items_count">
+        <item quantity="other">%d รายการ</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">เหลือ %d รายการ</item>
+    </plurals>
 </resources>

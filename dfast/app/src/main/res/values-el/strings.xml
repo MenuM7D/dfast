@@ -687,4 +687,12 @@
     <string name="lyrics_search_hint">Αναζήτηση με τίτλο ή καλλιτέχνη</string>
     <string name="embed_lyrics_summary">Ανάκτηση στίχων από το lrclib.net και ενσωμάτωσή τους σε αρχεία ήχου που λαμβάνονται</string>
     <string name="save_lrc_file_summary">Αποθήκευση συγχρονισμένων στίχων ως αρχείο .lrc δίπλα στις λήψεις ήχου</string>
+    <plurals name="items_count">
+        <item quantity="one">%d αντικείμενο</item>
+        <item quantity="other">%d αντικείμενα</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">απομένει %d αντικείμενο</item>
+        <item quantity="other">απομένουν %d αντικείμενα</item>
+    </plurals>
 </resources>

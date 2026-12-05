@@ -705,4 +705,12 @@
     <string name="update_checked_ago">%1$s u kontrollua</string>
     <string name="update_checked_just_now">Sapo u kontrollua</string>
     <string name="update_not_checked_yet">Nuk u ka kontrolluar akoma</string>
+    <plurals name="items_count">
+        <item quantity="one">%d send</item>
+        <item quantity="other">%d sende</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d send i mbetur</item>
+        <item quantity="other">%d sende të mbetura</item>
+    </plurals>
 </resources>

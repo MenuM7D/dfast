@@ -508,4 +508,16 @@
     <string name="prefer_drc_audio">Prednostni zvok DRC</string>
     <string name="lyrics_searching">Iskanje besedila pesmi…</string>
     <string name="lyrics_search_hint">Iskanje po pesmi ali izvajalcu</string>
+    <plurals name="items_count">
+        <item quantity="one">%d element</item>
+        <item quantity="two">%d elementa</item>
+        <item quantity="few">%d elementi</item>
+        <item quantity="other">%d elementov</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">ostaja %d element</item>
+        <item quantity="two">ostajata %d elementa</item>
+        <item quantity="few">ostajajo %d elementi</item>
+        <item quantity="other">ostaja %d elementov</item>
+    </plurals>
 </resources>

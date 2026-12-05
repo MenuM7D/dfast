@@ -475,4 +475,14 @@
     <string name="reverse">Обрнуто</string>
     <string name="no_keep_subs">Избриши фајлове титлова након уграђивања</string>
     <string name="no_keep_subs_summary">Када користите и „Уграђивање титлова“ и „Писање титлова“, неће се чувати фајлови титлова након уграђивања</string>
+    <plurals name="items_count">
+        <item quantity="one">%d предмет</item>
+        <item quantity="few">%d предмета</item>
+        <item quantity="other">%d предмета</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">преостао %d предмет</item>
+        <item quantity="few">преостала %d предмета</item>
+        <item quantity="other">преостало %d предмета</item>
+    </plurals>
 </resources>

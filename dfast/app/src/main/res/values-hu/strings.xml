@@ -532,4 +532,12 @@
     <string name="view">Megtekintés</string>
     <string name="lyrics_searching">Dalszöveg keresése…</string>
     <string name="lyrics_search_hint">Keresés dal vagy előadó szerint</string>
+    <plurals name="items_count">
+        <item quantity="one">%d tárgy</item>
+        <item quantity="other">%d tárgy</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d tárgy maradt</item>
+        <item quantity="other">%d tárgy maradt</item>
+    </plurals>
 </resources>

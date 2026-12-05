@@ -706,4 +706,12 @@
     <string name="update_checked_ago">%1$s yoxlanıldı</string>
     <string name="update_checked_just_now">İndicə yoxlanılıb</string>
     <string name="update_not_checked_yet">Hələ yoxlanılmayıb</string>
+    <plurals name="items_count">
+        <item quantity="one">%d element</item>
+        <item quantity="other">%d element</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d element qalıb</item>
+        <item quantity="other">%d element qalıb</item>
+    </plurals>
 </resources>

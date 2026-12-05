@@ -549,4 +549,12 @@
     <string name="unskip_ignored_desc">ਪਹਿਲੀ ਵਾਰ ਛੱਡੇ ਗਏ ਮੌਜੂਦ ਅੱਪਲੋਡਾਂ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰੋ</string>
     <string name="lyrics_searching">ਗੀਤ ਦੇ ਬੋਲ ਲੱਭ ਰਹੇ ਹਾਂ…</string>
     <string name="lyrics_search_hint">ਗੀਤ ਜਾਂ ਕਲਾਕਾਰ ਨਾਲ ਲੱਭੋ</string>
+    <plurals name="items_count">
+        <item quantity="one">%d ਆਈਟਮ</item>
+        <item quantity="other">%d ਆਈਟਮਾਂ</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d ਆਈਟਮ ਬਾਕੀ</item>
+        <item quantity="other">%d ਆਈਟਮਾਂ ਬਾਕੀ</item>
+    </plurals>
 </resources>
