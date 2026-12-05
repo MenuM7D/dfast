@@ -748,4 +748,12 @@
     <string name="o_q_high">Hoogste</string>
     <string name="lyrics_searching">Songtekst zoeken…</string>
     <string name="lyrics_search_hint">Zoek op nummer of artiest</string>
+    <plurals name="items_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d item te gaan</item>
+        <item quantity="other">%d items te gaan</item>
+    </plurals>
 </resources>

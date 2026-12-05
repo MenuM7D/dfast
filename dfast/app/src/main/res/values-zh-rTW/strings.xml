@@ -798,4 +798,10 @@
     <string name="o_q_high">最高</string>
     <string name="lyrics_searching">正在搜尋歌詞…</string>
     <string name="lyrics_search_hint">依歌曲或歌手搜尋</string>
+    <plurals name="items_count">
+        <item quantity="other">%d 個項目</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">剩餘 %d 個項目</item>
+    </plurals>
 </resources>

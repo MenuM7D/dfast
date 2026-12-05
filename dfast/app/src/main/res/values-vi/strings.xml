@@ -813,4 +813,10 @@
     <string name="o_q_high">Cao nhất</string>
     <string name="lyrics_searching">Đang tìm lời bài hát…</string>
     <string name="lyrics_search_hint">Tìm theo tên bài hát hoặc ca sĩ</string>
+    <plurals name="items_count">
+        <item quantity="other">%d mục</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">còn %d mục</item>
+    </plurals>
 </resources>

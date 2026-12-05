@@ -893,4 +893,12 @@
     <string name="o_q_high">La plus haute</string>
     <string name="lyrics_searching">Recherche des paroles…</string>
     <string name="lyrics_search_hint">Rechercher par titre ou artiste</string>
+    <plurals name="items_count">
+        <item quantity="one">%d élément</item>
+        <item quantity="other">%d éléments</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d élément restant</item>
+        <item quantity="other">%d éléments restants</item>
+    </plurals>
 </resources>

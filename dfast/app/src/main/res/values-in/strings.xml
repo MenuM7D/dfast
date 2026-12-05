@@ -980,4 +980,10 @@
     <string name="o_q_low">Terendah (hemat data)</string>
     <string name="o_q_mid">Sedang</string>
     <string name="o_q_high">Tertinggi</string>
+    <plurals name="items_count">
+        <item quantity="other">%d butir</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">%d butir tersisa</item>
+    </plurals>
 </resources>

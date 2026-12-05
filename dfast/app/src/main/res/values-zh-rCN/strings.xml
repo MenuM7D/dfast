@@ -980,4 +980,10 @@
     <string name="o_q_low">最低（节省流量）</string>
     <string name="o_q_mid">中等</string>
     <string name="o_q_high">最高</string>
+    <plurals name="items_count">
+        <item quantity="other">%d 项</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">剩余 %d 项</item>
+    </plurals>
 </resources>

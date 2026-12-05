@@ -489,7 +489,7 @@ class NotificationUtil(var context: Context) {
         if (!shouldUpdateNotification(id, progress)) return
 
         var contentText = ""
-        if (queue > 1) contentText += """${queue - 1} ${resources.getString(R.string.items_left)}""" + "\n"
+        if (queue > 1) contentText += resources.getQuantityString(R.plurals.items_left_count, queue - 1, queue - 1) + "\n"
         contentText += desc.replace(bracketRegex, "")
 
         val pauseIntent = Intent(context, PauseDownloadNotificationReceiver::class.java)
@@ -721,7 +721,7 @@ class NotificationUtil(var context: Context) {
     ) {
 
         val notificationBuilder = getBuilder(DOWNLOAD_MISC_CHANNEL_ID)
-        val contentText = """${queue - progress} ${resources.getString(R.string.items_left)}"""
+        val contentText = resources.getQuantityString(R.plurals.items_left_count, queue - progress, queue - progress)
 
 
         val cancelIntent = Intent(context, CancelWorkReceiver::class.java)
@@ -777,7 +777,7 @@ class NotificationUtil(var context: Context) {
     ) {
 
         val notificationBuilder = getBuilder(DOWNLOAD_MISC_CHANNEL_ID)
-        val contentText = """${queue - progress} ${resources.getString(R.string.items_left)}"""
+        val contentText = resources.getQuantityString(R.plurals.items_left_count, queue - progress, queue - progress)
 
 
         val cancelIntent = Intent(context, CancelWorkReceiver::class.java)

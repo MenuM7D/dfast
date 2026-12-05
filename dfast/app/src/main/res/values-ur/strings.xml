@@ -367,4 +367,12 @@
     <string name="o_q_low">سب سے کم (ڈیٹا کی بچت)</string>
     <string name="o_q_mid">درمیانہ</string>
     <string name="o_q_high">سب سے زیادہ</string>
+    <plurals name="items_count">
+        <item quantity="one">%d آئٹم</item>
+        <item quantity="other">%d آئٹم</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d آئٹم باقی</item>
+        <item quantity="other">%d آئٹم باقی</item>
+    </plurals>
 </resources>

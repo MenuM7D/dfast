@@ -1007,4 +1007,16 @@
     <string name="o_q_low">Найнижча (економія трафіку)</string>
     <string name="o_q_mid">Середня</string>
     <string name="o_q_high">Найвища</string>
+    <plurals name="items_count">
+        <item quantity="one">%d предмет</item>
+        <item quantity="few">%d предмети</item>
+        <item quantity="many">%d предметів</item>
+        <item quantity="other">%d предмета</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">залишився %d елемент</item>
+        <item quantity="few">залишилося %d елементи</item>
+        <item quantity="many">залишилося %d елементів</item>
+        <item quantity="other">залишилося %d елемента</item>
+    </plurals>
 </resources>

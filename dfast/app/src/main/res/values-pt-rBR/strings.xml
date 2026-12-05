@@ -935,4 +935,12 @@
     <string name="o_q_high">Mais alta</string>
     <string name="lyrics_searching">Procurando a letra…</string>
     <string name="lyrics_search_hint">Buscar por música ou artista</string>
+    <plurals name="items_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d itens</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d item restante</item>
+        <item quantity="other">%d itens restantes</item>
+    </plurals>
 </resources>

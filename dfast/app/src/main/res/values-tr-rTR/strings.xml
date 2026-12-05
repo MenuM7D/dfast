@@ -887,4 +887,12 @@
     <string name="o_q_high">En yüksek</string>
     <string name="lyrics_searching">Şarkı sözleri aranıyor…</string>
     <string name="lyrics_search_hint">Şarkı veya sanatçı adıyla ara</string>
+    <plurals name="items_count">
+        <item quantity="one">%d öge</item>
+        <item quantity="other">%d öge</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d öge kaldı</item>
+        <item quantity="other">%d öge kaldı</item>
+    </plurals>
 </resources>

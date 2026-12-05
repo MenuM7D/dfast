@@ -1011,4 +1011,20 @@
     <string name="o_q_low">الأقل (توفير البيانات)</string>
     <string name="o_q_mid">المتوسطة</string>
     <string name="o_q_high">الأعلى</string>
+    <plurals name="items_count">
+        <item quantity="zero">لا عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%d عناصر</item>
+        <item quantity="many">%d عنصرًا</item>
+        <item quantity="other">%d عنصر</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="zero">لا عناصر متبقية</item>
+        <item quantity="one">عنصر واحد متبقٍ</item>
+        <item quantity="two">عنصران متبقيان</item>
+        <item quantity="few">%d عناصر متبقية</item>
+        <item quantity="many">%d عنصرًا متبقيًا</item>
+        <item quantity="other">%d عنصر متبقٍ</item>
+    </plurals>
 </resources>

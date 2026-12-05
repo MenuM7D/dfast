@@ -146,7 +146,7 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
         downloadViewModel.getTotalSize(listOf(DownloadRepository.Status.Error)).observe(viewLifecycleOwner){
             totalSize = it
             listHeader.isVisible = it > 0
-            count.text = "$it ${getString(R.string.items)}"
+            count.text = resources.getQuantityString(R.plurals.items_count, it, it)
             noResults.visibility = if (it == 0) View.VISIBLE else View.GONE
         }
     }

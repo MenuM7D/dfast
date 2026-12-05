@@ -788,4 +788,12 @@
     <string name="o_q_high">सबसे अधिक</string>
     <string name="lyrics_searching">गाने के बोल खोजे जा रहे हैं…</string>
     <string name="lyrics_search_hint">गाने या कलाकार के नाम से खोजें</string>
+    <plurals name="items_count">
+        <item quantity="one">%d आइटम</item>
+        <item quantity="other">%d आइटम</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d आइटम शेष</item>
+        <item quantity="other">%d आइटम शेष</item>
+    </plurals>
 </resources>

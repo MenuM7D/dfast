@@ -970,4 +970,12 @@
     <string name="o_q_low">La più bassa (risparmio dati)</string>
     <string name="o_q_mid">Media</string>
     <string name="o_q_high">La più alta</string>
+    <plurals name="items_count">
+        <item quantity="one">%d elemento</item>
+        <item quantity="other">%d elementi</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">%d oggetto rimasto</item>
+        <item quantity="other">%d oggetti rimasti</item>
+    </plurals>
 </resources>

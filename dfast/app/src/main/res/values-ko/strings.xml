@@ -969,4 +969,10 @@
     <string name="o_q_low">가장 낮음 (데이터 절약)</string>
     <string name="o_q_mid">보통</string>
     <string name="o_q_high">가장 높음</string>
+    <plurals name="items_count">
+        <item quantity="other">%d개 항목</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">%d개 항목 남음</item>
+    </plurals>
 </resources>

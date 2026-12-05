@@ -811,4 +811,10 @@
     <string name="o_q_high">最高</string>
     <string name="lyrics_searching">歌詞を検索しています…</string>
     <string name="lyrics_search_hint">曲名またはアーティストで検索</string>
+    <plurals name="items_count">
+        <item quantity="other">%d 項目</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="other">残り %d 項目</item>
+    </plurals>
 </resources>

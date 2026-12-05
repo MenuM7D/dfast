@@ -670,4 +670,12 @@
     <string name="o_q_high">بیشترین</string>
     <string name="lyrics_searching">در حال جست‌وجوی متن آهنگ…</string>
     <string name="lyrics_search_hint">بر اساس نام آهنگ یا خواننده جست‌وجو کنید</string>
+    <plurals name="items_count">
+        <item quantity="one">یک مورد</item>
+        <item quantity="other">%d مورد</item>
+    </plurals>
+    <plurals name="items_left_count">
+        <item quantity="one">یک مورد باقی مانده</item>
+        <item quantity="other">%d مورد باقی مانده</item>
+    </plurals>
 </resources>
