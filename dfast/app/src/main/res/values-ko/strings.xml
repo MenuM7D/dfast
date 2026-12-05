@@ -721,7 +721,7 @@
     <string name="o_downloading">다운로드 중</string>
     <string name="o_queue_hint">진행 중이거나 대기 중인 다운로드는 대기열에 있습니다.</string>
     <string name="o_open_queue">대기열 열기</string>
-    <string name="o_offline_empty">아직 저장된 항목이 없습니다. 완료된 다운로드가 여기에 표시됩니다.</string>
+    <string name="o_offline_empty">아직 오프라인 저장된 항목이 없습니다. 오프라인으로 저장한 노래와 동영상이 여기에 표시됩니다.</string>
     <string name="o_offline_badge">오프라인</string>
     <string name="o_new">새로 만들기</string>
     <string name="o_pl_empty">재생목록을 만든 다음 플레이어 화면에서 동영상을 추가하세요.</string>

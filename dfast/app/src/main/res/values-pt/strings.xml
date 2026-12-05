@@ -531,7 +531,7 @@
     <string name="o_downloading">A transferir</string>
     <string name="o_queue_hint">As transferências ativas e em fila estão na Fila.</string>
     <string name="o_open_queue">Abrir a fila</string>
-    <string name="o_offline_empty">Ainda nada guardado. As transferências concluídas aparecem aqui.</string>
+    <string name="o_offline_empty">Ainda nada guardado offline. As suas músicas e vídeos offline aparecem aqui.</string>
     <string name="o_offline_badge">OFFLINE</string>
     <string name="o_new">Nova</string>
     <string name="o_pl_empty">Crie uma lista e depois adicione vídeos a partir do ecrã do leitor.</string>

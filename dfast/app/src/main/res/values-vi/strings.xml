@@ -563,7 +563,7 @@
     <string name="o_downloading">Đang tải xuống</string>
     <string name="o_queue_hint">Các tệp đang tải và đang chờ nằm trong Hàng đợi.</string>
     <string name="o_open_queue">Mở Hàng đợi</string>
-    <string name="o_offline_empty">Chưa lưu gì. Các tệp tải xong sẽ hiện ở đây.</string>
+    <string name="o_offline_empty">Chưa lưu ngoại tuyến gì. Nhạc và video bạn lưu ngoại tuyến sẽ hiện ở đây.</string>
     <string name="o_offline_badge">NGOẠI TUYẾN</string>
     <string name="o_new">Mới</string>
     <string name="o_pl_empty">Tạo danh sách phát, rồi thêm video từ màn hình trình phát.</string>

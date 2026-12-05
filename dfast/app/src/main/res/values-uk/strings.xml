@@ -759,7 +759,7 @@
     <string name="o_downloading">Завантажується</string>
     <string name="o_queue_hint">Активні та черга завантажень у розділі «Черга».</string>
     <string name="o_open_queue">Відкрити чергу</string>
-    <string name="o_offline_empty">Ще нічого не збережено. Завершені завантаження з\'являться тут.</string>
+    <string name="o_offline_empty">Ще нічого не збережено офлайн. Ваші пісні та відео, збережені офлайн, з\'являться тут.</string>
     <string name="o_offline_badge">ОФЛАЙН</string>
     <string name="o_new">Новий</string>
     <string name="o_pl_empty">Створіть плейлист і додавайте відео на екрані плеєра.</string>

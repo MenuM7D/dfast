@@ -759,7 +759,7 @@
     <string name="o_downloading">Загружается</string>
     <string name="o_queue_hint">Активные загрузки и очередь находятся в разделе «Очередь».</string>
     <string name="o_open_queue">Открыть очередь</string>
-    <string name="o_offline_empty">Пока ничего не сохранено. Завершённые загрузки появятся здесь.</string>
+    <string name="o_offline_empty">Пока ничего не сохранено офлайн. Ваши песни и видео, сохранённые офлайн, появятся здесь.</string>
     <string name="o_offline_badge">ОФЛАЙН</string>
     <string name="o_new">Новый</string>
     <string name="o_pl_empty">Создайте плейлист и добавляйте видео на экране плеера.</string>

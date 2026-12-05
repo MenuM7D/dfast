@@ -672,7 +672,7 @@
     <string name="o_downloading">جارٍ التنزيل</string>
     <string name="o_queue_hint">التنزيلات النشطة وقيد الانتظار موجودة في قائمة الانتظار.</string>
     <string name="o_open_queue">فتح قائمة الانتظار</string>
-    <string name="o_offline_empty">لا يوجد شيء محفوظ بعد. التنزيلات المكتملة تظهر هنا.</string>
+    <string name="o_offline_empty">لم يُحفظ شيء للاستخدام دون اتصال بعد. تظهر هنا أغانيك ومقاطع الفيديو المحفوظة.</string>
     <string name="o_offline_badge">بدون إنترنت</string>
     <string name="o_new">جديدة</string>
     <string name="o_pl_empty">أنشئ قائمة تشغيل ثم أضف إليها فيديوهات من شاشة المشغّل.</string>

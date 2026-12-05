@@ -643,7 +643,7 @@
     <string name="o_downloading">Téléchargement</string>
     <string name="o_queue_hint">Les téléchargements actifs et en attente sont dans la file d\'attente.</string>
     <string name="o_open_queue">Ouvrir la file d\'attente</string>
-    <string name="o_offline_empty">Rien d\'enregistré pour l\'instant. Les téléchargements terminés apparaissent ici.</string>
+    <string name="o_offline_empty">Rien d\'enregistré hors ligne. Vos chansons et vidéos hors ligne apparaissent ici.</string>
     <string name="o_offline_badge">HORS LIGNE</string>
     <string name="o_new">Nouvelle</string>
     <string name="o_pl_empty">Créez une playlist, puis ajoutez des vidéos depuis l\'écran du lecteur.</string>

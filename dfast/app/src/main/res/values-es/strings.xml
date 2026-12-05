@@ -674,7 +674,7 @@
     <string name="o_downloading">Descargando</string>
     <string name="o_queue_hint">Las descargas activas y en cola están en la Cola.</string>
     <string name="o_open_queue">Abrir la cola</string>
-    <string name="o_offline_empty">Aún no hay nada guardado. Las descargas terminadas aparecen aquí.</string>
+    <string name="o_offline_empty">Aún no hay nada guardado sin conexión. Tus canciones y vídeos sin conexión aparecen aquí.</string>
     <string name="o_offline_badge">SIN CONEXIÓN</string>
     <string name="o_new">Nueva</string>
     <string name="o_pl_empty">Crea una lista y añade vídeos desde la pantalla del reproductor.</string>

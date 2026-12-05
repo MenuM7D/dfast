@@ -637,7 +637,7 @@
     <string name="o_downloading">İndiriliyor</string>
     <string name="o_queue_hint">Etkin ve sıradaki indirmeler Sıra bölümündedir.</string>
     <string name="o_open_queue">Sırayı aç</string>
-    <string name="o_offline_empty">Henüz kaydedilen yok. Biten indirmeler burada görünür.</string>
+    <string name="o_offline_empty">Henüz çevrimdışı kaydedilen yok. Çevrimdışı kaydettiğiniz şarkılar ve videolar burada görünür.</string>
     <string name="o_offline_badge">ÇEVRİMDIŞI</string>
     <string name="o_new">Yeni</string>
     <string name="o_pl_empty">Bir oynatma listesi oluştur, sonra oynatıcı ekranından video ekle.</string>

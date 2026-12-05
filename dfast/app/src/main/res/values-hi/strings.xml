@@ -538,7 +538,7 @@
     <string name="o_downloading">डाउनलोड हो रहा है</string>
     <string name="o_queue_hint">चालू और कतार में लगे डाउनलोड कतार में हैं।</string>
     <string name="o_open_queue">कतार खोलें</string>
-    <string name="o_offline_empty">अभी कुछ सहेजा नहीं गया है। पूरे हुए डाउनलोड यहाँ दिखेंगे।</string>
+    <string name="o_offline_empty">अभी ऑफ़लाइन कुछ सहेजा नहीं गया है। आपके ऑफ़लाइन गाने और वीडियो यहाँ दिखेंगे।</string>
     <string name="o_offline_badge">ऑफ़लाइन</string>
     <string name="o_new">नई</string>
     <string name="o_pl_empty">प्लेलिस्ट बनाएँ, फिर प्लेयर स्क्रीन से वीडियो जोड़ें।</string>

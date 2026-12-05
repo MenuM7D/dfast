@@ -732,7 +732,7 @@
     <string name="o_downloading">正在下载</string>
     <string name="o_queue_hint">进行中和排队中的下载在“队列”里。</string>
     <string name="o_open_queue">打开队列</string>
-    <string name="o_offline_empty">还没有保存任何内容。下载完成的内容会显示在这里。</string>
+    <string name="o_offline_empty">尚未离线保存任何内容。你离线保存的歌曲和视频会显示在这里。</string>
     <string name="o_offline_badge">离线</string>
     <string name="o_new">新建</string>
     <string name="o_pl_empty">创建播放列表，然后在播放器页面添加视频。</string>

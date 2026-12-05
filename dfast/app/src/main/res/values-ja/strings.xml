@@ -561,7 +561,7 @@
     <string name="o_downloading">ダウンロード中</string>
     <string name="o_queue_hint">実行中と待機中のダウンロードはキューにあります。</string>
     <string name="o_open_queue">キューを開く</string>
-    <string name="o_offline_empty">まだ何も保存されていません。完了したダウンロードがここに表示されます。</string>
+    <string name="o_offline_empty">オフライン保存はまだありません。オフラインに保存した曲と動画がここに表示されます。</string>
     <string name="o_offline_badge">オフライン</string>
     <string name="o_new">新規</string>
     <string name="o_pl_empty">プレイリストを作成し、プレーヤー画面から動画を追加します。</string>

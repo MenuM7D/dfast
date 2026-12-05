@@ -571,7 +571,7 @@
     <string name="o_downloading">Pobieranie</string>
     <string name="o_queue_hint">Aktywne i oczekujące pobrania są w Kolejce.</string>
     <string name="o_open_queue">Otwórz kolejkę</string>
-    <string name="o_offline_empty">Na razie nic nie zapisano. Ukończone pobrania pojawią się tutaj.</string>
+    <string name="o_offline_empty">Nic nie zapisano jeszcze offline. Twoje utwory i filmy offline pojawią się tutaj.</string>
     <string name="o_offline_badge">OFFLINE</string>
     <string name="o_new">Nowa</string>
     <string name="o_pl_empty">Utwórz playlistę, a potem dodawaj filmy z ekranu odtwarzacza.</string>

@@ -420,7 +420,7 @@
     <string name="o_downloading">در حال دانلود</string>
     <string name="o_queue_hint">دانلودهای فعال و در صف در بخش صف هستند.</string>
     <string name="o_open_queue">باز کردن صف</string>
-    <string name="o_offline_empty">هنوز چیزی ذخیره نشده است. دانلودهای تمام‌شده اینجا نمایش داده می‌شوند.</string>
+    <string name="o_offline_empty">هنوز چیزی برای حالت آفلاین ذخیره نشده است. آهنگ‌ها و ویدیوهای آفلاین شما اینجا نمایش داده می‌شوند.</string>
     <string name="o_offline_badge">آفلاین</string>
     <string name="o_new">جدید</string>
     <string name="o_pl_empty">یک فهرست پخش بسازید، سپس از صفحه پخش‌کننده ویدیو اضافه کنید.</string>

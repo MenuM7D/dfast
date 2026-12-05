@@ -117,7 +117,7 @@
     <string name="o_downloading">ڈاؤن لوڈ ہو رہا ہے</string>
     <string name="o_queue_hint">فعال اور قطار والے ڈاؤن لوڈز قطار میں ہیں۔</string>
     <string name="o_open_queue">قطار کھولیں</string>
-    <string name="o_offline_empty">ابھی کچھ محفوظ نہیں ہے۔ مکمل ڈاؤن لوڈز یہاں نظر آئیں گے۔</string>
+    <string name="o_offline_empty">ابھی کچھ آف لائن محفوظ نہیں ہوا۔ آپ کے آف لائن گانے اور ویڈیوز یہاں نظر آئیں گے۔</string>
     <string name="o_offline_badge">آف لائن</string>
     <string name="o_new">نیا</string>
     <string name="o_pl_empty">پلے لسٹ بنائیں، پھر پلیئر اسکرین سے ویڈیوز شامل کریں۔</string>

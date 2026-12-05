@@ -738,7 +738,7 @@
     <string name="o_downloading">Downloading</string>
     <string name="o_queue_hint">Active and queued downloads live in the Queue.</string>
     <string name="o_open_queue">Open Queue</string>
-    <string name="o_offline_empty">Nothing saved yet. Downloads you finish appear here.</string>
+    <string name="o_offline_empty">Nothing saved offline yet. Your offline songs and videos appear here.</string>
     <string name="o_offline_badge">OFFLINE</string>
     <string name="o_new">New</string>
     <string name="o_pl_empty">Create a playlist, then add videos from the player screen.</string>

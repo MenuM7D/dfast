@@ -732,7 +732,7 @@
     <string name="o_downloading">Mengunduh</string>
     <string name="o_queue_hint">Unduhan aktif dan yang antre ada di Antrean.</string>
     <string name="o_open_queue">Buka Antrean</string>
-    <string name="o_offline_empty">Belum ada yang tersimpan. Unduhan yang selesai muncul di sini.</string>
+    <string name="o_offline_empty">Belum ada yang disimpan offline. Lagu dan video offline Anda muncul di sini.</string>
     <string name="o_offline_badge">OFFLINE</string>
     <string name="o_new">Baru</string>
     <string name="o_pl_empty">Buat playlist, lalu tambahkan video dari layar pemutar.</string>
