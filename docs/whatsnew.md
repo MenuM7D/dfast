@@ -1,5 +1,9 @@
-<!-- whatsnew-for: 1.0.4.2-beta -->
+<!-- whatsnew-for: 1.0.4.3-beta -->
 <!-- whatsnew:ar -->
+- أسطر الكلمات في وسط الشاشة، والسطر الحالي يبقى بخط عريض وأكبر من غيره.
+- مساحة أسفل الكلمات مع تلاشٍ خفيف عند الحافة، فلا يُقطع سطر عند شريط التقدّم أو أزرار التشغيل.
+- بطاقة الأغنية في صفحة الكلمات تعرض اسم الأغنية واسم الفنان كما استُخرجا من العنوان، بدل العنوان الخام الذي يحمل الرمز | واسم القناة.
+- إصلاح انهيار محتمل عند فتح أغنية والمشغّل متوقف: التطبيق يضع إشعار التشغيل فورًا، فلا يترك خدمة التشغيل بلا إشعار فتوقفها النظام.
 - شاشة كلمات جديدة داخل المشغّل: زر الكلمات يفتح صفحة كاملة بكلمات الأغنية التي تشغّلها، والسطر الحالي يبقى قريبًا من منتصف الشاشة مع تقدّم الأغنية.
 - الكلمات تُقرأ من الملف الموجود على الهاتف أولًا (ملف .lrc بجانب الأغنية، أو وسم الكلمات داخل الملف)، ثم من lrclib إذا لم تكن هناك.
 - الضغط على أي سطر ينقلك إلى موضعه في الأغنية، والتظليل يتوقف عن ملاحقة القائمة إذا مرّرتها بنفسك ثم يعود بعد لحظات.
@@ -14,6 +18,10 @@
 - من نسخة 1.0.4.1: تحضير محرك yt-dlp في الخلفية بعد بدء التطبيق، والاحتفاظ ببيانات المشغّل بين التشغيلات.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
+- The lyric lines are centred, and the current line stays bold and larger than the rest.
+- There is room under the words with a soft fade at the edge, so a line is never cut off by the seek bar or the transport buttons.
+- The song card on the lyrics page shows the song name and the artist as they were read from the title, instead of the raw title with the pipe and the channel name.
+- Fixed a possible crash when a song is opened while the player is paused: the app posts the playback notification at once, so the playback service is never left without one for the system to stop.
 - A new lyrics screen inside the player: the lyrics button opens a full page with the words of the song you are playing, and the current line stays near the middle of the screen as the song moves on.
 - Lyrics are read from the file on the phone first (a .lrc next to the song, or the lyrics tag inside the file), then from lrclib when there are none.
 - Tap any line to jump to that point in the song. The highlight stops following the list while you scroll it yourself and picks up again after a moment.

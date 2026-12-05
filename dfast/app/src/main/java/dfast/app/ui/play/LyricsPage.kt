@@ -199,7 +199,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         list = RecyclerView(activity).apply {
             layoutManager = layout
             adapter = this@LyricsPage.adapter
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            // room under the last line: it has to be able to scroll clear of the transport and the fade
+            setPadding(dp(18), dp(8), dp(18), dp(72))
             clipToPadding = false
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -210,7 +211,16 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
                 if (state == RecyclerView.SCROLL_STATE_DRAGGING) lastUserScroll = SystemClock.uptimeMillis()
             }
         })
-        contentBox.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        // a soft fade at the foot of the words: a line scrolling out is dimmed instead of being cut off
+        // against the seek bar
+        val listBox = FrameLayout(activity)
+        listBox.addView(list, FrameLayout.LayoutParams(-1, -1))
+        listBox.addView(View(activity).apply {
+            isClickable = false
+            isFocusable = false
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x99000000.toInt()))
+        }, FrameLayout.LayoutParams(-1, dp(56), Gravity.BOTTOM))
+        contentBox.addView(listBox, LinearLayout.LayoutParams(-1, 0, 1f))
 
         loadingBox = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -347,8 +357,10 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         ref = item
         fileUri = localFile
         durationSec = seconds
-        songTitle.text = item.title.ifBlank { item.url }
-        songArtist.text = item.author
+        // the card shows what a person reads, not the raw video title: the resolved track without the
+        // pipe duplicate or the artist prefix, and the artist the matcher resolved (title first, then channel)
+        songTitle.text = LrcLibUtil.trackName(item.title).ifBlank { item.title.ifBlank { item.url } }
+        songArtist.text = LrcLibUtil.resolveArtist(item.title, item.author).ifBlank { item.author }
         searchField.setText(LrcLibUtil.searchQuery(item.title, item.author))
         current = -1
         lastUserScroll = 0
@@ -538,6 +550,9 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
 
         override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): LineHolder =
             LineHolder(TextView(activity).apply {
+                // a row as wide as the list, so gravity CENTER has something to centre in: a wrap_content row
+                // is only as wide as its own words and every line sat at the left edge
+                layoutParams = RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT)
                 setPadding(dp(6), dp(9), dp(6), dp(9))
                 gravity = Gravity.CENTER
                 setLineSpacing(dp(4).toFloat(), 1f)

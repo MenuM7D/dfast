@@ -81,4 +81,23 @@ class LyricsPageSourceTest {
         assertTrue(page.contains("R.string.lyrics_searching"))
         assertTrue("icons come from drawables, never letters", page.contains("R.drawable.ic_lyrics"))
     }
+
+    @Test fun everyLineIsCentred() {
+        assertTrue(
+            "a row must be as wide as the list, or centring has nothing to centre in",
+            page.contains("layoutParams = RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT)")
+        )
+        assertTrue(page.contains("gravity = Gravity.CENTER"))
+    }
+
+    @Test fun theLastLineIsNeverCutByTheTransport() {
+        assertTrue("room under the words", page.contains("setPadding(dp(18), dp(8), dp(18), dp(72))"))
+        assertTrue("a soft fade at the foot of the words", page.contains("GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x99000000.toInt())"))
+    }
+
+    @Test fun theCardShowsTheResolvedTrackAndArtist() {
+        assertTrue(page.contains("LrcLibUtil.trackName(item.title)"))
+        assertTrue(page.contains("LrcLibUtil.resolveArtist(item.title, item.author)"))
+        assertTrue("the raw video title is never the card title on its own", !page.contains("songTitle.text = item.title.ifBlank"))
+    }
 }

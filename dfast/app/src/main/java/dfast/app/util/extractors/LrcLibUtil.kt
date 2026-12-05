@@ -249,6 +249,13 @@ object LrcLibUtil {
         return listOf(resolved, track).filter { it.isNotBlank() }.joinToString(" ").trim()
     }
 
+    /** The track a person reads on a card: the video title without the Arabic duplicate after the pipe, the noise, or the artist prefix in front of it. */
+    internal fun trackName(title: String): String {
+        val base = title.substringBefore('|')
+        val parts = dashSplit.split(base)
+        return cleanTitle(if (titleArtist(title).isNotEmpty() && parts.size > 1) parts.last() else base)
+    }
+
     /** Candidate (title, artist) pairs, most specific first, built from the video title only. */
     internal fun variants(track: String, artist: String, also: String = "", allowNoArtist: Boolean = false): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()

@@ -140,4 +140,14 @@ class LyricsMatchTest {
         assertTrue(kt.contains("allowNoArtist = titleArtist(track).isEmpty()"))
         assertTrue(py.contains("allow_no_artist=not _title_artist(track)"))
     }
+
+    @Test fun theTrackNameDropsThePipeDuplicateAndTheArtistPrefix() {
+        assertTrue(
+            "the Arabic duplicate after the pipe and the artist prefix are not the track",
+            LrcLibUtil.trackName("Bahaa Sultan - Ana Ghaltan | بهاء سلطان - أنا غلطان") == "Ana Ghaltan"
+        )
+        assertTrue(LrcLibUtil.trackName("MUSliM - Eb2y Eftekreny | مسلم - إبقي افتكريني") == "Eb2y Eftekreny")
+        assertTrue("a title with no artist in it keeps its own words, without the pipe tail", LrcLibUtil.trackName("Ana Ghaltan | أنا غلطان") == "Ana Ghaltan")
+        assertTrue(LrcLibUtil.trackName("") == "")
+    }
 }

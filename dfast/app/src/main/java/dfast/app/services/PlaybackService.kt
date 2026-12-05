@@ -170,10 +170,30 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** Android requires startForeground() within seconds of startForegroundService(). Media3 only does it once playback starts, so we post a placeholder at once. */
+    /**
+     * Android requires startForeground() within seconds of every startForegroundService(), and the system kills
+     * the app when that window closes without one. postCard() cannot be trusted for it: a player that is not
+     * playing (paused, or the next song has not started yet because its stream failed or is still preparing) keeps
+     * its card as a plain notification and calls stopForeground(DETACH), which left the window open. So the
+     * placeholder goes up first, every time, and the real card replaces it straight after.
+     */
     private fun ensureForeground() {
-        if ((player?.mediaItemCount ?: 0) > 0) { postCard() }
-        else runCatching {
+        placeholderForeground()
+        if ((player?.mediaItemCount ?: 0) > 0) {
+            runCatching { postCard() }.onFailure { android.util.Log.w("DFastPlay", "card after foreground failed: $it") }
+        }
+        // if nothing starts playing (error, no focus), do not leave the service hanging
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            val p = player
+            if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
+                stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+            }
+        }, 20000)
+    }
+
+    /** The smallest notification that satisfies startForeground() before anything is playing. */
+    private fun placeholderForeground() {
+        runCatching {
             val nm = androidx.core.app.NotificationManagerCompat.from(this)
             nm.createNotificationChannel(
                 androidx.core.app.NotificationChannelCompat.Builder("dfast_playback", androidx.core.app.NotificationManagerCompat.IMPORTANCE_LOW)
@@ -185,14 +205,7 @@ class PlaybackService : MediaSessionService() {
                 .setOngoing(true).setSilent(true).build()
             androidx.core.app.ServiceCompat.startForeground(this, 1001, n,
                 if (android.os.Build.VERSION.SDK_INT >= 29) android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
-        }
-        // if nothing starts playing (error, no focus), do not leave the service hanging
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            val p = player
-            if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
-                stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
-            }
-        }, 20000)
+        }.onFailure { android.util.Log.w("DFastPlay", "placeholder foreground failed: $it") }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
