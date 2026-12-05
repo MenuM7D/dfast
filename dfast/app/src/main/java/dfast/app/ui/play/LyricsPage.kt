@@ -245,13 +245,6 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(4))
         })
-        emptyBox.addView(TextView(activity).apply {
-            text = activity.getString(R.string.lyrics_source)
-            textSize = 12f
-            setTextColor(INK_SOFT)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(18))
-        })
         val searchRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -289,7 +282,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         // the player's own controls, at the bottom, under the words
         val footer = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(6), dp(18), dp(12))
+            setPadding(dp(18), dp(6), dp(18), dp(18))
         }
         seek = SeekBar(activity).apply {
             max = 1000
@@ -356,7 +349,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         durationSec = seconds
         songTitle.text = item.title.ifBlank { item.url }
         songArtist.text = item.author
-        searchField.setText(listOf(item.title, item.author).filter { it.isNotBlank() }.joinToString(" "))
+        searchField.setText(LrcLibUtil.searchQuery(item.title, item.author))
         current = -1
         lastUserScroll = 0
         showLoading(true)

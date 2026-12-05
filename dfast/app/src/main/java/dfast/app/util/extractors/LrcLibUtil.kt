@@ -235,6 +235,17 @@ object LrcLibUtil {
         return norm(title).isNotEmpty() && !yearRe.matches(title) && norm(recordTrack) == norm(title)
     }
 
+    /**
+     * A query a person can submit: the resolved artist and the track, without the noise a video
+     * title carries (the "|" tail, the Arabic duplicate, the bracket junk).
+     */
+    internal fun searchQuery(title: String, artist: String?): String {
+        val resolved = resolveArtist(title, artist)
+        val parts = dashSplit.split(title.substringBefore('|'))
+        val track = cleanTitle(if (titleArtist(title).isNotEmpty() && parts.size > 1) parts.last() else title)
+        return listOf(resolved, track).filter { it.isNotBlank() }.joinToString(" ").trim()
+    }
+
     /** Candidate (title, artist) pairs, most specific first, built from the video title only. */
     internal fun variants(track: String, artist: String, also: String = "", allowNoArtist: Boolean = false): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
