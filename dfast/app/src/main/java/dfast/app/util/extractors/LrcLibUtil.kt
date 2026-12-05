@@ -40,6 +40,7 @@ object LrcLibUtil {
     private const val ARTIST_CONTAINS = 0.8
 
     private val yearRe = Regex("""^(?:19|20)\d{2}$""")
+    private val dashSplit = Regex("""\s+[-\u2013\u2014]\s+""")
     private val tashkeel = Regex("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
     private val alefMap = mapOf(
         '\u0623' to '\u0627', '\u0625' to '\u0627', '\u0622' to '\u0627', '\u0671' to '\u0627',
@@ -203,18 +204,47 @@ object LrcLibUtil {
         return t.replace(Regex("""\s+"""), " ").trim(*TRIM_CHARS.toCharArray())
     }
 
+    /** The artist part of an "Artist - Track" video title, when the title has that shape. */
+    internal fun titleArtist(track: String): String {
+        val base = track.substringBefore('|')
+        val parts = dashSplit.split(base)
+        if (parts.size < 2) return ""
+        val head = cleanTitle(parts[0])
+        if (head.isEmpty() || yearRe.matches(head) || norm(head).length < 2) return ""
+        return head
+    }
+
+    /**
+     * The artist to compare against: the title's own artist when it has one, else the channel.
+     * A label channel ("Free Music Nasr Mahrous") is the normal case for Arabic music, so the
+     * artist in the title is the better name; the channel is still accepted as a fallback.
+     */
+    internal fun resolveArtist(track: String, artist: String?): String {
+        val fromTitle = titleArtist(track)
+        return if (fromTitle.isNotEmpty()) fromTitle else (artist ?: "").trim()
+    }
+
+    /**
+     * The record's artist must agree with the title's artist or with the channel. When the title
+     * names no artist and the channel is a label, only an exactly equal title carries the match.
+     */
+    internal fun artistOk(recordArtist: String?, resolved: String?, channel: String?, recordTrack: String, title: String): Boolean {
+        if (artistMatches(recordArtist, resolved) || artistMatches(recordArtist, channel)) return true
+        return norm(title).isNotEmpty() && norm(recordTrack) == norm(title)
+    }
+
     /** Candidate (title, artist) pairs, most specific first, built from the video title only. */
-    internal fun variants(track: String, artist: String): List<Pair<String, String>> {
+    internal fun variants(track: String, artist: String, also: String = "", allowNoArtist: Boolean = false): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         val art = artist.trim()
-        val owned = artistPieces(art)
+        val owned = artistPieces(art) + artistPieces(also)
 
         fun add(title: String, by: String) {
             val t = cleanTitle(title)
             val a = by.trim()
             if (t.isEmpty() || norm(t).length < 2) return
             if (owned.contains(norm(t)) || yearRe.matches(t)) return
-            if (a.isEmpty() && art.isNotEmpty()) return
+            if (a.isEmpty() && art.isNotEmpty() && !allowNoArtist) return
             val pair = t to a
             if (!out.contains(pair)) out.add(pair)
         }
@@ -223,6 +253,10 @@ object LrcLibUtil {
         val noBrackets = anyBrackets.replace(base, " ")
         add(base, art)
         add(noBrackets, art)
+        if (allowNoArtist) {
+            add(base, "")
+            add(noBrackets, "")
+        }
         for (source in listOf(base, noBrackets)) {
             for (sep in separators) {
                 if (source.contains(sep)) {
@@ -247,7 +281,7 @@ object LrcLibUtil {
     }
 
     /** True only for the same song: strong title, agreeing artist, real duration. */
-    internal fun plausible(o: JSONObject, title: String, artist: String, durationSec: Int): Boolean {
+    internal fun plausible(o: JSONObject, title: String, artist: String, durationSec: Int, channel: String = ""): Boolean {
         if (o.optBoolean("instrumental")) return false
         if (!hasLyrics(o)) return false
         val name = o.optString("trackName")
@@ -257,7 +291,7 @@ object LrcLibUtil {
             if (low.contains(bad) && !asked.contains(bad)) return false
         }
         if (!titleMatches(name, title)) return false
-        if (!artistMatches(o.optString("artistName"), artist)) return false
+        if (!artistOk(o.optString("artistName"), artist, channel, name, title)) return false
         if (durationSec > 0) {
             val diff = abs(o.optDouble("duration", 0.0) - durationSec)
             if (diff > DURATION_TOLERANCE) {
@@ -268,13 +302,13 @@ object LrcLibUtil {
         return true
     }
 
-    private fun pickPlausible(results: JSONArray, title: String, artist: String, durationSec: Int): Lyrics? {
+    private fun pickPlausible(results: JSONArray, title: String, artist: String, durationSec: Int, channel: String = ""): Lyrics? {
         var best: Lyrics? = null
         var bestSynced = 0
         var bestDiff = Double.MAX_VALUE
         for (i in 0 until results.length()) {
             val o = results.optJSONObject(i) ?: continue
-            if (!plausible(o, title, artist, durationSec)) continue
+            if (!plausible(o, title, artist, durationSec, channel)) continue
             val lyrics = toLyrics(o) ?: continue
             val synced = if (lyrics.isSynced) 0 else 1
             val diff = if (durationSec > 0) abs(o.optDouble("duration", 0.0) - durationSec) else 0.0
@@ -303,7 +337,10 @@ object LrcLibUtil {
      * Blocking, call from IO.
      */
     fun find(track: String, artist: String, album: String, durationSec: Int): Lyrics? {
-        val candidates = variants(track, artist)
+        val resolved = resolveArtist(track, artist)
+        // a title that names no artist leaves only a channel guess, so a title-only search may run;
+        // artistOk then accepts it only when the title is exactly equal
+        val candidates = variants(track, resolved, artist, allowNoArtist = titleArtist(track).isEmpty())
         candidates.take(3).forEach { (t, a) ->
             if (a.isEmpty()) return@forEach // the exact lookup needs an artist
             val body = get("get", mapOf(
@@ -313,7 +350,7 @@ object LrcLibUtil {
                 "duration" to durationSec.takeIf { it > 0 }?.toString()
             )) ?: return@forEach
             val o = JSONObject(body)
-            if (plausible(o, t, a, durationSec)) toLyrics(o)?.let { return it }
+            if (plausible(o, t, a, durationSec, artist)) toLyrics(o)?.let { return it }
         }
         candidates.forEach { (t, a) ->
             val searches = mutableListOf<Map<String, String?>>()
@@ -322,7 +359,7 @@ object LrcLibUtil {
             searches.add(mapOf("q" to "$a $t".trim()))
             for (params in searches) {
                 val body = get("search", params) ?: continue
-                val res = pickPlausible(JSONArray(body), t, a, durationSec)
+                val res = pickPlausible(JSONArray(body), t, a, durationSec, artist)
                 if (res != null) return res
             }
         }

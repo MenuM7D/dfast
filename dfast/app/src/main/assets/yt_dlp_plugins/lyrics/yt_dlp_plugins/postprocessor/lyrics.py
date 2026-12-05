@@ -200,11 +200,43 @@ def _artist_pieces(artist):
     return out
 
 
-def _variants(track, artist):
+def _title_artist(track):
+    """The artist part of an "Artist - Track" video title, when the title has that shape."""
+    base = (track or '').split('|')[0]
+    parts = re.split(r'\s+[-\u2013\u2014]\s+', base)
+    if len(parts) < 2:
+        return ''
+    head = _clean(parts[0])
+    if not head or _YEAR.match(head) or len(_norm(head)) < 2:
+        return ''
+    return head
+
+
+def _resolve_artist(track, artist):
+    """The artist to compare against: the title's own artist when it has one, else the channel.
+
+    A label channel ("Free Music Nasr Mahrous") is the normal case for Arabic music, so the
+    artist in the title is the better name; the channel is still accepted as a fallback.
+    """
+    return _title_artist(track) or (artist or '').strip()
+
+
+def _artist_ok(record_artist, resolved, channel, record_track, title):
+    """The record's artist must agree with the title's artist or with the channel.
+
+    When the title names no artist and the channel is a label, the only thing left to carry
+    the match is an exactly equal title, never a merely similar one.
+    """
+    if _artist_matches(record_artist, resolved) or _artist_matches(record_artist, channel):
+        return True
+    return bool(_norm(title)) and _norm(record_track) == _norm(title)
+
+
+def _variants(track, artist, also=None, allow_no_artist=False):
     """Candidate (track, artist) pairs, most specific first, built from the video title only."""
     out = []
     art = (artist or '').strip()
-    owned = _artist_pieces(art)
+    owned = _artist_pieces(art) | _artist_pieces(also or '')
 
     def add(title, by):
         title = _clean(title)
@@ -213,7 +245,7 @@ def _variants(track, artist):
             return
         if _norm(title) in owned or _YEAR.match(title):
             return
-        if not by and art:
+        if not by and art and not allow_no_artist:
             return
         if (title, by) not in out:
             out.append((title, by))
@@ -222,6 +254,9 @@ def _variants(track, artist):
     no_brackets = _ANY_BRACKETS.sub(' ', base)
     add(base, art)
     add(no_brackets, art)
+    if allow_no_artist:
+        add(base, '')
+        add(no_brackets, '')
     for source in (base, no_brackets):
         for sep in _SEPARATORS:
             if sep in source:
@@ -237,7 +272,7 @@ def _variants(track, artist):
     return out
 
 
-def _plausible(r, title, artist, duration):
+def _plausible(r, title, artist, duration, channel=None):
     """True only for the same song: strong title, agreeing artist, real duration."""
     if r.get('instrumental') or not (r.get('syncedLyrics') or r.get('plainLyrics')):
         return False
@@ -248,7 +283,7 @@ def _plausible(r, title, artist, duration):
             return False
     if not _title_matches(name, title):
         return False
-    if not _artist_matches(r.get('artistName'), artist):
+    if not _artist_ok(r.get('artistName'), artist, channel, name, title):
         return False
     if duration:
         diff = abs((r.get('duration') or 0) - duration)
@@ -259,10 +294,10 @@ def _plausible(r, title, artist, duration):
     return True
 
 
-def _best(results, title, artist, duration):
+def _best(results, title, artist, duration, channel=None):
     best = None
     for r in results or []:
-        if not _plausible(r, title, artist, duration):
+        if not _plausible(r, title, artist, duration, channel):
             continue
         diff = abs((r.get('duration') or 0) - duration) if duration else 0
         key = (0 if r.get('syncedLyrics') else 1, diff)
@@ -275,21 +310,24 @@ def find_lyrics(track, artist, album, duration, lrclib_id=None):
     if lrclib_id:
         return _get_json(f'get/{lrclib_id}')
 
-    variants = _variants(track, artist)
+    resolved = _resolve_artist(track, artist)
+    # a title that names no artist leaves only a channel guess, so a title-only search may run;
+    # _artist_ok then accepts it only when the title is exactly equal
+    variants = _variants(track, resolved, artist, allow_no_artist=not _title_artist(track))
     # exact signature lookup first (cheap and precise)
     for t, a in variants[:3]:
         if not a:
             continue  # the exact lookup needs an artist
         res = _get_json('get', {'track_name': t, 'artist_name': a,
                                 'album_name': album, 'duration': duration or None})
-        if res and _plausible(res, t, a, duration):
+        if res and _plausible(res, t, a, duration, artist):
             return res
     # then searches, still requiring the same song
     for t, a in variants:
         params_list = [{'track_name': t, 'artist_name': a}] if a else [{'track_name': t}]
         params_list.append({'q': f'{a} {t}'.strip()})
         for params in params_list:
-            res = _best(_get_json('search', params), t, a, duration)
+            res = _best(_get_json('search', params), t, a, duration, artist)
             if res:
                 return res
     return None

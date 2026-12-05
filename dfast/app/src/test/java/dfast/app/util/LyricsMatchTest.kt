@@ -100,4 +100,43 @@ class LyricsMatchTest {
         val ytdlp = File(java, "dfast/app/util/extractors/ytdlp/YTDLPUtil.kt").readText()
         assertTrue(ytdlp.contains("--use-postprocessor") && ytdlp.contains("Lyrics:"))
     }
+
+    @Test fun theArtistComesFromTheTitleBeforeTheChannel() {
+        val title = "Bahaa Sultan - Ana Ghaltan | بهاء سلطان - أنا غلطان"
+        assertEquals("Bahaa Sultan", LrcLibUtil.titleArtist(title))
+        assertEquals("Bahaa Sultan", LrcLibUtil.resolveArtist(title, "Free Music Nasr Mahrous"))
+        assertEquals("Free Music Nasr Mahrous", LrcLibUtil.resolveArtist("Ana Ghaltan", "Free Music Nasr Mahrous"))
+        assertEquals("", LrcLibUtil.titleArtist("2026 - Ana Ghaltan"))
+    }
+
+    @Test fun aLabelChannelIsAcceptedThroughTheArtistInTheTitle() {
+        val title = "Bahaa Sultan - Ana Ghaltan | بهاء سلطان - أنا غلطان"
+        val channel = "Free Music Nasr Mahrous"
+        val resolved = LrcLibUtil.resolveArtist(title, channel)
+        assertTrue(LrcLibUtil.artistOk("Bahaa Sultan", resolved, channel, "Ana Ghaltan", "Ana Ghaltan"))
+        assertTrue("the channel itself still counts", LrcLibUtil.artistOk(channel, resolved, channel, "Ana Ghaltan", "Ana Ghaltan"))
+        assertFalse("another artist with another title never passes",
+            LrcLibUtil.artistOk("Weatherbox", resolved, channel, "Secret Muslim", "Eb2y Eftekreny"))
+    }
+
+    @Test fun anArtistlessTitleOnALabelChannelNeedsAnExactTitle() {
+        val channel = "Free Music Nasr Mahrous"
+        val resolved = LrcLibUtil.resolveArtist("Ana Ghaltan", channel)
+        assertTrue(LrcLibUtil.artistOk("Bahaa Sultan", resolved, channel, "Ana Ghaltan", "Ana Ghaltan"))
+        assertFalse(LrcLibUtil.artistOk("Bahaa Sultan", resolved, channel, "Ana Ghaltan (Remix)", "Ana Ghaltan"))
+        assertFalse(LrcLibUtil.artistOk("Cheb Rezki", resolved, channel, "Ana Al Ghaltan", "Ana Ghaltan"))
+    }
+
+    @Test fun bothCopiesResolveTheArtistTheSameWay() {
+        val kt = File("src/main/java/dfast/app/util/extractors/LrcLibUtil.kt").let {
+            if (it.exists()) it else File("app/src/main/java/dfast/app/util/extractors/LrcLibUtil.kt")
+        }.readText()
+        val py = File("src/main/assets/yt_dlp_plugins/lyrics/yt_dlp_plugins/postprocessor/lyrics.py").let {
+            if (it.exists()) it else File("app/src/main/assets/yt_dlp_plugins/lyrics/yt_dlp_plugins/postprocessor/lyrics.py")
+        }.readText()
+        listOf("titleArtist", "resolveArtist", "artistOk").forEach { assertTrue("Kotlin lost $it", kt.contains(it)) }
+        listOf("_title_artist", "_resolve_artist", "_artist_ok").forEach { assertTrue("python lost $it", py.contains(it)) }
+        assertTrue(kt.contains("allowNoArtist = titleArtist(track).isEmpty()"))
+        assertTrue(py.contains("allow_no_artist=not _title_artist(track)"))
+    }
 }
