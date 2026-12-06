@@ -438,3 +438,60 @@ jobs:
             dfast/release-assets/*.apk
             dfast/release-assets/SHA256SUMS.txt
           fail_on_unmatched_files: true
+
+  # ---------------------------------------------------------------------------
+  # Old Android: the app must also work on the oldest versions it claims.
+  # Runs the PlaybackService foreground tests on API 24 (the minSdk) and on
+  # API 29 (the version the reported crash came from). Branch pushes and
+  # manual runs only, so a release run stays as short as it is today.
+  # ---------------------------------------------------------------------------
+  old-api:
+    name: Old Android (API ${{ matrix.api }})
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')) ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 24
+            arch: x86
+          - api: 29
+            arch: x86_64
+    defaults:
+      run:
+        working-directory: dfast
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Prepare Gradle wrapper and properties
+        run: |
+          chmod +x gradlew
+          touch local.properties
+
+      - name: Playback foreground tests on API ${{ matrix.api }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: default
+          arch: ${{ matrix.arch }}
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
