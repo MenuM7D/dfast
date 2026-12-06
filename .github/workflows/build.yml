@@ -512,3 +512,16 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Instrumentation results in the run summary
+        if: always()
+        run: |
+          {
+            echo "### instrumentation results on API ${{ matrix.api }}"
+            echo '```'
+            for f in $(find app/build/outputs/androidTest-results -maxdepth 4 -name '*.xml' 2>/dev/null | head -3); do
+              grep -oE '<testsuite [^>]*' "$f" | head -2
+              grep -oE '<testcase name="[^"]*"' "$f" | head -10
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
