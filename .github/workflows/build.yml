@@ -495,7 +495,9 @@ jobs:
             {
               echo "### androidTest compile errors"
               echo '```'
-              grep -nE "^(e|w): |error:|Unresolved|FAILURE:" "$RUNNER_TEMP/androidtest.log" | head -40 || true
+              grep -nE "^e: |^error:|Unresolved reference|FAILURE:" "$RUNNER_TEMP/androidtest.log" | head -25 || true
+              echo
+              grep -nE "^> Task .*FAILED|^Execution failed for task" "$RUNNER_TEMP/androidtest.log" | head -5 || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             exit $status
