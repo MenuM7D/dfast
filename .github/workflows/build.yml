@@ -486,6 +486,21 @@ jobs:
           chmod +x gradlew
           touch local.properties
 
+      - name: Compile the instrumentation tests
+        run: |
+          set +e
+          ./gradlew compileGithubDebugAndroidTestKotlin --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/androidtest.log"
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            {
+              echo "### androidTest compile errors"
+              echo '```'
+              grep -nE "^(e|w): |error:|Unresolved|FAILURE:" "$RUNNER_TEMP/androidtest.log" | head -40 || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit $status
+          fi
+
       - name: Playback foreground tests on API ${{ matrix.api }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
