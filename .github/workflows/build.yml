@@ -516,12 +516,19 @@ jobs:
       - name: Instrumentation results in the run summary
         if: always()
         run: |
+          files=$(find app/build -maxdepth 7 -name 'TEST-*.xml' 2>/dev/null | head -5)
           {
             echo "### instrumentation results on API ${{ matrix.api }}"
             echo '```'
-            for f in $(find app/build/outputs/androidTest-results -maxdepth 4 -name '*.xml' 2>/dev/null | head -3); do
+            echo "files: ${files:-none}"
+            ls app/build/outputs 2>/dev/null | head -10 || true
+            for f in $files; do
               grep -oE '<testsuite [^>]*' "$f" | head -2
               grep -oE '<testcase name="[^"]*"' "$f" | head -10
             done
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$files" ]; then
+            echo "::error::no instrumentation test results were produced on API ${{ matrix.api }}"
+            exit 1
+          fi
