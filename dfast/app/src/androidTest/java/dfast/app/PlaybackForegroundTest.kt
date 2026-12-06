@@ -77,7 +77,7 @@ class PlaybackForegroundTest {
         PlaybackService.playQueue(
             ctx,
             files.mapIndexed { i, f ->
-                PlaybackService.QueueItem(Uri.fromFile(f).toString(), "foreground test $i", "foreground test", "")
+                PlaybackService.Companion.QueueItem(Uri.fromFile(f).toString(), "foreground test $i", "foreground test", "")
             },
             0
         )
