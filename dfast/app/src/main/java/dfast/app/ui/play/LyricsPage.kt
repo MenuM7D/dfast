@@ -2,11 +2,19 @@ package dfast.app.ui.play
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
+import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -21,7 +29,11 @@ import androidx.media3.common.Player
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
+import com.squareup.picasso.Picasso
 import dfast.app.R
+import dfast.app.util.CoverGlass
+import dfast.app.util.CoverStore
+import dfast.app.util.Extensions.loadThumbnail
 import dfast.app.util.LocalLyrics
 import dfast.app.util.MediaRef
 import dfast.app.util.OrbitColors
@@ -39,14 +51,26 @@ import kotlinx.coroutines.withContext
  * bottom. Lyrics come from the file on the phone first (a same-name .lrc, or the lyrics tag the
  * download wrote), then from lrclib with the strict matcher; when nothing matches, the page says
  * so and offers the manual search instead of showing another song's words.
+ *
+ * The page takes its identity from the song's cover (the owner's pick, D): a blurred wash of the
+ * cover at low opacity over a dark base of the cover's own hue, with the sung line filled in the
+ * cover's colour. A song with no artwork keeps DFast's Orbit gradient exactly as it was.
  */
 class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
     private companion object {
-        // the page is always dark: white words over DFast's Orbit gradient
+        // the page is always dark: white words over the cover wash or DFast's Orbit gradient
         val INK = 0xFFFFFFFF.toInt()
         val INK_SOFT = 0xB3FFFFFF.toInt()
         val PILL = 0xFFFFFFFF.toInt()
         val PILL_TEXT = 0xFF1B1470.toInt()
+        /** the accent the app already uses when a song has no cover colour to take */
+        val ACCENT_DEFAULT = 0xFF9D86FF.toInt()
+        /** how much of the blurred cover shows through the page: a wash, not a picture */
+        const val WASH_ALPHA = 0.40f
+        /** the page's dark base, tinted by the cover's hue before the wash goes over it */
+        val BASE_DARK = 0xFF0B0B10.toInt()
+        /** one entry per cover address: the wash and the colours are made once, never per frame */
+        val artCache = LruCache<String, Art>(4)
     }
 
     var onClose: (() -> Unit)? = null
@@ -61,6 +85,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
     private lateinit var songTitle: TextView
     private lateinit var songArtist: TextView
     private lateinit var kindPill: TextView
+    private lateinit var coverView: CircleCover
+    private lateinit var wash: ImageView
     private lateinit var list: RecyclerView
     private lateinit var layout: LinearLayoutManager
     private lateinit var adapter: LinesAdapter
@@ -82,6 +108,9 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
     private var current = -1
     private var lastUserScroll = 0L
     private var seeking = false
+    /** the colour the sung line fills with: the cover's own hue */
+    private var accent = ACCENT_DEFAULT
+    private var artJob: Job? = null
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -91,8 +120,23 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         }
     }
 
+    /** the fill moves between the 200 ms ticks of the transport: about 30 frames a second on the current line only */
+    private val fillTicker = object : Runnable {
+        override fun run() {
+            if (visibility != View.VISIBLE) return
+            stepFill()
+            handler.postDelayed(this, 33)
+        }
+    }
+
     init {
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1B1470.toInt(), 0xFF4A3FE0.toInt(), 0xFFA06BFF.toInt()))
+        // the cover wash: a heavily blurred copy of the cover, stretched over the page at low opacity. Empty for a song with no artwork.
+        wash = ImageView(activity).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            alpha = 0f
+        }
+        addView(wash, LayoutParams(-1, -1))
         addView(View(activity).apply {
             // a soft scrim so the white words stay readable over the gradient, never a grey wash
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x26000000, 0x4D000000, 0x66000000))
@@ -145,13 +189,18 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         bar.addView(icon(R.drawable.ic_search, 44) { manualSearch() }, LinearLayout.LayoutParams(dp(44), dp(44)))
         column.addView(bar)
 
-        // the song card: thumbnail, title, artist, and whether the lyrics are synced
+        // the song card: the cover, then title, artist, and whether the lyrics are synced
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = glassCard()
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
+        coverView = CircleCover(activity).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+        }
+        card.addView(coverView, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) })
         songTitle = TextView(activity).apply {
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -213,14 +262,10 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         })
         // a soft fade at the foot of the words: a line scrolling out is dimmed instead of being cut off
         // against the seek bar
-        val listBox = FrameLayout(activity)
+        val listBox = FadeBox(activity, dp(56))
         listBox.addView(list, FrameLayout.LayoutParams(-1, -1))
-        // Option C: the fade at the foot is the page's own colour, not black, so the list no longer ends on a
-        // dark band. A line scrolling out dissolves into the page instead of being cut against a strip.
-        listBox.addView(FootFade(activity, 0xFF2E278E.toInt(), 0xFF362D9C.toInt()).apply {
-            isClickable = false
-            isFocusable = false
-        }, FrameLayout.LayoutParams(-1, dp(56), Gravity.BOTTOM))
+        // the fade is a mask on the words, not a strip of colour over them: it dissolves into whatever the page
+        // is showing (the cover wash, or the gradient) and can never appear as a band of its own
         contentBox.addView(listBox, LinearLayout.LayoutParams(-1, 0, 1f))
 
         loadingBox = LinearLayout(activity).apply {
@@ -354,6 +399,63 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         else "%d:%02d".format(sec / 60, sec % 60)
     }
 
+    // ---- the cover: the page's wash, the fill's colour, and the circle in the card ----
+
+    /** Reads a cover once per address (memory, then disk, then the web) and turns it into a wash and a colour. Blocking: call it on an IO thread. */
+    private fun artFor(url: String): Art? {
+        if (url.isBlank()) return null
+        artCache.get(url)?.let { return it }
+        val src = CoverStore.resolve(activity, url)
+        val cover = runCatching { Picasso.get().load(src).resize(256, 256).centerCrop().get() }.getOrNull() ?: return null
+        val small = Bitmap.createScaledBitmap(cover, 64, 64, true)
+        val px = IntArray(64 * 64)
+        small.getPixels(px, 0, 64, 0, 0, 64, 64)
+        val accent = CoverGlass.palette(px, ACCENT_DEFAULT)[0]
+        // the blur: shrink the cover to almost nothing and let the screen stretch it back
+        val wash = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(small, 8, 8, true), 48, 48, true)
+        val art = Art(wash, accent)
+        artCache.put(url, art)
+        return art
+    }
+
+    /** The page's identity: a dark base in the cover's hue with the blurred cover over it at low opacity. No artwork keeps DFast's own gradient. */
+    private fun paintArt(art: Art?) {
+        if (art == null) {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1B1470.toInt(), 0xFF4A3FE0.toInt(), 0xFFA06BFF.toInt()))
+            wash.setImageDrawable(null)
+            wash.alpha = 0f
+            accent = ACCENT_DEFAULT
+            return
+        }
+        background = GradientDrawable().apply { setColor(mixColor(BASE_DARK, art.accent, 0.22f)) }
+        wash.setImageBitmap(art.wash)
+        wash.alpha = WASH_ALPHA
+        accent = art.accent
+    }
+
+    private fun mixColor(a: Int, b: Int, t: Float): Int {
+        fun ch(sh: Int) = (((a shr sh and 255) * (1f - t)) + ((b shr sh and 255) * t) + 0.5f).toInt().coerceIn(0, 255)
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+
+    /** Moves the fill of the line being sung. Only that one row is touched between the transport ticks. */
+    private fun stepFill() {
+        val i = current
+        if (i < 0 || i >= lines.size) return
+        val v = list.findViewHolderForAdapterPosition(i)?.itemView as? FillLine ?: return
+        v.fillColor = accent
+        v.progress = fillProgress(i)
+    }
+
+    /** How much of the line has been sung: from its own start to the start of the next one (four seconds for the last line). */
+    private fun fillProgress(i: Int): Float {
+        val p = playerProvider() ?: return 0f
+        val line = lines.getOrNull(i) ?: return 0f
+        val end = lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 4000L)
+        val span = (end - line.timeMs).coerceAtLeast(1L)
+        return ((p.currentPosition - line.timeMs).toFloat() / span).coerceIn(0f, 1f)
+    }
+
     fun open(item: MediaRef, localFile: String?, seconds: Int) {
         ref = item
         fileUri = localFile
@@ -363,6 +465,20 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         songTitle.text = LrcLibUtil.trackName(item.title).ifBlank { item.title.ifBlank { item.url } }
         songArtist.text = LrcLibUtil.resolveArtist(item.title, item.author).ifBlank { item.author }
         searchField.setText(LrcLibUtil.searchQuery(item.title, item.author))
+        // the page starts on DFast's own gradient and takes the cover's colours when they are ready
+        paintArt(null)
+        if (item.thumb.isNotBlank()) {
+            coverView.visibility = View.VISIBLE
+            coverView.loadThumbnail(false, item.thumb)
+        } else {
+            coverView.visibility = View.GONE
+        }
+        artJob?.cancel()
+        artJob = scope.launch {
+            val art = withContext(Dispatchers.IO) { runCatching { artFor(item.thumb) }.getOrNull() }
+            if (ref !== item) return@launch // another song was opened while the cover was being read
+            paintArt(art)
+        }
         current = -1
         lastUserScroll = 0
         showLoading(true)
@@ -377,6 +493,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         visibility = View.VISIBLE
         handler.removeCallbacks(ticker)
         handler.post(ticker)
+        handler.removeCallbacks(fillTicker)
+        handler.post(fillTicker)
     }
 
     private fun fromFile(local: LocalLyrics.Found): LrcLibUtil.Lyrics {
@@ -388,7 +506,9 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
     fun close() {
         visibility = View.GONE
         handler.removeCallbacks(ticker)
+        handler.removeCallbacks(fillTicker)
         loadJob?.cancel()
+        artJob?.cancel()
         onClose?.invoke()
     }
 
@@ -550,7 +670,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         override fun getItemCount() = texts.size
 
         override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): LineHolder =
-            LineHolder(TextView(activity).apply {
+            LineHolder(FillLine(activity).apply {
                 // a row as wide as the list, so gravity CENTER has something to centre in: a wrap_content row
                 // is only as wide as its own words and every line sat at the left edge
                 layoutParams = RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT)
@@ -565,6 +685,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
             holder.text.textSize = if (on) 20f else 15.5f
             holder.text.setTypeface(holder.text.typeface, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             holder.text.setTextColor(if (on) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt())
+            holder.text.fillColor = accent
+            holder.text.progress = 0f
             holder.text.setOnClickListener {
                 val ms = times.getOrNull(position) ?: return@setOnClickListener
                 playerProvider()?.let { p ->
@@ -580,23 +702,96 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
     }
 }
 
-/** One row of the lyrics list: a text view that the adapter styles and colours. */
-private class LineHolder(val text: TextView) : RecyclerView.ViewHolder(text)
+/** One row of the lyrics list: a line of words that can be filled as it is sung. */
+private class LineHolder(val text: FillLine) : RecyclerView.ViewHolder(text)
 
-/** Foot fade that is invisible over the page: the page's own bottom colours with an alpha ramp on top. */
-private class FootFade(context: android.content.Context, private val left: Int, private val right: Int) : View(context) {
-    private val colour = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private val into = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+/** What a cover gives the page: the blurred wash for the page, and the colour the sung line fills with. */
+private class Art(val wash: Bitmap, val accent: Int)
 
-    override fun onDraw(canvas: android.graphics.Canvas) {
-        if (width == 0 || height == 0) return
-        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        colour.shader = android.graphics.LinearGradient(0f, 0f, width.toFloat(), 0f, left, right, android.graphics.Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), colour)
-        mask.shader = android.graphics.LinearGradient(0f, 0f, 0f, height.toFloat(), 0x00000000, 0xFF000000.toInt(), android.graphics.Shader.TileMode.CLAMP)
+/**
+ * One lyric line. The words are drawn once in the line's own colour, then again in the cover's colour clipped to the
+ * part already sung, with a dot riding the edge. The fill follows the line's own reading direction: Arabic fills from
+ * the right, English from the left.
+ */
+private class FillLine(context: android.content.Context) : TextView(context) {
+    var progress = 0f
+        set(v) { val c = v.coerceIn(0f, 1f); if (c != field) { field = c; invalidate() } }
+    var fillColor = 0xFF9D86FF.toInt()
+        set(v) { if (v != field) { field = v; invalidate() } }
+
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val p = progress
+        if (p <= 0f) return
+        val lay = layout ?: return
+        if (lay.lineCount <= 0) return
+        var left = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        for (i in 0 until lay.lineCount) {
+            left = minOf(left, lay.getLineLeft(i))
+            right = maxOf(right, lay.getLineRight(i))
+        }
+        val w = right - left
+        if (w <= 0f) return
+        val fromRight = isRtl(text)
+        val edge = if (fromRight) right - w * p else left + w * p
+        val keep = paint.color
+        paint.color = fillColor
+        canvas.save()
+        canvas.translate(compoundPaddingLeft.toFloat(), extendedPaddingTop.toFloat())
+        canvas.clipRect(if (fromRight) edge else left, 0f, if (fromRight) right else edge, lay.height.toFloat())
+        lay.draw(canvas)
+        canvas.restore()
+        paint.color = keep
+        if (p < 0.995f) {
+            dot.color = fillColor
+            canvas.drawCircle(compoundPaddingLeft + edge, extendedPaddingTop + lay.height / 2f, 3f * resources.displayMetrics.density, dot)
+        }
+    }
+
+    /** A line written in Arabic, Hebrew or another right-to-left script fills from the right. */
+    private fun isRtl(s: CharSequence) = rtlChars.containsMatchIn(s)
+
+    private companion object {
+        val rtlChars = Regex("[\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF]")
+    }
+}
+
+/**
+ * The list of words with its foot dissolved into the page. The fade is a mask on the words themselves, not a strip of
+ * colour drawn over them, so it fades into whatever the page shows (the cover wash or the gradient) and cannot appear
+ * as a band of its own.
+ */
+private class FadeBox(context: android.content.Context, private val fadePx: Int) : FrameLayout(context) {
+    private val mask = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val into = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+
+    override fun dispatchDraw(canvas: Canvas) {
+        val h = height.toFloat()
+        if (h <= 0f || fadePx <= 0) { super.dispatchDraw(canvas); return }
+        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), h, null)
+        super.dispatchDraw(canvas)
+        mask.shader = android.graphics.LinearGradient(0f, h - fadePx, 0f, h, 0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
         mask.xfermode = into
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), mask)
+        canvas.drawRect(0f, 0f, width.toFloat(), h, mask)
+        mask.xfermode = null
         canvas.restoreToCount(layer)
+    }
+}
+
+/** The song's cover as a circle: the square thumbnail is clipped on the way to the screen, so no second bitmap is made. */
+private class CircleCover(context: android.content.Context) : ImageView(context) {
+    private val clip = Path()
+
+    override fun onDraw(canvas: Canvas) {
+        if (width == 0 || height == 0) { super.onDraw(canvas); return }
+        clip.reset()
+        clip.addCircle(width / 2f, height / 2f, minOf(width, height) / 2f, Path.Direction.CW)
+        val save = canvas.save()
+        canvas.clipPath(clip)
+        super.onDraw(canvas)
+        canvas.restoreToCount(save)
     }
 }

@@ -1,23 +1,15 @@
-<!-- whatsnew-for: 1.0.4 -->
+<!-- whatsnew-for: 1.0.5 -->
 <!-- whatsnew:ar -->
-- إصلاح انهيار التشغيل: فتح أغنية والمشغّل متوقف، أو إغلاق التطبيق بعد بدء أغنية مباشرة، لم يعد يترك خدمة التشغيل بلا إشعارها الأمامي، وهو ما كان يجعل أندرويد يوقف التطبيق.
-- «التالي» والتشغيل التلقائي يتبعان ترتيب يوتيوب نفسه، وفتح أغنية من البحث أو من أي قائمة يبدأ جلسة جديدة.
-- صفحة كلمات جديدة داخل المشغّل: كلمات الأغنية التي تشغّلها والسطر الحالي قريب من منتصف الشاشة، والضغط على أي سطر ينقلك إلى موضعه. تُقرأ الكلمات من ملف الهاتف أولًا ثم من lrclib، ولا تُقبل إلا الأغنية نفسها.
-- تحضير محرك yt-dlp في الخلفية بعد بدء التطبيق والاحتفاظ ببيانات المشغّل بين التشغيلات، فيبدأ التشغيل أسرع.
-- مخطط الجودة في بطاقة التنزيل يتبع ألوان الثيم، فأصبح مقروءًا في الثيم الفاتح كما في الداكن.
-- تلاشي الكلمات أسفل الصفحة صار بلون الصفحة بدل الأسود، فلم تعد تظهر حافة داكنة عند نهاية الكلمات.
-- عدّادات قائمة التشغيل والتنزيلات تستخدم صيغ الجمع الصحيحة، ومنها المثنى والجمع في العربية.
-- أحجام الملفات تُعرض بوحدة مترجمة بدل MB وGB، وصفحة «محفوظ بدون إنترنت» تقول ما تعرضه فعلًا.
-- أسهم الرجوع تشير إلى اليمين في الواجهة العربية، ولكل تبويب فارغ في التنزيلات سطره الخاص.
+- صفحة الكلمات تحمل الآن غلاف الأغنية داخل البطاقة، وتأخذ ألوانها من الغلاف نفسه كما في شاشة التشغيل: غلاف مموّه بشفافية خفيفة، ولون الغلاف في السطر الذي يُغنّى.
+- السطر الحالي يُملأ بلون الغلاف مع تقدّم الغناء، من اليمين في العربية ومن اليسار في غيرها، مع نقطة على حدّ الملء.
+- الكلمات متاحة أثناء البثّ قبل التنزيل: الزرّ في مكانه نفسه وبهيئته نفسها، ويعمل للأغنية المحفوظة والبثّ معًا.
+- إذا لم تُطابق الأغنية، تُعرض خانة البحث مع اسم الأغنية معبّأً مسبقًا بدل عرض كلمات أغنية أخرى.
+- تلاشي الكلمات أسفل الصفحة صار جزءًا من الصفحة نفسها، فلا تظهر حافة داكنة عند نهاية الكلمات.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback crash fix: opening a song while the player is paused, or closing the app right after starting one, no longer leaves the playback service without its foreground notification, which is what made Android stop the app.
-- Next and autoplay follow YouTube's own order, and opening a song from search or any list starts a fresh session.
-- A new lyrics page inside the player: the words of the song you are playing, with the current line near the middle of the screen; tap any line to jump to it. Lyrics come from the file on the phone first, then from lrclib, and only the same song is accepted.
-- yt-dlp is prepared in the background after start-up and keeps its player data between plays, so playback starts faster.
-- The quality chart in the download card follows the theme now, so it is readable in the light theme as well as the dark one.
-- The fade under the lyrics is the page colour instead of black, so the dark band at the end of the words is gone.
-- The play queue and download counters use the correct plural forms, including the Arabic dual and plural.
-- File sizes show a translated unit instead of a bare MB or GB, and the offline page says what it really lists.
-- Back arrows point right across the Arabic interface, and each empty download tab has its own line.
+- The lyrics page now shows the song's cover inside the card and takes its colours from that cover, as the player screen does: a softly blurred cover at low opacity, and the cover's own colour on the line being sung.
+- The current line fills in the cover's colour as the song moves through it, from the right for Arabic and from the left otherwise, with a dot riding the edge.
+- Lyrics are available while streaming, before a download: the button keeps its place and its look, and works for a saved song and a stream alike.
+- When no song matches, the search box is shown with the song's name already in it instead of another song's words.
+- The fade under the words is part of the page itself now, so no dark edge appears at the end of the lyrics.
 <!-- /whatsnew -->

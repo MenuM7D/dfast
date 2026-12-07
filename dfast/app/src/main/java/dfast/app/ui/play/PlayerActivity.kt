@@ -892,10 +892,10 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 
-    /** The lyrics page needs a song that is on the phone: nothing to read for a stream. */
+    /** The lyrics page works for a stream as well as a saved song: the words come from the file on the phone when there is one, otherwise from lrclib. */
     private fun updateLyricsBtn() {
         if (!::lyricsBtn.isInitialized) return
-        lyricsBtn.visibility = if (audioOnly && localUri != null) View.VISIBLE else View.GONE
+        lyricsBtn.visibility = if (audioOnly) View.VISIBLE else View.GONE
     }
 
     private fun openLyrics() {
@@ -1209,7 +1209,7 @@ class PlayerActivity : AppCompatActivity() {
         chips.addView(videoChip); chips.addView(audioChip); chips.addView(speedChip)
         col.addView(chips)
 
-        // the way into the lyrics page: only for a song that is on the phone, in the audio view
+        // the way into the lyrics page, in the audio view: a saved song or a stream, in the same place and the same look
         lyricsBtn = TextView(this).apply {
             text = getString(R.string.lyrics); textSize = 13f; gravity = Gravity.CENTER
             setTextColor(OrbitColors.pillText(this@PlayerActivity)); compoundDrawablePadding = dp(8)
