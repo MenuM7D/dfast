@@ -50,8 +50,9 @@ class LyricsPageSourceTest {
         assertTrue(page.contains("p.seekTo(ms)"))
     }
 
-    @Test fun thePageIsReachedFromThePlayerOnlyForASongOnThePhone() {
-        assertTrue(activity.contains("lyricsBtn.visibility = if (audioOnly && localUri != null) View.VISIBLE else View.GONE"))
+    @Test fun thePageIsReachedFromThePlayerForASavedSongAndForAStream() {
+        // the words of a stream come from lrclib, so the button no longer waits for a file on the phone
+        assertTrue(activity.contains("lyricsBtn.visibility = if (audioOnly) View.VISIBLE else View.GONE"))
         assertTrue(activity.contains("addContentView(page, android.widget.FrameLayout.LayoutParams(-1, -1))"))
         assertTrue("back closes the page before it leaves the player", activity.contains("if (lyricsPage?.visibility == View.VISIBLE)"))
     }
@@ -92,9 +93,27 @@ class LyricsPageSourceTest {
 
     @Test fun theLastLineIsNeverCutByTheTransport() {
         assertTrue("room under the words", page.contains("setPadding(dp(18), dp(8), dp(18), dp(72))"))
-        // the fade at the foot is the page colour, not black, so the words end on no band at all
-        assertTrue("a soft fade at the foot of the words", page.contains("FootFade(activity, 0xFF2E278E.toInt(), 0xFF362D9C.toInt())"))
+        // the fade at the foot is a mask on the words themselves, so it dissolves into whatever the page shows
+        // (the cover wash or the gradient) and can never appear as a band of its own
+        assertTrue("a soft fade at the foot of the words", page.contains("FadeBox(activity, dp(56))"))
+        assertTrue("the fade is a mask, not a strip of colour", page.contains("PorterDuff.Mode.DST_IN"))
         assertTrue("no dark band at the foot", !page.contains("0x99000000"))
+        assertTrue("no fixed purple band left over", !page.contains("0xFF2E278E"))
+    }
+
+    @Test fun thePageTakesItsColoursFromTheCoverAndKeepsTheGradientWithoutOne() {
+        assertTrue("a cover is turned into a wash and a colour once per address", page.contains("artCache.get(url)"))
+        assertTrue("the colour comes from the cover's own palette", page.contains("CoverGlass.palette(px, ACCENT_DEFAULT)"))
+        assertTrue("a song with no artwork keeps DFast's gradient", page.contains("wash.alpha = 0f"))
+        assertTrue("the card shows the cover as a circle", page.contains("CircleCover(activity)"))
+    }
+
+    @Test fun theSungLineFillsInTheCoverColourInItsOwnDirection() {
+        assertTrue("the current line is a filling line", page.contains("private class FillLine"))
+        assertTrue("the words are drawn a second time through a clip", page.contains("lay.draw(canvas)"))
+        assertTrue("the fill is driven from the player's position", page.contains("fun fillProgress("))
+        assertTrue("Arabic fills from the right", page.contains("rtlChars"))
+        assertTrue("the dot rides the edge", page.contains("drawCircle(compoundPaddingLeft + edge"))
     }
 
     @Test fun theCardShowsTheResolvedTrackAndArtist() {
