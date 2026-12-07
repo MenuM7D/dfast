@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Dialog
 import android.net.Uri
 import android.os.Bundle
+import android.graphics.drawable.BitmapDrawable
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.View
@@ -32,9 +33,14 @@ import dfast.app.R
 import dfast.app.database.models.DownloadItem
 import dfast.app.database.viewmodel.ResultViewModel
 import dfast.app.util.Extensions.convertToTimestamp
+import dfast.app.util.Extensions.loadThumbnail
 import dfast.app.util.Extensions.toStringTimeStamp
 import dfast.app.util.extractors.LrcLibUtil
 import dfast.app.util.VideoPlayerUtil
+import dfast.app.ui.play.CircleCover
+import dfast.app.ui.play.FillLine
+import dfast.app.ui.play.LyricsArt
+import dfast.app.ui.play.LyricsCover
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
@@ -72,6 +78,8 @@ class LyricsBottomSheetDialog(
     private lateinit var playBtn: MaterialButton
     private lateinit var audioLoading: View
     private var streamFetching = true
+    private lateinit var coverView: CircleCover
+    private var art: LyricsArt? = null
     private lateinit var offsetSection: View
     private lateinit var offsetValue: TextView
     private lateinit var embedSwitch: MaterialSwitch
@@ -131,6 +139,8 @@ class LyricsBottomSheetDialog(
         embedSwitch = view.findViewById(R.id.embed_lyrics)
         saveLrcSwitch = view.findViewById(R.id.save_lrc)
 
+        coverView = view.findViewById(R.id.lyrics_cover)
+        applyArt()
         setupList()
         setupPlayer(view)
         setupOffset(view)
@@ -146,6 +156,28 @@ class LyricsBottomSheetDialog(
     override fun onDestroy() {
         if (::player.isInitialized) player.release()
         super.onDestroy()
+    }
+
+    /**
+     * The same identity as the player's lyrics page: the song's cover in the header as a circle, the cover's blurred
+     * wash behind the words, and the cover's own colour in the line being sung.
+     */
+    private fun applyArt() {
+        val url = item.thumb
+        if (url.isBlank()) {
+            coverView.visibility = View.GONE
+            return
+        }
+        coverView.visibility = View.VISIBLE
+        coverView.loadThumbnail(false, url)
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) { runCatching { LyricsCover.load(requireContext(), url) }.getOrNull() }
+            if (!isAdded || found == null) return@launch
+            art = found
+            adapter.accent = found.accent
+            lyricsList.background = BitmapDrawable(resources, found.wash).apply { alpha = 64 }
+            adapter.notifyDataSetChanged()
+        }
     }
 
     private fun setupList() {
@@ -213,7 +245,8 @@ class LyricsBottomSheetDialog(
                     if (seek.isEnabled) seek.value = position.coerceIn(0, seek.valueTo.toLong()).toFloat()
                 }
                 updateCurrentLine(position)
-                delay(100)
+                updateFill(position)
+                delay(40)
             }
         }
     }
@@ -375,6 +408,20 @@ class LyricsBottomSheetDialog(
         if (idx >= 0 && System.currentTimeMillis() - lastUserScroll > 3000) scrollToCenter(idx)
     }
 
+    /** The sung line fills in the cover's colour, from its own timestamp to the next one (four seconds for the last). */
+    private fun updateFill(position: Long) {
+        val synced = lyrics?.synced ?: return
+        if (synced.isEmpty()) return
+        val idx = adapter.current
+        if (idx !in synced.indices) return
+        val v = lyricsList.findViewHolderForAdapterPosition(idx)?.itemView as? FillLine ?: return
+        val start = synced[idx].timeMs + offset
+        val end = if (idx + 1 < synced.size) synced[idx + 1].timeMs + offset else start + 4000L
+        val span = (end - start).coerceAtLeast(1L)
+        v.fillColor = art?.accent ?: LyricsCover.ACCENT_DEFAULT
+        v.progress = ((position - start).toFloat() / span).coerceIn(0f, 1f)
+    }
+
     private fun scrollToCenter(position: Int) {
         val scroller = object : LinearSmoothScroller(requireContext()) {
             override fun calculateDtToFit(viewStart: Int, viewEnd: Int, boxStart: Int, boxEnd: Int, snapPreference: Int): Int {
@@ -481,10 +528,11 @@ class LyricsBottomSheetDialog(
     ) : RecyclerView.Adapter<LyricsAdapter.Holder>() {
         private var lines: List<String> = emptyList()
         private var highlight = false
+        var accent = LyricsCover.ACCENT_DEFAULT
         var current = -1
             private set
 
-        class Holder(val text: TextView) : RecyclerView.ViewHolder(text)
+        class Holder(val text: FillLine) : RecyclerView.ViewHolder(text)
 
         @SuppressLint("NotifyDataSetChanged")
         fun submit(newLines: List<String>, highlightCurrent: Boolean) {
@@ -502,7 +550,7 @@ class LyricsBottomSheetDialog(
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val tv = LayoutInflater.from(parent.context).inflate(R.layout.lyrics_line_item, parent, false) as TextView
+            val tv = LayoutInflater.from(parent.context).inflate(R.layout.lyrics_line_item, parent, false) as FillLine
             return Holder(tv).also { h ->
                 tv.setOnClickListener {
                     val pos = h.bindingAdapterPosition
@@ -519,6 +567,8 @@ class LyricsBottomSheetDialog(
         private fun bind(holder: Holder, position: Int, animate: Boolean) {
             val tv = holder.text
             tv.text = lines[position]
+            tv.fillColor = accent
+            tv.progress = 0f
             val active = !highlight || position == current
             val alpha = if (active) 1f else 0.4f
             val scale = if (highlight && active) 1.1f else 1f

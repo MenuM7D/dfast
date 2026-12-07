@@ -2,19 +2,11 @@ package dfast.app.ui.play
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
-import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -29,10 +21,7 @@ import androidx.media3.common.Player
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
-import com.squareup.picasso.Picasso
 import dfast.app.R
-import dfast.app.util.CoverGlass
-import dfast.app.util.CoverStore
 import dfast.app.util.Extensions.loadThumbnail
 import dfast.app.util.LocalLyrics
 import dfast.app.util.MediaRef
@@ -64,13 +53,11 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         val PILL = 0xFFFFFFFF.toInt()
         val PILL_TEXT = 0xFF1B1470.toInt()
         /** the accent the app already uses when a song has no cover colour to take */
-        val ACCENT_DEFAULT = 0xFF9D86FF.toInt()
+        val ACCENT_DEFAULT = LyricsCover.ACCENT_DEFAULT
         /** how much of the blurred cover shows through the page: a wash, not a picture */
         const val WASH_ALPHA = 0.40f
         /** the page's dark base, tinted by the cover's hue before the wash goes over it */
         val BASE_DARK = 0xFF0B0B10.toInt()
-        /** one entry per cover address: the wash and the colours are made once, never per frame */
-        val artCache = LruCache<String, Art>(4)
     }
 
     var onClose: (() -> Unit)? = null
@@ -401,25 +388,8 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
 
     // ---- the cover: the page's wash, the fill's colour, and the circle in the card ----
 
-    /** Reads a cover once per address (memory, then disk, then the web) and turns it into a wash and a colour. Blocking: call it on an IO thread. */
-    private fun artFor(url: String): Art? {
-        if (url.isBlank()) return null
-        artCache.get(url)?.let { return it }
-        val src = CoverStore.resolve(activity, url)
-        val cover = runCatching { Picasso.get().load(src).resize(256, 256).centerCrop().get() }.getOrNull() ?: return null
-        val small = Bitmap.createScaledBitmap(cover, 64, 64, true)
-        val px = IntArray(64 * 64)
-        small.getPixels(px, 0, 64, 0, 0, 64, 64)
-        val accent = CoverGlass.palette(px, ACCENT_DEFAULT)[0]
-        // the blur: shrink the cover to almost nothing and let the screen stretch it back
-        val wash = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(small, 8, 8, true), 48, 48, true)
-        val art = Art(wash, accent)
-        artCache.put(url, art)
-        return art
-    }
-
     /** The page's identity: a dark base in the cover's hue with the blurred cover over it at low opacity. No artwork keeps DFast's own gradient. */
-    private fun paintArt(art: Art?) {
+    private fun paintArt(art: LyricsArt?) {
         if (art == null) {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1B1470.toInt(), 0xFF4A3FE0.toInt(), 0xFFA06BFF.toInt()))
             wash.setImageDrawable(null)
@@ -475,7 +445,7 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
         }
         artJob?.cancel()
         artJob = scope.launch {
-            val art = withContext(Dispatchers.IO) { runCatching { artFor(item.thumb) }.getOrNull() }
+            val art = withContext(Dispatchers.IO) { runCatching { LyricsCover.load(activity, item.thumb) }.getOrNull() }
             if (ref !== item) return@launch // another song was opened while the cover was being read
             paintArt(art)
         }
@@ -704,94 +674,3 @@ class LyricsPage(private val activity: Activity) : FrameLayout(activity) {
 
 /** One row of the lyrics list: a line of words that can be filled as it is sung. */
 private class LineHolder(val text: FillLine) : RecyclerView.ViewHolder(text)
-
-/** What a cover gives the page: the blurred wash for the page, and the colour the sung line fills with. */
-private class Art(val wash: Bitmap, val accent: Int)
-
-/**
- * One lyric line. The words are drawn once in the line's own colour, then again in the cover's colour clipped to the
- * part already sung, with a dot riding the edge. The fill follows the line's own reading direction: Arabic fills from
- * the right, English from the left.
- */
-private class FillLine(context: android.content.Context) : TextView(context) {
-    var progress = 0f
-        set(v) { val c = v.coerceIn(0f, 1f); if (c != field) { field = c; invalidate() } }
-    var fillColor = 0xFF9D86FF.toInt()
-        set(v) { if (v != field) { field = v; invalidate() } }
-
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val p = progress
-        if (p <= 0f) return
-        val lay = layout ?: return
-        if (lay.lineCount <= 0) return
-        var left = Float.MAX_VALUE
-        var right = -Float.MAX_VALUE
-        for (i in 0 until lay.lineCount) {
-            left = minOf(left, lay.getLineLeft(i))
-            right = maxOf(right, lay.getLineRight(i))
-        }
-        val w = right - left
-        if (w <= 0f) return
-        val fromRight = isRtl(text)
-        val edge = if (fromRight) right - w * p else left + w * p
-        val keep = paint.color
-        paint.color = fillColor
-        canvas.save()
-        canvas.translate(compoundPaddingLeft.toFloat(), extendedPaddingTop.toFloat())
-        canvas.clipRect(if (fromRight) edge else left, 0f, if (fromRight) right else edge, lay.height.toFloat())
-        lay.draw(canvas)
-        canvas.restore()
-        paint.color = keep
-        if (p < 0.995f) {
-            dot.color = fillColor
-            canvas.drawCircle(compoundPaddingLeft + edge, extendedPaddingTop + lay.height / 2f, 3f * resources.displayMetrics.density, dot)
-        }
-    }
-
-    /** A line written in Arabic, Hebrew or another right-to-left script fills from the right. */
-    private fun isRtl(s: CharSequence) = rtlChars.containsMatchIn(s)
-
-    private companion object {
-        val rtlChars = Regex("[\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF]")
-    }
-}
-
-/**
- * The list of words with its foot dissolved into the page. The fade is a mask on the words themselves, not a strip of
- * colour drawn over them, so it fades into whatever the page shows (the cover wash or the gradient) and cannot appear
- * as a band of its own.
- */
-private class FadeBox(context: android.content.Context, private val fadePx: Int) : FrameLayout(context) {
-    private val mask = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val into = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-
-    override fun dispatchDraw(canvas: Canvas) {
-        val h = height.toFloat()
-        if (h <= 0f || fadePx <= 0) { super.dispatchDraw(canvas); return }
-        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), h, null)
-        super.dispatchDraw(canvas)
-        mask.shader = android.graphics.LinearGradient(0f, h - fadePx, 0f, h, 0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
-        mask.xfermode = into
-        canvas.drawRect(0f, 0f, width.toFloat(), h, mask)
-        mask.xfermode = null
-        canvas.restoreToCount(layer)
-    }
-}
-
-/** The song's cover as a circle: the square thumbnail is clipped on the way to the screen, so no second bitmap is made. */
-private class CircleCover(context: android.content.Context) : ImageView(context) {
-    private val clip = Path()
-
-    override fun onDraw(canvas: Canvas) {
-        if (width == 0 || height == 0) { super.onDraw(canvas); return }
-        clip.reset()
-        clip.addCircle(width / 2f, height / 2f, minOf(width, height) / 2f, Path.Direction.CW)
-        val save = canvas.save()
-        canvas.clipPath(clip)
-        super.onDraw(canvas)
-        canvas.restoreToCount(save)
-    }
-}
