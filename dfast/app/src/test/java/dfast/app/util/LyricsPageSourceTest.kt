@@ -17,6 +17,8 @@ class LyricsPageSourceTest {
     private val page = src("ui/play/LyricsPage.kt")
     private val activity = src("ui/play/PlayerActivity.kt")
     private val local = src("util/LocalLyrics.kt")
+    /** the parts both lyrics surfaces share: the filling line, the fade mask, the circle and the cover wash */
+    private val look = src("ui/play/LyricsLook.kt")
 
     @Test fun readsTheFileOnThePhoneBeforeTheNetwork() {
         val file = page.indexOf("LocalLyrics.read(")
@@ -96,24 +98,32 @@ class LyricsPageSourceTest {
         // the fade at the foot is a mask on the words themselves, so it dissolves into whatever the page shows
         // (the cover wash or the gradient) and can never appear as a band of its own
         assertTrue("a soft fade at the foot of the words", page.contains("FadeBox(activity, dp(56))"))
-        assertTrue("the fade is a mask, not a strip of colour", page.contains("PorterDuff.Mode.DST_IN"))
+        assertTrue("the fade is a mask, not a strip of colour", look.contains("PorterDuff.Mode.DST_IN"))
         assertTrue("no dark band at the foot", !page.contains("0x99000000"))
         assertTrue("no fixed purple band left over", !page.contains("0xFF2E278E"))
     }
 
     @Test fun thePageTakesItsColoursFromTheCoverAndKeepsTheGradientWithoutOne() {
-        assertTrue("a cover is turned into a wash and a colour once per address", page.contains("artCache.get(url)"))
-        assertTrue("the colour comes from the cover's own palette", page.contains("CoverGlass.palette(px, ACCENT_DEFAULT)"))
+        assertTrue("a cover is turned into a wash and a colour once per address", look.contains("cache.get(url)"))
+        assertTrue("the colour comes from the cover's own palette", look.contains("CoverGlass.palette(px, ACCENT_DEFAULT)"))
         assertTrue("a song with no artwork keeps DFast's gradient", page.contains("wash.alpha = 0f"))
         assertTrue("the card shows the cover as a circle", page.contains("CircleCover(activity)"))
     }
 
     @Test fun theSungLineFillsInTheCoverColourInItsOwnDirection() {
-        assertTrue("the current line is a filling line", page.contains("private class FillLine"))
-        assertTrue("the words are drawn a second time through a clip", page.contains("lay.draw(canvas)"))
+        assertTrue("the current line is a filling line", look.contains("class FillLine"))
+        assertTrue("the words are drawn a second time through a clip", look.contains("lay.draw(canvas)"))
         assertTrue("the fill is driven from the player's position", page.contains("fun fillProgress("))
-        assertTrue("Arabic fills from the right", page.contains("rtlChars"))
-        assertTrue("the dot rides the edge", page.contains("drawCircle(compoundPaddingLeft + edge"))
+        assertTrue("Arabic fills from the right", look.contains("rtlChars"))
+        assertTrue("the dot rides the edge", look.contains("drawCircle(compoundPaddingLeft + edge"))
+    }
+
+    @Test fun theDownloadCardSheetShowsTheSameLyricsLook() {
+        val sheet = src("ui/downloadcard/LyricsBottomSheetDialog.kt")
+        assertTrue("the sheet shows the cover in its header", sheet.contains("R.id.lyrics_cover"))
+        assertTrue("the sheet uses the same wash and colour", sheet.contains("LyricsCover.load("))
+        assertTrue("the sheet's lines are filling lines", sheet.contains("R.layout.lyrics_line_item, parent, false) as FillLine"))
+        assertTrue("the sheet drives the fill from the preview player", sheet.contains("fun updateFill("))
     }
 
     @Test fun theCardShowsTheResolvedTrackAndArtist() {
