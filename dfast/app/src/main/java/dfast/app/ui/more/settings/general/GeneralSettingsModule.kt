@@ -363,7 +363,7 @@ object GeneralSettingsModule : SettingModule {
                     summary = if (value.isNullOrBlank()) {
                         s
                     }else {
-                        "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                        "${s}\n[${entries.getOrElse(entryValues.indexOf(value)) { "" }}]"
                     }
                     setOnPreferenceChangeListener { _, newValue ->
                         host.hostLifecycleOwner.lifecycleScope.launch {
@@ -374,7 +374,7 @@ object GeneralSettingsModule : SettingModule {
                             summary = if ((newValue as String).isBlank()) {
                                 s
                             }else {
-                                "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                                "${s}\n[${entries.getOrElse(entryValues.indexOf(value)) { "" }}]"
                             }
                             host.findPref("api_key")?.isVisible = newValue == "yt_api"
                             host.refreshUI()
@@ -426,18 +426,19 @@ object GeneralSettingsModule : SettingModule {
                 }
             }
             "search_engine" -> {
+                dfast.app.util.SearchEngines.sanitize(context)
                 (pref as ListPreference).apply {
                     val s = context.getString(R.string.preferred_search_engine_summary)
                     summary = if (value.isNullOrBlank()) {
                         s
                     }else {
-                        "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                        "${s}\n[${entries.getOrElse(entryValues.indexOf(value)) { "" }}]"
                     }
                     setOnPreferenceChangeListener { _, newValue ->
                         summary = if ((newValue as String).isBlank()) {
                             s
                         }else {
-                            "${s}\n[${entries[entryValues.indexOf(newValue)]}]"
+                            "${s}\n[${entries.getOrElse(entryValues.indexOf(newValue)) { "" }}]"
                         }
                         host.refreshUI()
                         true

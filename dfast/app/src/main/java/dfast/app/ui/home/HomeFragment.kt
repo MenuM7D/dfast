@@ -501,6 +501,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             searchHomeBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
             par.addView(searchHomeBox, 0)
         }
+        dfast.app.util.SearchEngines.sanitize(requireContext())
         val providers = resources.getStringArray(R.array.search_engines)
         val providersValues = resources.getStringArray(R.array.search_engines_values).toMutableList()
 

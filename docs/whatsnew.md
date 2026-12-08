@@ -1,15 +1,9 @@
-<!-- whatsnew-for: 1.0.5.1-beta -->
+<!-- whatsnew-for: 1.0.5.3-beta -->
 <!-- whatsnew:ar -->
-- صفحة الكلمات تحمل الآن غلاف الأغنية داخل البطاقة، وتأخذ ألوانها من الغلاف نفسه كما في شاشة التشغيل: غلاف مموّه بشفافية خفيفة، ولون الغلاف في السطر الذي يُغنّى.
-- السطر الحالي يُملأ بلون الغلاف مع تقدّم الغناء، من اليمين في العربية ومن اليسار في غيرها، مع نقطة على حدّ الملء.
-- الكلمات متاحة أثناء البثّ قبل التنزيل: الزرّ في مكانه نفسه وبهيئته نفسها، ويعمل للأغنية المحفوظة والبثّ معًا.
-- إذا لم تُطابق الأغنية، تُعرض خانة البحث مع اسم الأغنية معبّأً مسبقًا بدل عرض كلمات أغنية أخرى.
-- تلاشي الكلمات أسفل الصفحة صار جزءًا من الصفحة نفسها، فلا تظهر حافة داكنة عند نهاية الكلمات.
+- البحث يعرض الآن ثلاث منصّات فقط: يوتيوب، ويوتيوب ميوزك، وساوند كلاود، وأُزيلت بقيّة المنصّات من شاشة البحث.
+- إعداد محرّك البحث الافتراضي صار يعرض المنصّات الثلاث نفسها، ومن كان محرّكه منصّة أُزيلت يعود تلقائيًّا إلى يوتيوب.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The lyrics page now shows the song's cover inside the card and takes its colours from that cover, as the player screen does: a softly blurred cover at low opacity, and the cover's own colour on the line being sung.
-- The current line fills in the cover's colour as the song moves through it, from the right for Arabic and from the left otherwise, with a dot riding the edge.
-- Lyrics are available while streaming, before a download: the button keeps its place and its look, and works for a saved song and a stream alike.
-- When no song matches, the search box is shown with the song's name already in it instead of another song's words.
-- The fade under the words is part of the page itself now, so no dark edge appears at the end of the lyrics.
+- Search now offers three platforms only: YouTube, YouTube Music and SoundCloud. Every other platform is gone from the search screen.
+- The default search engine setting lists the same three, and a saved choice of a removed platform falls back to YouTube on its own.
 <!-- /whatsnew -->
