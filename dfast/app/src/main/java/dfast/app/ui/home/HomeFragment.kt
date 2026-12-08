@@ -336,6 +336,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }else if (newState == SearchView.TransitionState.HIDING){
                 mainActivity?.showBottomNavigation()
             } else if (newState == SearchView.TransitionState.HIDDEN) {
+                // back to the app's own keyboard behaviour once the panel is gone
+                activity?.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
                 appBarLayout?.setExpanded(true, true)
             }
         }
@@ -591,6 +593,12 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         searchView!!.addTransitionListener { _, _, newState ->
             if (newState == SearchView.TransitionState.SHOWN) {
+                // The panel is a search screen: keep the IME up for as long as it is open. Asking the field alone
+                // was ignored by the window, so the window is told the IME belongs on screen while the panel shows.
+                activity?.window?.setSoftInputMode(
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                        android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                )
                 val currentProvider = sharedPreferences?.getString("search_engine", "ytsearch")
                 providersChipGroup?.children?.forEach {
                     val tmp = providersChipGroup?.findViewById<Chip>(it.id)
@@ -629,6 +637,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             if (field.hasFocus() && field.isShown) {
                                 imm?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
                             }
+                            android.util.Log.d("DFastSearch", "ime ask at " + delay + " focus=" + field.hasFocus() + " shown=" + field.isShown + " immActive=" + (imm?.isActive ?: false))
                         }, delay)
                     }
                 }
