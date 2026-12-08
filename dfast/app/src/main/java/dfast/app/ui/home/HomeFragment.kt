@@ -503,11 +503,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val chipsHolder = providersChipGroup?.parent as? android.view.ViewGroup
             if (chipsHolder != null && chipsHolder.parent === par) {
                 par.removeView(chipsHolder)
+                providerRowHolder = chipsHolder
                 searchHomeBox!!.addView(chipsHolder, LinearLayout.LayoutParams(-1, -2))
             }
             val divider = requireView().findViewById<android.view.View>(R.id.chipGroupDivider)
             if (divider != null && divider.parent === par) {
                 par.removeView(divider)
+                providerRowDivider = divider
                 searchHomeBox!!.addView(divider, LinearLayout.LayoutParams(-1, -2))
             }
             par.addView(searchHomeBox, 0)
@@ -677,6 +679,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     @SuppressLint("InflateParams")
 
     private var searchHomeBox: LinearLayout? = null
+    private var providerRowHolder: android.view.View? = null
+    private var providerRowDivider: android.view.View? = null
     private var trendingCache: List<String>? = null
     private var homeToken = 0
 
@@ -728,6 +732,14 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }
             if (tk != homeToken) return@launch
             box.removeAllViews()
+            providerRowHolder?.let { h ->
+                (h.parent as? android.view.ViewGroup)?.removeView(h)
+                box.addView(h, 0, LinearLayout.LayoutParams(-1, -2))
+            }
+            providerRowDivider?.let { dv ->
+                (dv.parent as? android.view.ViewGroup)?.removeView(dv)
+                box.addView(dv, 1, LinearLayout.LayoutParams(-1, -2))
+            }
             if (hist.isNotEmpty()) {
                 box.addView(head(getString(R.string.o_recent_searches)) { resultViewModel.deleteAllSearchQueryHistory(); refreshSearchHome() })
                 box.addView(chips(hist))
