@@ -559,10 +559,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     tmp.setChipIconResource(res)
                     tmp.isChipIconVisible = true
                     tmp.chipIconSize = 16f * resources.displayMetrics.density
-                    tmp.chipIconTint = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.ink(requireContext()))
                     // A checkable chip swaps in a tick when it is selected. Keep the platform's own mark instead,
                     // so the selected chip is the same logo tinted for the selected state in either theme.
                     tmp.checkedIcon = androidx.core.content.ContextCompat.getDrawable(requireContext(), res)
+                    // both tints are the label's own state list and are set after the icons exist, so the
+                    // selected chip draws its brand mark in the accent ink (#14102E) in both themes
+                    tmp.chipIconTint = label
+                    tmp.checkedIconTint = label
                 }
             }
 
