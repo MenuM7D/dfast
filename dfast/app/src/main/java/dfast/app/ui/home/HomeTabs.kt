@@ -116,7 +116,10 @@ object HomeTabs {
         // and a halo with a bright bottom edge on the dark one. It now starts below that strip and is clipped to the
         // hero, so the halo still sits around the wordmark and never reaches the chips.
         box.clipChildren = true
-        val glow = View(ctx).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x00000000)).apply { gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = 190 * d; colors = intArrayOf(0x596E5AFF, 0x00000000); setGradientCenter(0.5f, 0.5f) } }
+        val glow = View(ctx).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x00000000)).apply { gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = 115 * d; colors = intArrayOf(0x596E5AFF, 0x00000000); setGradientCenter(0.5f, 0.5f) } }
+        // radius = half the view's height, so the gradient reaches full transparency exactly at the view's own top
+        // and bottom edges: a radial parked 56dp in with a 190dp radius cut off mid-fade and left a straight edge
+        // across the page where the wash began.
         box.addView(glow, FrameLayout.LayoutParams(-1, (230 * d).toInt()).apply { topMargin = (56 * d).toInt() })
         box.glow = glow
         box.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_wordmark_h2); adjustViewBounds = true; contentDescription = ctx.getString(R.string.app_name) },
