@@ -129,6 +129,11 @@ object HomeTabs {
         box.addView(TextView(ctx).apply { text = ctx.getString(R.string.search_hint); textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)); gravity = Gravity.CENTER },
             FrameLayout.LayoutParams(-1, -2).apply { topMargin = (200 * d).toInt() })
         val sites = dfast.app.util.SitesStore.all(ctx)
+        // Light page: the tile gradient keeps the brand stop at full alpha. On the dark page the 40% stop
+        // composites over black and stays saturated; over the light page the same value turns to mud and the
+        // white glyph on it all but disappears. Dark keeps the exact array it shipped with.
+        val night = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val brandAlpha = if (night) 0x66000000 else 0xFF000000.toInt()
         // back, mid, front layers: dx = tile centre offset from the exact screen centre (dp), y in dp, size in dp, alpha. Symmetric pyramid 5/3/2.
         data class T(val dx: Int, val y: Int, val sz: Int, val a: Float, val rot: Float)
         val layersDef = listOf(
@@ -142,7 +147,7 @@ object HomeTabs {
                 val st = if (sites.isNotEmpty()) sites[n % sites.size] else null
                 val tile = FrameLayout(ctx).apply {
                     alpha = t.a; rotation = t.rot; elevation = 6 * d
-                    background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf((st?.color ?: 0xFF4C6EF5.toInt()) and 0x00FFFFFF or 0x66000000, 0xFF0B0A14.toInt())).apply { cornerRadius = 22 * d; setStroke((1 * d).toInt().coerceAtLeast(1), 0x14FFFFFF) }
+                    background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf((st?.color ?: 0xFF4C6EF5.toInt()) and 0x00FFFFFF or brandAlpha, 0xFF0B0A14.toInt())).apply { cornerRadius = 22 * d; setStroke((1 * d).toInt().coerceAtLeast(1), 0x14FFFFFF) }
                     outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
                 }
                 if (st != null) {
