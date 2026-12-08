@@ -265,7 +265,7 @@ class SearchResultsActivity : AppCompatActivity() {
                 text = label; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(context))
                 setPadding(dp(14), dp(8), dp(14), dp(8))
-                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)); if (!on) setStroke(dp(1), OrbitColors.stroke(context)) }
                 setOnClickListener { chip = k; buildChips(); load() }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         }
@@ -284,7 +284,7 @@ class SearchResultsActivity : AppCompatActivity() {
             val chip = TextView(this).apply {
                 text = names.getOrNull(i) ?: v; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(ink); setPadding(dp(14), dp(8), dp(14), dp(8))
-                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)); if (!on) setStroke(dp(1), OrbitColors.stroke(context)) }
                 val glyph = when (v) { "ytsearch" -> "youtube"; "ytsearchmusic" -> "youtubemusic"; "scsearch" -> "soundcloud"; else -> "" }
                 if (glyph.isNotEmpty()) {
                     val res = resources.getIdentifier("ic_brand_$glyph", "drawable", packageName)
@@ -918,7 +918,7 @@ class SearchResultsActivity : AppCompatActivity() {
                 text = chanLabel(t.key); textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(context))
                 setPadding(dp(16), dp(9), dp(16), dp(9))
-                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)); if (!on) setStroke(dp(1), OrbitColors.stroke(context)) }
                 setOnClickListener { selectChanTab(i) }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         }
@@ -1020,7 +1020,7 @@ class SearchResultsActivity : AppCompatActivity() {
             text = getString(names[i]); textSize = 12f
             setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(context))
             setPadding(dp(14), dp(7), dp(14), dp(7))
-            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
+            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)); if (!on) setStroke(dp(1), OrbitColors.stroke(context)) }
             setOnClickListener { setChanSort(t, i) }
         }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         row.tag = "sort"

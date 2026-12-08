@@ -531,6 +531,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             tmp.text = provider
             tmp.id = i
             tmp.tag = providersValues[i]
+            // one chip look on both rows: the glass fill and the theme stroke, the pair the results row draws too
+            tmp.chipBackgroundColor = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.glass2(requireContext()))
+            tmp.chipStrokeWidth = 1f * resources.displayMetrics.density
+            tmp.chipStrokeColor = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.stroke(requireContext()))
             // each platform carries its own brand mark beside the name
             val glyph = when (providerValue) {
                 "ytsearch" -> "youtube"
