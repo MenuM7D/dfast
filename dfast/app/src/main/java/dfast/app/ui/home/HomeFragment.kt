@@ -205,10 +205,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         recyclerView = view.findViewById(R.id.recyclerViewHome)
         recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
         recyclerView?.adapter = homeAdapter
-        recyclerView?.setBackgroundColor(0xFFFF0000.toInt())
+        recyclerView?.visibility = View.GONE
         recyclerView?.enableFastScroll()
 
         shimmerCards = view.findViewById(R.id.shimmer_results_framelayout)
+        shimmerCards?.setBackgroundColor(0xFFFF00FF.toInt())
 
         val orbContainer = view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.orb_container)
         val feedScroll = view.findViewById<androidx.core.widget.NestedScrollView>(R.id.home_feed_scroll)
