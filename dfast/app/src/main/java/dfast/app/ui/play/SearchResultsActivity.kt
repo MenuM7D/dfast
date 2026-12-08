@@ -288,11 +288,7 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun fetch(): List<InfoItem> {
         NewPipeUtil(this)
         // each platform is searched by its own extractor service, the way its own app searches
-        val serviceId = when (engine) {
-            "ytsearchmusic" -> ServiceList.YouTubeMusic.serviceId
-            "scsearch" -> ServiceList.SoundCloud.serviceId
-            else -> ServiceList.YouTube.serviceId
-        }
+        val serviceId = if (engine == "scsearch") ServiceList.SoundCloud.serviceId else ServiceList.YouTube.serviceId
         val svc = NewPipe.getService(serviceId)
         playlistUrl?.let { pu ->
             val anon = runCatching {
@@ -337,7 +333,9 @@ class SearchResultsActivity : AppCompatActivity() {
             "videos", "recent" -> YoutubeSearchQueryHandlerFactory.VIDEOS
             else -> YoutubeSearchQueryHandlerFactory.ALL
         }
-        val res = if (musicSource) {
+        val res = if (engine == "ytsearchmusic") {
+            SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), ""))
+        } else if (engine == "scsearch") {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, emptyList(), ""))
         } else {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))

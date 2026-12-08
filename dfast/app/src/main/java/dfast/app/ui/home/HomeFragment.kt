@@ -535,8 +535,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 if (res != 0) {
                     tmp.setChipIconResource(res)
                     tmp.isChipIconVisible = true
-                    tmp.chipIconSize = (16 * resources.displayMetrics.density).toInt()
-                    tmp.chipIconTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                    tmp.chipIconSize = 16f * resources.displayMetrics.density
+                    tmp.chipIconTint = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
                 }
             }
 
@@ -564,7 +564,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 }
                 providersChipGroup?.children?.forEach { child ->
                     val c = child as? Chip ?: return@forEach
-                    if (c.isChipIconVisible) c.chipIconTintList = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else 0xFFFFFFFF.toInt())
+                    if (c.isChipIconVisible) c.chipIconTint = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else 0xFFFFFFFF.toInt())
                 }
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
