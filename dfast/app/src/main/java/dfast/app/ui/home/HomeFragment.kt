@@ -531,10 +531,21 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             tmp.text = provider
             tmp.id = i
             tmp.tag = providersValues[i]
-            // one chip look on both rows: the glass fill and the theme stroke, the pair the results row draws too
-            tmp.chipBackgroundColor = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.glass2(requireContext()))
+            // one chip look on both rows, and the checked chip keeps the accent fill in both themes: the fill, the
+            // border, the label and the brand mark all follow the chip's own checked state, so a pick repaints itself
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            val accentFill = android.content.res.ColorStateList(states, intArrayOf(
+                0xFF9D86FF.toInt(), dfast.app.util.OrbitColors.glass2(requireContext())))
+            val border = android.content.res.ColorStateList(states, intArrayOf(
+                0xFF9D86FF.toInt(), dfast.app.util.OrbitColors.stroke(requireContext())))
+            val label = android.content.res.ColorStateList(states, intArrayOf(
+                0xFF14102E.toInt(), dfast.app.util.OrbitColors.ink(requireContext())))
+            tmp.chipBackgroundColor = accentFill
             tmp.chipStrokeWidth = 1f * resources.displayMetrics.density
-            tmp.chipStrokeColor = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.stroke(requireContext()))
+            tmp.chipStrokeColor = border
+            tmp.setTextColor(label)
+            tmp.chipIconTint = label
+            tmp.checkedIconTint = label
             // each platform carries its own brand mark beside the name
             val glyph = when (providerValue) {
                 "ytsearch" -> "youtube"
@@ -617,15 +628,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         return@forEach
                     }
                 }
-                providersChipGroup?.children?.forEach { child ->
-                    val c = child as? Chip ?: return@forEach
-                    // the mark takes the theme ink, the same colour as the label beside it: dark on the light theme, white on the dark one
-                    if (c.isChipIconVisible) {
-                        val tint = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else dfast.app.util.OrbitColors.ink(requireContext()))
-                        c.chipIconTint = tint
-                        c.checkedIconTint = tint
-                    }
-                }
+                // the mark, the label and the fill are state lists set when each chip is built, so a pick repaints
+                // the whole chip and nothing here has to re-tint it
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
                     providersChipGroup?.visibility = GONE
