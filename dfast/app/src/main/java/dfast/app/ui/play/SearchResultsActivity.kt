@@ -424,9 +424,32 @@ class SearchResultsActivity : AppCompatActivity() {
                 if (channelUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) items.filterIsInstance<ChannelInfoItem>().firstOrNull()?.let { list.addView(channelCard(it)) }
                 if (streams.isEmpty() && kind != dfast.app.util.SearchFilter.Kind.ALL) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
                 if (playlistUrl != null) { list.addView(playlistHeader(queue)); list.addView(playlistBar()) }
+                // a music search is a playable list the way a playlist page is, so it carries the same play-all (the
+                // comp for the music lists shows it under the platform row); YouTube results stay without it
+                if (playlistUrl == null && channelUrl == null && musicSource && queue.isNotEmpty()) list.addView(musicPlayBar(queue))
                 streams.forEachIndexed { i, s -> list.addView(if (playlistUrl != null && audioOrigin && !selecting) musicRow(s, queue, i) else videoRow(s, queue, i)) }
             }
         }
+    }
+
+    /** Play-all for a plain music search: the whole list as the queue, with shuffle beside it when there is more than one song. */
+    private fun musicPlayBar(queue: List<MediaRef>): View {
+        fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
+            dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
+        }
+        fun play(i: Int) {
+            val s = lastStreams.getOrNull(i) ?: return
+            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri))
+        }
+        val bar = LinearLayout(this).apply { setPadding(dp(16), dp(2), dp(16), dp(8)); gravity = Gravity.CENTER_VERTICAL }
+        bar.addView(pill(getString(R.string.o_play_all), R.drawable.ic_o_play, true) {
+            dfast.app.util.PlayState.setShuffle(false); play(0)
+        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        if (queue.size > 1) bar.addView(pill(getString(R.string.o_shuffle_queue), R.drawable.ic_o_shuffle, false) {
+            dfast.app.util.PlayState.setShuffle(true); play(queue.indices.random())
+        }, LinearLayout.LayoutParams(-2, -2))
+        return bar
     }
 
     private fun thumbOf(s: StreamInfoItem): String {
