@@ -107,7 +107,14 @@ class SearchResultsActivity : AppCompatActivity() {
         audioOrigin = intent.getBooleanExtra("audio", false)
         engine = intent.getStringExtra("engine") ?: "ytsearch"
         musicSource = engine == "ytsearchmusic" || engine == "scsearch"
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_orbit); isFocusableInTouchMode = true }
+        // One page background per theme: the theme's own colorBackground, which is the token Home sits on.
+        // This page used to paint the Orbit gradient itself, and that read a shade off the token, leaving the
+        // results page as the only screen with a different page colour.
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(dfast.app.util.OrbitColors.get(this@SearchResultsActivity, android.R.attr.colorBackground, 0xFF000000.toInt()))
+            isFocusableInTouchMode = true
+        }
 
         // search bar
         val bar = LinearLayout(this).apply {
