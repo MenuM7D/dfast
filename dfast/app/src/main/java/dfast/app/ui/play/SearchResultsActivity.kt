@@ -622,10 +622,12 @@ class SearchResultsActivity : AppCompatActivity() {
             b.text = getString(if (on) R.string.o_subscribed else R.string.o_subscribe)
             b.textSize = 12f; b.setTypeface(b.typeface, android.graphics.Typeface.BOLD)
             b.setPadding(dp(14), dp(7), dp(14), dp(7))
-            b.setTextColor(if (on) 0xFF9D86FF.toInt() else 0xFF14102E.toInt())
+            // "Subscribed" is accent ink on the page, so it takes the theme's accent-as-text colour: lavender on
+            // dark, the deeper indigo on light, where lavender only reads 2.67:1
+            b.setTextColor(if (on) OrbitColors.accentText(this) else 0xFF14102E.toInt())
             b.background = GradientDrawable().apply {
                 cornerRadius = 1000f
-                if (on) setStroke(dp(1), 0xFF9D86FF.toInt()) else setColor(0xFF9D86FF.toInt())
+                if (on) setStroke(dp(1), OrbitColors.accentText(this)) else setColor(0xFF9D86FF.toInt())
             }
         }
         paint()
