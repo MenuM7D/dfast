@@ -538,7 +538,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     tmp.setChipIconResource(res)
                     tmp.isChipIconVisible = true
                     tmp.chipIconSize = 16f * resources.displayMetrics.density
-                    tmp.chipIconTint = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                    tmp.chipIconTint = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.ink(requireContext()))
                 }
             }
 
@@ -566,7 +566,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 }
                 providersChipGroup?.children?.forEach { child ->
                     val c = child as? Chip ?: return@forEach
-                    if (c.isChipIconVisible) c.chipIconTint = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else 0xFFFFFFFF.toInt())
+                    // the mark takes the theme ink, the same colour as the label beside it: dark on the light theme, white on the dark one
+                    if (c.isChipIconVisible) c.chipIconTint = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else dfast.app.util.OrbitColors.ink(requireContext()))
                 }
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
