@@ -571,8 +571,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     // A checkable chip swaps in a tick when it is selected. Keep the platform's own mark instead,
                     // so the selected chip is the same logo tinted for the selected state in either theme.
                     tmp.checkedIcon = brandMark()
-                    tmp.chipIconTint = null
-                    tmp.checkedIconTint = null
+                    // belt and braces: the same state list on the chip's own tints, so the mark is the accent ink
+                    // whether the Chip applies its tint list or the drawable keeps its own
+                    tmp.chipIconTint = label
+                    tmp.checkedIconTint = label
                 }
             }
 
