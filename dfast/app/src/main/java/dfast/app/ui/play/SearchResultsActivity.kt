@@ -246,6 +246,7 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun buildChips() {
         chipRow.removeAllViews()
         if (channelUrl != null || playlistUrl != null || musicSource) { chipScroll.visibility = View.GONE; return }
+        chipScroll.visibility = View.VISIBLE // it is hidden on a music list, so switching back to YouTube has to bring it back
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val all = arrayListOf("all" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
             "playlists" to getString(R.string.o_chip_playlists),
@@ -289,6 +290,8 @@ class SearchResultsActivity : AppCompatActivity() {
                     musicSource = v == "ytsearchmusic" || v == "scsearch"
                     audioOrigin = musicSource
                     chip = "all"
+                    // the search panel and the next search read the same preference, so a pick made here is the one the app keeps
+                    PreferenceManager.getDefaultSharedPreferences(this@SearchResultsActivity).edit().putString("search_engine", v).apply()
                     buildPlatforms(); buildChips(); load()
                 }
             }
