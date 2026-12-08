@@ -807,7 +807,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val tr = cached ?: withContext(Dispatchers.IO) {
                 runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil(ctx).getTrending().map { it.title.take(32) }.filter { it.isNotBlank() }.take(8) }.getOrDefault(emptyList())
             }
-            android.util.Log.d("DFastSearch", "sections added; box children=" + box.childCount + " boxH=" + box.height + " parH=" + ((box.parent as? android.view.View)?.height ?: -1))
+            box.post {
+                val loc = IntArray(2)
+                box.getLocationOnScreen(loc)
+                val kids = (0 until box.childCount).joinToString(" | ") { i ->
+                    val c = box.getChildAt(i)
+                    "${c.javaClass.simpleName}:h=${c.height},top=${c.top},vis=${c.visibility}"
+                }
+                val parLoc = IntArray(2)
+                (box.parent as? android.view.View)?.getLocationOnScreen(parLoc)
+                android.util.Log.d("DFastSearch", "box at y=" + loc[1] + " h=" + box.height + " par at y=" + parLoc[1] + " par h=" + ((box.parent as? android.view.View)?.height ?: -1) + " :: " + kids)
+            }
             if (tr.isNotEmpty()) trendingCache = tr
             if (tk == homeToken && tr.isNotEmpty()) {
                 trendBox.addView(head(getString(R.string.o_trending_searches), null), LinearLayout.LayoutParams(-1, -2))
