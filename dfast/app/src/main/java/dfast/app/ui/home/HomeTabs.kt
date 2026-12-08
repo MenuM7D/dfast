@@ -111,9 +111,14 @@ object HomeTabs {
         val box = HeroLayout(ctx)
         val w = ctx.resources.displayMetrics.widthPixels
         box.minimumHeight = (600 * d).toInt()
-        // No decorative glow behind the hero. It was a full-width 35% violet radial, 260dp tall, sitting in the
-        // empty band between the chips row and the wordmark: on the light page it read as a grey strip, on the dark
-        // one as a halo with a bright bottom edge. The hero sits on the plain page background now.
+        // The hero's glow, kept but held inside the wordmark's own band. It used to start 10dp below the top of the
+        // hero, which is the empty strip right under the chips row, so its wash read as a grey band on the light page
+        // and a halo with a bright bottom edge on the dark one. It now starts below that strip and is clipped to the
+        // hero, so the halo still sits around the wordmark and never reaches the chips.
+        box.clipChildren = true
+        val glow = View(ctx).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x00000000)).apply { gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = 190 * d; colors = intArrayOf(0x596E5AFF, 0x00000000); setGradientCenter(0.5f, 0.5f) } }
+        box.addView(glow, FrameLayout.LayoutParams(-1, (230 * d).toInt()).apply { topMargin = (56 * d).toInt() })
+        box.glow = glow
         box.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_wordmark_h2); adjustViewBounds = true; contentDescription = ctx.getString(R.string.app_name) },
             FrameLayout.LayoutParams((300 * d).toInt().coerceAtMost(w - (40 * d).toInt()), -2, Gravity.CENTER_HORIZONTAL).apply { topMargin = (60 * d).toInt() })
         box.addView(TextView(ctx).apply { text = ctx.getString(R.string.welcome_title); textSize = 17f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(OrbitColors.ink(ctx)); gravity = Gravity.CENTER },
