@@ -215,6 +215,13 @@ class SearchResultsActivity : AppCompatActivity() {
         load()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // the SoundCloud row marks the track that is playing, so the list is rebuilt when the screen comes back from
+        // the player; without this the rows keep whatever was true when they were first drawn
+        if (engine == "scsearch" && lastItems.isNotEmpty()) render(lastItems)
+    }
+
     override fun onDestroy() { runCatching { web.destroy() }; mini?.release(); mini = null; super.onDestroy() }
 
     /** The list this page already holds, handed to the download flow so it is not fetched a second time. */
