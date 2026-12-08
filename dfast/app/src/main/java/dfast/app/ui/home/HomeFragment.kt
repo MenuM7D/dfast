@@ -556,16 +556,23 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             if (glyph.isNotEmpty()) {
                 val res = resources.getIdentifier("ic_brand_$glyph", "drawable", requireContext().packageName)
                 if (res != 0) {
-                    tmp.setChipIconResource(res)
+                    // The mark is tinted on the drawable itself: the Chip's icon tints did not survive the
+                    // checked-icon swap, so a selected chip kept the drawable's own white fill and drew a white
+                    // mark on the accent pill while the label beside it was #14102E.
+                    fun brandMark(): android.graphics.drawable.Drawable? =
+                        androidx.core.content.ContextCompat.getDrawable(requireContext(), res)?.mutate()?.let { d ->
+                            androidx.core.graphics.drawable.DrawableCompat.wrap(d).also { w ->
+                                androidx.core.graphics.drawable.DrawableCompat.setTintList(w, label)
+                            }
+                        }
+                    tmp.chipIcon = brandMark()
                     tmp.isChipIconVisible = true
                     tmp.chipIconSize = 16f * resources.displayMetrics.density
                     // A checkable chip swaps in a tick when it is selected. Keep the platform's own mark instead,
                     // so the selected chip is the same logo tinted for the selected state in either theme.
-                    tmp.checkedIcon = androidx.core.content.ContextCompat.getDrawable(requireContext(), res)
-                    // both tints are the label's own state list and are set after the icons exist, so the
-                    // selected chip draws its brand mark in the accent ink (#14102E) in both themes
-                    tmp.chipIconTint = label
-                    tmp.checkedIconTint = label
+                    tmp.checkedIcon = brandMark()
+                    tmp.chipIconTint = null
+                    tmp.checkedIconTint = null
                 }
             }
 
