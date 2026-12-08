@@ -422,6 +422,19 @@ jobs:
           # per-language what's new (shown in the in-app update card); lives in the repo so it is reviewed with the code
           if [ -f ../docs/whatsnew.md ]; then printf '\n' >> release-body.md; cat ../docs/whatsnew.md >> release-body.md; fi
 
+      - name: Clear any release already using this tag
+        # A release left over from an earlier attempt already owns the tag name, and the publish step then
+        # cannot finalize its own release ("Validation Failed: already_exists"). Delete them first so exactly
+        # one release exists when the APK is published.
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name=="${{ steps.tag.outputs.tag }}") | .id' |
+          xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/{}"
+
       - name: Publish APKs to GitHub Releases
         # branch test runs (ci-size-test*) build, sign and check everything but never publish
         if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
