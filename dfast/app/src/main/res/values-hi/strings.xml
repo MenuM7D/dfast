@@ -530,6 +530,9 @@
     <string name="o_continue">देखना जारी रखें</string>
     <string name="o_earlier">पहले</string>
     <string name="o_all">सभी</string>
+    <string name="o_albums">एल्बम</string>
+    <string name="o_artists">कलाकार</string>
+    <string name="o_song">गाना</string>
     <string name="o_songs">गाने</string>
     <string name="o_videos">वीडियो</string>
     <string name="o_fav_empty">किसी भी वीडियो पर दिल दबाएँ, वह यहाँ रखा जाएगा।</string>

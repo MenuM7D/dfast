@@ -548,6 +548,9 @@
     <string name="o_continue">Weiterschauen</string>
     <string name="o_earlier">Früher</string>
     <string name="o_all">Alle</string>
+    <string name="o_albums">Alben</string>
+    <string name="o_artists">Künstler</string>
+    <string name="o_song">Titel</string>
     <string name="o_songs">Songs</string>
     <string name="o_videos">Videos</string>
     <string name="o_fav_empty">Tippe bei einem Video auf das Herz, um es hier zu behalten.</string>

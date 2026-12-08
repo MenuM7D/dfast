@@ -555,6 +555,9 @@
     <string name="o_continue">Xem tiếp</string>
     <string name="o_earlier">Trước đó</string>
     <string name="o_all">Tất cả</string>
+    <string name="o_albums">Album</string>
+    <string name="o_artists">Nghệ sĩ</string>
+    <string name="o_song">Bài hát</string>
     <string name="o_songs">Bài hát</string>
     <string name="o_videos">Video</string>
     <string name="o_fav_empty">Chạm vào trái tim trên video bất kỳ để giữ nó ở đây.</string>

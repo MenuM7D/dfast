@@ -730,6 +730,9 @@
     <string name="o_continue">Continue watching</string>
     <string name="o_earlier">Earlier</string>
     <string name="o_all">All</string>
+    <string name="o_albums">Albums</string>
+    <string name="o_artists">Artists</string>
+    <string name="o_song">Song</string>
     <string name="o_songs">Songs</string>
     <string name="o_videos">Videos</string>
     <string name="o_fav_empty">Tap the heart on any video to keep it here.</string>

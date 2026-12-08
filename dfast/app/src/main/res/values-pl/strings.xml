@@ -563,6 +563,9 @@
     <string name="o_continue">Oglądaj dalej</string>
     <string name="o_earlier">Wcześniej</string>
     <string name="o_all">Wszystko</string>
+    <string name="o_albums">Albumy</string>
+    <string name="o_artists">Wykonawcy</string>
+    <string name="o_song">Utwór</string>
     <string name="o_songs">Piosenki</string>
     <string name="o_videos">Filmy</string>
     <string name="o_fav_empty">Stuknij serce przy dowolnym filmie, aby zachować go tutaj.</string>

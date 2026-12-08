@@ -490,6 +490,9 @@
     <string name="o_continue">Verder kijken</string>
     <string name="o_earlier">Eerder</string>
     <string name="o_all">Alles</string>
+    <string name="o_albums">Albums</string>
+    <string name="o_artists">Artiesten</string>
+    <string name="o_song">Nummer</string>
     <string name="o_songs">Nummers</string>
     <string name="o_videos">Video\'s</string>
     <string name="o_fav_empty">Tik op het hartje bij een video om hem hier te bewaren.</string>

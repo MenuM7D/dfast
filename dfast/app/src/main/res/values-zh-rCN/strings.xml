@@ -724,6 +724,9 @@
     <string name="o_continue">继续观看</string>
     <string name="o_earlier">更早</string>
     <string name="o_all">全部</string>
+    <string name="o_albums">专辑</string>
+    <string name="o_artists">艺人</string>
+    <string name="o_song">单曲</string>
     <string name="o_songs">歌曲</string>
     <string name="o_videos">视频</string>
     <string name="o_fav_empty">点击任意视频上的心形即可保存在这里。</string>

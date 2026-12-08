@@ -714,6 +714,9 @@
     <string name="o_continue">Continua a guardare</string>
     <string name="o_earlier">Prima</string>
     <string name="o_all">Tutto</string>
+    <string name="o_albums">Album</string>
+    <string name="o_artists">Artisti</string>
+    <string name="o_song">Brano</string>
     <string name="o_songs">Brani</string>
     <string name="o_videos">Video</string>
     <string name="o_fav_empty">Tocca il cuore su un video per tenerlo qui.</string>

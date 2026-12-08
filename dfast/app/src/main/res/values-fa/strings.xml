@@ -412,6 +412,9 @@
     <string name="o_continue">ادامه تماشا</string>
     <string name="o_earlier">قبل‌تر</string>
     <string name="o_all">همه</string>
+    <string name="o_albums">آلبوم‌ها</string>
+    <string name="o_artists">هنرمندان</string>
+    <string name="o_song">آهنگ</string>
     <string name="o_songs">آهنگ‌ها</string>
     <string name="o_videos">ویدیوها</string>
     <string name="o_fav_empty">روی قلب هر ویدیو بزنید تا اینجا بماند.</string>

@@ -109,6 +109,9 @@
     <string name="o_continue">دیکھنا جاری رکھیں</string>
     <string name="o_earlier">پہلے</string>
     <string name="o_all">سب</string>
+    <string name="o_albums">البمز</string>
+    <string name="o_artists">فنکار</string>
+    <string name="o_song">گانا</string>
     <string name="o_songs">گانے</string>
     <string name="o_videos">ویڈیوز</string>
     <string name="o_fav_empty">کسی بھی ویڈیو پر دل دبائیں، وہ یہاں رہے گی۔</string>

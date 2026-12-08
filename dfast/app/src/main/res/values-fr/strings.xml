@@ -635,6 +635,9 @@
     <string name="o_continue">Reprendre</string>
     <string name="o_earlier">Plus tôt</string>
     <string name="o_all">Tout</string>
+    <string name="o_albums">Albums</string>
+    <string name="o_artists">Artistes</string>
+    <string name="o_song">Titre</string>
     <string name="o_songs">Chansons</string>
     <string name="o_videos">Vidéos</string>
     <string name="o_fav_empty">Touchez le cœur sur une vidéo pour la garder ici.</string>

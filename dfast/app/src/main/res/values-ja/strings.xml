@@ -553,6 +553,9 @@
     <string name="o_continue">続きを見る</string>
     <string name="o_earlier">以前</string>
     <string name="o_all">すべて</string>
+    <string name="o_albums">アルバム</string>
+    <string name="o_artists">アーティスト</string>
+    <string name="o_song">曲</string>
     <string name="o_songs">曲</string>
     <string name="o_videos">動画</string>
     <string name="o_fav_empty">動画のハートをタップすると、ここに保存されます。</string>

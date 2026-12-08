@@ -666,6 +666,9 @@
     <string name="o_continue">Seguir viendo</string>
     <string name="o_earlier">Antes</string>
     <string name="o_all">Todo</string>
+    <string name="o_albums">Álbumes</string>
+    <string name="o_artists">Artistas</string>
+    <string name="o_song">Canción</string>
     <string name="o_songs">Canciones</string>
     <string name="o_videos">Vídeos</string>
     <string name="o_fav_empty">Toca el corazón en cualquier vídeo para guardarlo aquí.</string>

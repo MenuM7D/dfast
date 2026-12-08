@@ -29,6 +29,9 @@
     <string name="o_continue">متابعة المشاهدة</string>
     <string name="o_earlier">سابقًا</string>
     <string name="o_all">الكل</string>
+    <string name="o_albums">الألبومات</string>
+    <string name="o_artists">الفنانون</string>
+    <string name="o_song">أغنية</string>
     <string name="o_songs">الأغاني</string>
     <string name="o_videos">الفيديوهات</string>
     <string name="o_fav_empty">اضغط على القلب في أي فيديو لتحتفظ به هنا.</string>

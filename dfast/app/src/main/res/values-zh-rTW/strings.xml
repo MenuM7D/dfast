@@ -540,6 +540,9 @@
     <string name="o_continue">繼續觀看</string>
     <string name="o_earlier">更早</string>
     <string name="o_all">全部</string>
+    <string name="o_albums">專輯</string>
+    <string name="o_artists">藝人</string>
+    <string name="o_song">單曲</string>
     <string name="o_songs">歌曲</string>
     <string name="o_videos">影片</string>
     <string name="o_fav_empty">點一下任何影片上的愛心即可保留在這裡。</string>

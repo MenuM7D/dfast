@@ -724,6 +724,9 @@
     <string name="o_continue">Lanjutkan menonton</string>
     <string name="o_earlier">Sebelumnya</string>
     <string name="o_all">Semua</string>
+    <string name="o_albums">Album</string>
+    <string name="o_artists">Artis</string>
+    <string name="o_song">Lagu</string>
     <string name="o_songs">Lagu</string>
     <string name="o_videos">Video</string>
     <string name="o_fav_empty">Ketuk hati pada video mana pun untuk menyimpannya di sini.</string>

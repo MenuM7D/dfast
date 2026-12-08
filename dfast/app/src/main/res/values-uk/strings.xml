@@ -751,6 +751,9 @@
     <string name="o_continue">Продовжити перегляд</string>
     <string name="o_earlier">Раніше</string>
     <string name="o_all">Усі</string>
+    <string name="o_albums">Альбоми</string>
+    <string name="o_artists">Виконавці</string>
+    <string name="o_song">Пісня</string>
     <string name="o_songs">Пісні</string>
     <string name="o_videos">Відео</string>
     <string name="o_fav_empty">Торкніться серця на будь-якому відео, щоб залишити його тут.</string>

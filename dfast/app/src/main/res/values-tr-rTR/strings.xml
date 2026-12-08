@@ -629,6 +629,9 @@
     <string name="o_continue">İzlemeye devam et</string>
     <string name="o_earlier">Daha önce</string>
     <string name="o_all">Tümü</string>
+    <string name="o_albums">Albümler</string>
+    <string name="o_artists">Sanatçılar</string>
+    <string name="o_song">Şarkı</string>
     <string name="o_songs">Şarkılar</string>
     <string name="o_videos">Videolar</string>
     <string name="o_fav_empty">Burada tutmak için herhangi bir videodaki kalbe dokun.</string>

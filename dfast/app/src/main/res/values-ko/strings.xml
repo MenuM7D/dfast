@@ -713,6 +713,9 @@
     <string name="o_continue">이어 보기</string>
     <string name="o_earlier">이전</string>
     <string name="o_all">전체</string>
+    <string name="o_albums">앨범</string>
+    <string name="o_artists">아티스트</string>
+    <string name="o_song">곡</string>
     <string name="o_songs">노래</string>
     <string name="o_videos">동영상</string>
     <string name="o_fav_empty">동영상의 하트를 누르면 여기에 보관됩니다.</string>
