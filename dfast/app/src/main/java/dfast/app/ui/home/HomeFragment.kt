@@ -558,6 +558,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         // Recent searches are rows in the suggestions list, with their label and trash pinned above the list
         // so the header cannot scroll away from them.
         val suggestionsList = searchSuggestionsRecyclerView ?: requireView().findViewById(R.id.search_suggestions_recycler)
+        suggestionsList?.post {
+            val par = suggestionsList.parent as? android.view.View
+            android.util.Log.d("DFastSearch", "recycler h=" + suggestionsList.height + " measured=" + suggestionsList.measuredHeight + " vis=" + suggestionsList.visibility + " adapterItems=" + (suggestionsList.adapter?.itemCount ?: -1) + " parH=" + (par?.height ?: -1) + " parVis=" + (par?.visibility ?: -1) + " parClass=" + (par?.javaClass?.simpleName ?: "?"))
+        }
         if (suggestionsList != null && historyHeader == null) {
             val pad = (16 * resources.displayMetrics.density).toInt()
             val header = LinearLayout(requireContext()).apply {
@@ -613,13 +617,20 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 refreshSearchHome()
                 loadSearchHistoryRows()
                 // opening the panel puts the caret in the field and raises the keyboard, like any search field
-                searchView?.editText?.post {
-                    val field = searchView?.editText ?: return@post
-                    android.util.Log.d("DFastSearch", "asking for the keyboard")
+                searchView?.editText?.let { field ->
+                    field.isFocusableInTouchMode = true
                     field.requestFocus()
                     field.setSelection(field.text.length)
-                    (field.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
-                        ?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    // The IME only accepts a request once the field's window has focus, which happens after the
+                    // search view's transition, so ask again shortly after it settles instead of once and hoping.
+                    val imm = field.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                    listOf(120L, 350L).forEach { delay ->
+                        field.postDelayed({
+                            if (field.hasFocus() && field.isShown) {
+                                imm?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                            }
+                        }, delay)
+                    }
                 }
             }
         }
