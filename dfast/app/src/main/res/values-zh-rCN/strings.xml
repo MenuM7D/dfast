@@ -836,6 +836,7 @@
     <string name="o_chip_all">全部</string>
     <string name="o_chip_playlists">播放列表</string>
     <string name="o_chip_channels">频道</string>
+    <string name="o_chip_google">谷歌搜索</string>
     <string name="o_subscribe">订阅</string>
     <string name="o_subscribed">已订阅</string>
     <string name="o_download_video">下载此视频</string>

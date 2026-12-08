@@ -863,6 +863,7 @@
     <string name="o_chip_all">Все</string>
     <string name="o_chip_playlists">Плейлисты</string>
     <string name="o_chip_channels">Каналы</string>
+    <string name="o_chip_google">Поиск в Google</string>
     <string name="o_subscribe">Подписаться</string>
     <string name="o_subscribed">Вы подписаны</string>
     <string name="o_download_video">Скачать это видео</string>

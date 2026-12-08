@@ -665,6 +665,7 @@
     <string name="o_chip_all">すべて</string>
     <string name="o_chip_playlists">プレイリスト</string>
     <string name="o_chip_channels">チャンネル</string>
+    <string name="o_chip_google">Google 検索</string>
     <string name="o_subscribe">登録</string>
     <string name="o_subscribed">登録済み</string>
     <string name="o_download_video">この動画をダウンロード</string>

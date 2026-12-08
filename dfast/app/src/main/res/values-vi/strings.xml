@@ -667,6 +667,7 @@
     <string name="o_chip_all">Tất cả</string>
     <string name="o_chip_playlists">Danh sách phát</string>
     <string name="o_chip_channels">Kênh</string>
+    <string name="o_chip_google">Tìm kiếm Google</string>
     <string name="o_subscribe">Đăng ký</string>
     <string name="o_subscribed">Đã đăng ký</string>
     <string name="o_download_video">Tải video này</string>

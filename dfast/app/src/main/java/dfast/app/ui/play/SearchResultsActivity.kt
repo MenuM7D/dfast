@@ -257,7 +257,7 @@ class SearchResultsActivity : AppCompatActivity() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val all = arrayListOf("all" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
             "playlists" to getString(R.string.o_chip_playlists),
-            "channels" to getString(R.string.o_chip_channels), "google" to "Google")
+            "channels" to getString(R.string.o_chip_channels), "google" to getString(R.string.o_chip_google))
         if (all.none { it.first == chip }) chip = "all" // a selection that is no longer offered (the removed Shorts / Live / Recent tabs) falls back to All
         all.forEach { (k, label) ->
             val on = k == chip

@@ -740,6 +740,7 @@
     <string name="o_chip_all">الكل</string>
     <string name="o_chip_playlists">القوائم</string>
     <string name="o_chip_channels">القنوات</string>
+    <string name="o_chip_google">بحث جوجل</string>
     <string name="o_subscribe">اشترك</string>
     <string name="o_subscribed">تم الاشتراك</string>
     <string name="o_download_video">تنزيل هذا الفيديو</string>

@@ -652,6 +652,7 @@
     <string name="o_chip_all">全部</string>
     <string name="o_chip_playlists">播放清單</string>
     <string name="o_chip_channels">頻道</string>
+    <string name="o_chip_google">Google 搜尋</string>
     <string name="o_subscribe">訂閱</string>
     <string name="o_subscribed">已訂閱</string>
     <string name="o_download_video">下載此影片</string>

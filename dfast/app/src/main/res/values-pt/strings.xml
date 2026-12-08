@@ -635,6 +635,7 @@
     <string name="o_chip_all">Tudo</string>
     <string name="o_chip_playlists">Listas</string>
     <string name="o_chip_channels">Canais</string>
+    <string name="o_chip_google">Buscar no Google</string>
     <string name="o_subscribe">Subscrever</string>
     <string name="o_subscribed">Subscrito</string>
     <string name="o_download_video">Transferir este vídeo</string>

@@ -642,6 +642,7 @@
     <string name="o_chip_all">सभी</string>
     <string name="o_chip_playlists">प्लेलिस्ट</string>
     <string name="o_chip_channels">चैनल</string>
+    <string name="o_chip_google">Google खोज</string>
     <string name="o_subscribe">सब्सक्राइब करें</string>
     <string name="o_subscribed">सब्सक्राइब किया</string>
     <string name="o_download_video">यह वीडियो डाउनलोड करें</string>

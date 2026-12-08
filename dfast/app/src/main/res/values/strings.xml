@@ -842,6 +842,7 @@
     <string name="o_chip_all">All</string>
     <string name="o_chip_playlists">Playlists</string>
     <string name="o_chip_channels">Channels</string>
+    <string name="o_chip_google">Google search</string>
     <string name="o_subscribe">Subscribe</string>
     <string name="o_subscribed">Subscribed</string>
     <string name="o_download_video">Download this video</string>

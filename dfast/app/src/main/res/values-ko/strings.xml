@@ -825,6 +825,7 @@
     <string name="o_chip_all">전체</string>
     <string name="o_chip_playlists">재생목록</string>
     <string name="o_chip_channels">채널</string>
+    <string name="o_chip_google">Google 검색</string>
     <string name="o_subscribe">구독</string>
     <string name="o_subscribed">구독 중</string>
     <string name="o_download_video">이 동영상 다운로드</string>

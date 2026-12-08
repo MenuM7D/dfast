@@ -741,6 +741,7 @@
     <string name="o_chip_all">Tümü</string>
     <string name="o_chip_playlists">Oynatma listeleri</string>
     <string name="o_chip_channels">Kanallar</string>
+    <string name="o_chip_google">Google'da ara</string>
     <string name="o_subscribe">Abone ol</string>
     <string name="o_subscribed">Abone olundu</string>
     <string name="o_download_video">Bu videoyu indir</string>

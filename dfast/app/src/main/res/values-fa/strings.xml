@@ -524,6 +524,7 @@
     <string name="o_chip_all">همه</string>
     <string name="o_chip_playlists">فهرست‌ها</string>
     <string name="o_chip_channels">کانال‌ها</string>
+    <string name="o_chip_google">جستجوی گوگل</string>
     <string name="o_subscribe">اشتراک</string>
     <string name="o_subscribed">مشترک شده</string>
     <string name="o_download_video">دانلود این ویدیو</string>

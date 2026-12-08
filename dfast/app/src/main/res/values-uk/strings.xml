@@ -863,6 +863,7 @@
     <string name="o_chip_all">Усе</string>
     <string name="o_chip_playlists">Плейлисти</string>
     <string name="o_chip_channels">Канали</string>
+    <string name="o_chip_google">Пошук у Google</string>
     <string name="o_subscribe">Підписатися</string>
     <string name="o_subscribed">Ви підписані</string>
     <string name="o_download_video">Завантажити це відео</string>

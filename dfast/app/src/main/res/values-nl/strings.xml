@@ -602,6 +602,7 @@
     <string name="o_chip_all">Alles</string>
     <string name="o_chip_playlists">Afspeellijsten</string>
     <string name="o_chip_channels">Kanalen</string>
+    <string name="o_chip_google">Google Zoeken</string>
     <string name="o_subscribe">Abonneren</string>
     <string name="o_subscribed">Geabonneerd</string>
     <string name="o_download_video">Deze video downloaden</string>

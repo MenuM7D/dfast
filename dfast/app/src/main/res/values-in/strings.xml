@@ -836,6 +836,7 @@
     <string name="o_chip_all">Semua</string>
     <string name="o_chip_playlists">Playlist</string>
     <string name="o_chip_channels">Saluran</string>
+    <string name="o_chip_google">Cari di Google</string>
     <string name="o_subscribe">Berlangganan</string>
     <string name="o_subscribed">Berlangganan</string>
     <string name="o_download_video">Unduh video ini</string>

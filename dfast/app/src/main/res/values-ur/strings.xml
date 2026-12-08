@@ -221,6 +221,7 @@
     <string name="o_chip_all">سب</string>
     <string name="o_chip_playlists">پلے لسٹس</string>
     <string name="o_chip_channels">چینلز</string>
+    <string name="o_chip_google">گوگل تلاش</string>
     <string name="o_subscribe">سبسکرائب</string>
     <string name="o_subscribed">سبسکرائب ہو گیا</string>
     <string name="o_download_video">یہ ویڈیو ڈاؤن لوڈ کریں</string>
