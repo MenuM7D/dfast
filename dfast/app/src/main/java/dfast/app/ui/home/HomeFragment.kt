@@ -616,6 +616,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 // opening the panel puts the caret in the field and raises the keyboard, like any search field
                 searchView?.editText?.post {
                     val field = searchView?.editText ?: return@post
+                    android.util.Log.d("DFastSearch", "asking for the keyboard")
                     field.requestFocus()
                     field.setSelection(field.text.length)
                     (field.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
@@ -736,6 +737,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     private fun refreshSearchHome() {
+        android.util.Log.d("DFastSearch", "refreshSearchHome box=" + (searchHomeBox != null) + " ctx=" + (context != null) + " typing=" + (searchView?.editText?.text?.isNotEmpty() == true))
         val box = searchHomeBox ?: return
         val ctx = context ?: return
         val typing = searchView?.editText?.text?.isNotEmpty() == true
@@ -770,6 +772,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 (dv.parent as? android.view.ViewGroup)?.removeView(dv)
                 box.addView(dv, 1, LinearLayout.LayoutParams(-1, -2))
             }
+            android.util.Log.d("DFastSearch", "rendering sections; box children=" + box.childCount + " attached=" + (box.parent != null))
             val trendBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(trendBox)
             // browse sites
@@ -799,6 +802,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val tr = cached ?: withContext(Dispatchers.IO) {
                 runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil(ctx).getTrending().map { it.title.take(32) }.filter { it.isNotBlank() }.take(8) }.getOrDefault(emptyList())
             }
+            android.util.Log.d("DFastSearch", "sections added; box children=" + box.childCount + " boxH=" + box.height + " parH=" + ((box.parent as? android.view.View)?.height ?: -1))
             if (tr.isNotEmpty()) trendingCache = tr
             if (tk == homeToken && tr.isNotEmpty()) {
                 trendBox.addView(head(getString(R.string.o_trending_searches), null))
