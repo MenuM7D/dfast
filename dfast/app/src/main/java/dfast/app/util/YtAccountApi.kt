@@ -12,6 +12,10 @@ import java.security.MessageDigest
  * session cookies (YouTube's own web requests, not an official API). Needs testing on a device.
  */
 object YtAccountApi {
+    /** the client YouTube Music's own web player uses, and the search filter that asks it for songs (its "Songs" tab) */
+    private const val MUSIC_VER = "1.20250120.01.00"
+    private const val MUSIC_SEARCH_SONGS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
+
     data class Chan(val id: String, val name: String, val thumb: String)
 
     private var subs: List<Chan>? = null
@@ -110,6 +114,17 @@ object YtAccountApi {
         return u
     }
 
+    /**
+     * Splits a YouTube Music row subtitle: "Bahaa Sultan • Cigara • 4:27" gives the artist "Bahaa Sultan" and the length "4:27".
+     * A subtitle with no trailing length keeps its first part as the artist and gives no length (never an invented one).
+     */
+    internal fun musicSubtitle(sub: String): Pair<String, String> {
+        val parts = sub.split("\u2022").map { it.trim() }.filter { it.isNotEmpty() }
+        val last = parts.lastOrNull().orEmpty()
+        val dur = if (Regex("^\\d{1,2}:\\d{2}(:\\d{2})?$").matches(last)) last else ""
+        return parts.firstOrNull().orEmpty() to dur
+    }
+
     private fun item(id: String, title: String, author: String, dur: String, thumb: String) =
         dfast.app.database.models.ResultItem(0, "https://www.youtube.com/watch?v=$id", title, author, dur,
             thumb.ifEmpty { "https://i.ytimg.com/vi/$id/hqdefault.jpg" }, "youtube", "", emptyList(), "", null)
@@ -162,7 +177,9 @@ object YtAccountApi {
                     val id = rl.optJSONObject("playlistItemData")?.optString("videoId").orEmpty()
                     val cols = rl.optJSONArray("flexColumns")
                     fun col(i: Int) = txt(cols?.optJSONObject(i)?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text"))
-                    if (id.isNotEmpty()) out.add(item(id, col(0), col(1), "",
+                    // a music row's second column is "Artist • Album • 4:27": the artist is the first part, the length is the last one
+                    val (author, dur) = musicSubtitle(col(1))
+                    if (id.isNotEmpty()) out.add(item(id, col(0), author, dur,
                         lastThumb(rl.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")?.optJSONObject("thumbnail"))))
                 }
                 o.keys().forEach { collect(o.opt(it), out) }
@@ -253,6 +270,18 @@ object YtAccountApi {
             pages++
         }
         return out.distinctBy { it.url }.filter { it.title.isNotBlank() }
+    }
+
+    /**
+     * The Songs tab of YouTube Music's own search (music.youtube.com), signed out, for the Music tab's search.
+     * Rows are read by the same parser the account feeds use. Empty when the service gives nothing usable, so the
+     * caller can fall back. Call off the main thread.
+     */
+    fun musicSearch(c: Context, query: String): List<dfast.app.database.models.ResultItem> {
+        if (query.isBlank()) return emptyList()
+        val body = JSONObject().put("query", query).put("params", MUSIC_SEARCH_SONGS)
+        val r = post(c, "search", body, host = "music.youtube.com", client = "WEB_REMIX", ver = MUSIC_VER, needAuth = false) ?: return emptyList()
+        return parseVideoItems(r)
     }
 
     internal fun webCont(o: Any?): String {

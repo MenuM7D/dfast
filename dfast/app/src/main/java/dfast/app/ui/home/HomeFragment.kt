@@ -651,13 +651,16 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private fun submitTyped() {
         val typed = searchView!!.editText.text.toString().trim()
         val engine = sharedPreferences?.getString("search_engine", "ytsearch")
+        // The search follows the tab it was typed on: the Music tab asks YouTube Music and its songs play as audio, the YouTube tab
+        // and the default search page keep exactly what they do today.
+        val musicTab = HomeTabs.current() == "music"
         if (typed.isNotEmpty() && !typed.contains("\n") && !Patterns.WEB_URL.matcher(typed).matches() && !typed.startsWith("http") &&
-            (queriesChipGroup?.childCount ?: 0) == 0 && (engine == null || engine == "ytsearch")) {
+            (queriesChipGroup?.childCount ?: 0) == 0 && (musicTab || engine == null || engine == "ytsearch")) {
             val appCtx = requireContext().applicationContext
             lifecycleScope.launch(Dispatchers.IO) {
                 runCatching { dfast.app.database.DBManager.getInstance(appCtx).searchHistoryDao.insert(dfast.app.database.models.SearchHistoryItem(0, typed)) }
             }
-            startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed))
+            startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed, music = musicTab))
             searchView!!.hide()
         } else {
             initSearch(searchView!!)

@@ -92,7 +92,9 @@ class PlaylistEntryPointsTest {
         assertTrue(s.contains("private fun playlistHeader(queue: List<MediaRef>)"))
         // the family follows where the list was opened from
         assertTrue(s.contains("image(cover, 110, 110, false)") && s.contains("image(cover, 320, 180, false)"))
-        assertTrue(s.contains("if (playlistUrl != null && audioOrigin && !selecting) musicRow(s, queue, i) else videoRow(s, queue, i)"))
+        // the family follows where the list was opened from (a YouTube Music search is the Music family too)
+        assertTrue(s.contains("val music = !selecting && (musicSearch || (playlistUrl != null && audioOrigin))"))
+        assertTrue(s.contains("list.addView(if (music) musicRow(s, queue, i, withDownload = musicSearch) else videoRow(s, queue, i))"))
         // play and shuffle queue the WHOLE playlist; shuffle uses the app-wide shuffle state
         val h = s.substringAfter("private fun playlistHeader").substringBefore("private fun musicRow")
         assertTrue(h.contains("playlist = true"))
