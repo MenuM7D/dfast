@@ -409,7 +409,7 @@ class SearchResultsActivity : AppCompatActivity() {
         if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); setPadding(0, dp(3), 0, 0)
             if (marked) {
                 val d = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_o_check)?.mutate()
-                d?.setBounds(0, 0, dp(13), dp(13)); d?.setTint(0xFF9D86FF.toInt())
+                d?.setBounds(0, 0, dp(13), dp(13)); d?.setTint(OrbitColors.accentText(context))
                 setCompoundDrawablesRelative(d, null, null, null); compoundDrawablePadding = dp(4)
             } })
         return t
@@ -419,7 +419,7 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun dlButton(url: String, ref: MediaRef? = null): View {
         lateinit var b: android.widget.ImageView
         b = dfast.app.util.OIcons.view(this, R.drawable.ic_o_download, 22, OrbitColors.ink(this), 8) {
-            b.setImageResource(R.drawable.ic_o_check); b.setColorFilter(0xFF9D86FF.toInt())
+            b.setImageResource(R.drawable.ic_o_check); b.setColorFilter(OrbitColors.accentText(this))
             b.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
             sendToDownload(url, ref)
             b.postDelayed({ b.setImageResource(R.drawable.ic_o_download); b.setColorFilter(OrbitColors.icon(this)) }, 2200)
@@ -454,7 +454,7 @@ class SearchResultsActivity : AppCompatActivity() {
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
-            fun paint() { ck.setColorFilter(if (selected.contains(s.url)) 0xFF9D86FF.toInt() else (OrbitColors.inkSoft(this) and 0x00FFFFFF) or 0x55000000) }
+            fun paint() { ck.setColorFilter(if (selected.contains(s.url)) OrbitColors.accentText(this) else (OrbitColors.inkSoft(this) and 0x00FFFFFF) or 0x55000000) }
             paint(); row.addView(ck)
             row.setOnClickListener { if (!selected.add(s.url)) selected.remove(s.url); paint(); updateSel() }
             return row
