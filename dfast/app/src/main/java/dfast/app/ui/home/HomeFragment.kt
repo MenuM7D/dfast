@@ -853,6 +853,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }
             val trendBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(trendBox)
+            // a newer refresh may have cleared and rebuilt the panel while this pass was reading history; adding
+            // the block then would render it twice
+            if (tk != homeToken) return@launch
             // browse sites
             box.addView(head(getString(R.string.o_browse_sites), null), LinearLayout.LayoutParams(-1, -2))
             val row = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), 0, (12 * d).toInt(), (8 * d).toInt()) }
@@ -891,6 +894,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val tr = cached ?: withContext(Dispatchers.IO) {
                 runCatching { dfast.app.util.extractors.newpipe.NewPipeUtil(ctx).getTrending().map { it.title.take(32) }.filter { it.isNotBlank() }.take(8) }.getOrDefault(emptyList())
             }
+            if (tk != homeToken) return@launch
             box.post {
                 val loc = IntArray(2)
                 box.getLocationOnScreen(loc)
