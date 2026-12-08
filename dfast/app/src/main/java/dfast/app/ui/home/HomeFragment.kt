@@ -134,6 +134,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var queriesChipGroup: ChipGroup? = null
     private var recyclerView: RecyclerView? = null
     private var searchSuggestionsRecyclerView: RecyclerView? = null
+    private var historyHeader: View? = null
+    private var historyToken = 0
     private var uiHandler: Handler? = null
     private var quickLaunchSheet = false
     private var sharedPreferences: SharedPreferences? = null
@@ -554,6 +556,36 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         chipGroupDivider = requireView().findViewById(R.id.chipGroupDivider)
 
+        // Recent searches are rows in the suggestions list, with their label and trash pinned above the list
+        // so the header cannot scroll away from them.
+        val suggestionsList = searchSuggestionsRecyclerView ?: requireView().findViewById(R.id.search_suggestions_recycler)
+        if (suggestionsList != null && historyHeader == null) {
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            val header = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(pad, (10 * resources.displayMetrics.density).toInt(), pad, (4 * resources.displayMetrics.density).toInt())
+                addView(TextView(context).apply {
+                    text = context.getString(R.string.o_recent_searches)
+                    textSize = 13f
+                    setTextColor(dfast.app.util.OrbitColors.inkSoft(context))
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                // the trash takes the same ink as the label beside it, so it reads on the light panel too
+                addView(dfast.app.util.OIcons.view(context, R.drawable.ic_o_delete, 20, dfast.app.util.OrbitColors.inkSoft(context), 8) {
+                    UiUtil.showClearSearchHistoryDialog(requireContext()) {
+                        resultViewModel.deleteAllSearchQueryHistory()
+                        loadSearchHistoryRows()
+                        refreshSearchHome()
+                    }
+                })
+                visibility = View.GONE
+            }
+            (suggestionsList.parent as? android.view.ViewGroup)?.let { parent ->
+                parent.addView(header, parent.indexOfChild(suggestionsList))
+                historyHeader = header
+            }
+        }
+
         searchView!!.addTransitionListener { _, _, newState ->
             if (newState == SearchView.TransitionState.SHOWN) {
                 val currentProvider = sharedPreferences?.getString("search_engine", "ytsearch")
@@ -580,6 +612,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
                 updateSearchViewItems(searchView!!.editText.text.toString())
                 refreshSearchHome()
+                loadSearchHistoryRows()
+                // opening the panel puts the caret in the field and raises the keyboard, like any search field
+                searchView?.editText?.post {
+                    val field = searchView?.editText ?: return@post
+                    field.requestFocus()
+                    field.setSelection(field.text.length)
+                    (field.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                        ?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }
             }
         }
 
@@ -587,39 +628,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             if (searchView!!.currentTransitionState != SearchView.TransitionState.SHOWN) return@doAfterTextChanged
             updateSearchViewItems(it.toString())
             refreshSearchHome()
+            if (it.isNullOrEmpty()) loadSearchHistoryRows() else historyHeader?.visibility = View.GONE
         }
-
-        searchView!!.editText.setOnTouchListener(OnTouchListener { _, event ->
-            try{
-                val drawableLeft = 0
-                val drawableRight = 2
-                if (event.action == MotionEvent.ACTION_UP) {
-                    if (
-                        (isRightToLeft && (event.x < (searchView!!.editText.left - searchView!!.editText.compoundDrawables[drawableLeft].bounds.width()))) ||
-                        (!isRightToLeft && (event.x > (searchView!!.editText.right - searchView!!.editText.compoundDrawables[drawableRight].bounds.width())))
-                        ){
-
-                        val present = queriesChipGroup!!.children.firstOrNull { (it as Chip).text.toString() == searchView!!.editText.text.toString() }
-                        if (present == null) {
-                            val chip = layoutinflater!!.inflate(R.layout.input_chip, queriesChipGroup, false) as Chip
-                            chip.text = searchView!!.editText.text
-                            chip.chipBackgroundColor = ColorStateList.valueOf(MaterialColors.getColor(requireContext(), R.attr.colorSecondaryContainer, Color.BLACK))
-                            chip.setOnClickListener {
-                                queriesChipGroup!!.removeView(chip)
-                                if (queriesChipGroup!!.childCount == 0) queriesConstraint.visibility = GONE
-                            }
-                            queriesChipGroup!!.addView(chip)
-                        }
-                        if (queriesChipGroup!!.childCount == 0) queriesConstraint.visibility = GONE
-                        else queriesConstraint.visibility = VISIBLE
-                        searchView!!.editText.setText("")
-                        return@OnTouchListener true
-
-                    }
-                }
-            }catch (ignored: Exception){}
-            false
-        })
 
         searchView!!.editText.setOnEditorActionListener { _, _, _ ->
             submitTyped()
@@ -703,6 +713,28 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     /** Recent searches, trending and Browse sites, shown while the search bar is focused and empty. */
+    /**
+     * Recent searches fill the suggestions list while the field is empty, newest first, uncapped: the list
+     * scrolls, so a long history cannot push the rest of the panel off the screen. The header above the list
+     * carries the label and the trash and disappears with the last row.
+     */
+    private fun loadSearchHistoryRows() {
+        val tk = ++historyToken
+        lifecycleScope.launch {
+            val hist = withContext(Dispatchers.IO) {
+                runCatching {
+                    resultViewModel.getSearchHistory().map { it.query }
+                        .filter { !it.contains("\n") && !it.startsWith("http") }.distinct()
+                }.getOrDefault(emptyList())
+            }
+            if (tk != historyToken) return@launch
+            val typing = searchView?.editText?.text?.isNotEmpty() == true
+            historyHeader?.visibility = if (hist.isEmpty() || typing) View.GONE else View.VISIBLE
+            if (typing) return@launch
+            searchSuggestionsAdapter?.submitList(hist.map { SearchSuggestionItem(it, SearchSuggestionType.HISTORY) })
+        }
+    }
+
     private fun refreshSearchHome() {
         val box = searchHomeBox ?: return
         val ctx = context ?: return
@@ -728,9 +760,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             return g
         }
         lifecycleScope.launch {
-            val hist = withContext(Dispatchers.IO) {
-                runCatching { resultViewModel.getSearchHistory().map { it.query }.filter { !it.contains("\n") && !it.startsWith("http") }.distinct().take(8) }.getOrDefault(emptyList())
-            }
             if (tk != homeToken) return@launch
             box.removeAllViews()
             providerRowHolder?.let { h ->
@@ -740,10 +769,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             providerRowDivider?.let { dv ->
                 (dv.parent as? android.view.ViewGroup)?.removeView(dv)
                 box.addView(dv, 1, LinearLayout.LayoutParams(-1, -2))
-            }
-            if (hist.isNotEmpty()) {
-                box.addView(head(getString(R.string.o_recent_searches)) { resultViewModel.deleteAllSearchQueryHistory(); refreshSearchHome() })
-                box.addView(chips(hist))
             }
             val trendBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(trendBox)
@@ -784,11 +809,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     private fun updateSearchViewItems(searchQuery: String) = lifecycleScope.launch(Dispatchers.Main) {
         lifecycleScope.launch {
-            if (searchView!!.editText.text.isEmpty()){
-                searchView!!.editText.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
-            }else{
-                searchView!!.editText.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_plus, 0)
-            }
+            // the field carries no extra button of its own: the trailing side belongs to the clear X alone,
+            // so the bar reads the same in Arabic and in English
+            searchView!!.editText.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
 
             val combinedList = mutableListOf<SearchSuggestionItem>()
 

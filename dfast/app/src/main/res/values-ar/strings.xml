@@ -1039,4 +1039,6 @@
     <string name="empty_hint_failed">تظهر هنا التنزيلات التي تفشل.</string>
     <string name="o_size_mb">%1$s ميغابايت</string>
     <string name="o_size_gb">%1$s غيغابايت</string>
+    <string name="o_clear_history_title">مسح سجل البحث؟</string>
+    <string name="o_clear_history_body">سيُحذف كل ما بحثت عنه على هذا الجهاز. لا يمكن التراجع.</string>
 </resources>

@@ -1003,4 +1003,6 @@
     <string name="empty_hint_failed">Downloads that fail appear here.</string>
     <string name="o_size_mb">%1$s MB</string>
     <string name="o_size_gb">%1$s GB</string>
+    <string name="o_clear_history_title">Clear search history?</string>
+    <string name="o_clear_history_body">Everything you searched for on this device will be deleted. This can\'t be undone.</string>
 </resources>

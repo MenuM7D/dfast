@@ -2285,6 +2285,23 @@ object UiUtil {
         deleteDialog.show()
     }
 
+    /**
+     * Asks before wiping the search history. The positive button is the destructive one, so it keeps the
+     * neutral ink instead of the accent, and the negative keeps the default weight.
+     */
+    fun showClearSearchHistoryDialog(context: Context, accepted: () -> Unit) {
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(context.getString(R.string.o_clear_history_title))
+            .setMessage(context.getString(R.string.o_clear_history_body))
+            .setNegativeButton(context.getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
+            .setPositiveButton(context.getString(R.string.o_clear)) { _: DialogInterface?, _: Int -> accepted() }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setTextColor(OrbitColors.inkSoft(context))
+        }
+        dialog.show()
+    }
+
     fun showRemoveHistoryItemDialog(item: HistoryItem, context: Activity, delete: (item: HistoryItem, deleteFile: Boolean) -> Unit){
         val deleteFile = booleanArrayOf(false)
         val deleteDialog = MaterialAlertDialogBuilder(context)
