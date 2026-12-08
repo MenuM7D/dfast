@@ -23,6 +23,18 @@ import dfast.app.util.Extensions.loadThumbnail
 
 /** S2 + Q2: edge-snapping half-hidden bubble, expands to a pill, queue opens as a slide-up sheet. Lives inside DFast. */
 class MiniPlayer(private val activity: Activity) {
+    companion object {
+        private val live = java.util.WeakHashMap<Activity, MiniPlayer>()
+
+        /**
+         * The bubble rests with half of itself off the screen edge by design. A full-screen surface, the search
+         * panel, hides it so it cannot read as a stray artwork sliver over the panel's own content.
+         */
+        fun setChromeVisible(host: Activity, visible: Boolean) {
+            live[host]?.setChromeVisible(visible)
+        }
+    }
+
     private val d = activity.resources.displayMetrics.density
     private fun dp(n: Int) = (n * d).toInt()
     private val host: FrameLayout = activity.findViewById(android.R.id.content)
@@ -59,6 +71,7 @@ class MiniPlayer(private val activity: Activity) {
         override fun onEvents(player: Player, events: Player.Events) = refresh()
     }
     private var released = false
+    private var chromeHidden = false
     private var lastRestore = 0L
     private fun startedNow() = (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != false
 
@@ -308,6 +321,7 @@ class MiniPlayer(private val activity: Activity) {
     }
 
     init {
+        live[activity] = this
         build()
         // a queue saved by the last session comes back as a paused bubble
         tryRestore()
@@ -325,6 +339,7 @@ class MiniPlayer(private val activity: Activity) {
     }
 
     private fun refresh() {
+        if (chromeHidden) { bubble.visibility = View.GONE; bubbleSpin.visibility = View.GONE; pill.visibility = View.GONE; return }
         val p = attached
         if (p == null || p.mediaItemCount == 0) {
             bubble.visibility = View.GONE; bubbleSpin.visibility = View.GONE; pill.visibility = View.GONE; expanded = false; toggleSheet(false); return
@@ -347,8 +362,16 @@ class MiniPlayer(private val activity: Activity) {
         if (sheet.visibility == View.VISIBLE) fillQueue()
     }
 
+    /** hides the bubble, the pill and the queue sheet without touching playback; refresh() re-reads the flag */
+    fun setChromeVisible(visible: Boolean) {
+        chromeHidden = !visible
+        if (chromeHidden) { expanded = false; toggleSheet(false) }
+        refresh()
+    }
+
     fun release() {
         released = true
+        live.remove(activity)
         (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.removeObserver(startObserver)
         PlaybackService.listeners.remove(serviceListener)
         PlayQueue.stateListeners.remove(stateListener)

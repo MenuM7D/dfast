@@ -333,12 +333,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         searchView?.addTransitionListener { _, _, newState ->
             if (newState == SearchView.TransitionState.SHOWING){
                 mainActivity?.hideBottomNavigation()
+                // the play bubble rests half off the screen edge; on a full-screen panel it reads as a stray sliver
+                activity?.let { dfast.app.util.MiniPlayer.setChromeVisible(it, false) }
             }else if (newState == SearchView.TransitionState.HIDING){
                 mainActivity?.showBottomNavigation()
             } else if (newState == SearchView.TransitionState.HIDDEN) {
                 // back to the app's own keyboard behaviour once the panel is gone
                 activity?.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
                 appBarLayout?.setExpanded(true, true)
+                activity?.let { dfast.app.util.MiniPlayer.setChromeVisible(it, true) }
             }
         }
 
