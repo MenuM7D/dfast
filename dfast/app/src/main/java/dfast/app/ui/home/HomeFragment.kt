@@ -738,21 +738,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
      * scrolls, so a long history cannot push the rest of the panel off the screen. The header above the list
      * carries the label and the trash and disappears with the last row.
      */
+    /** History is drawn inside the panel itself now, so the list stays for suggestions only. */
     private fun loadSearchHistoryRows() {
-        val tk = ++historyToken
-        lifecycleScope.launch {
-            val hist = withContext(Dispatchers.IO) {
-                runCatching {
-                    resultViewModel.getSearchHistory().map { it.query }
-                        .filter { !it.contains("\n") && !it.startsWith("http") }.distinct()
-                }.getOrDefault(emptyList())
-            }
-            if (tk != historyToken) return@launch
-            val typing = searchView?.editText?.text?.isNotEmpty() == true
-            historyHeader?.visibility = if (hist.isEmpty() || typing) View.GONE else View.VISIBLE
-            if (typing) return@launch
-            searchSuggestionsAdapter?.submitList(hist.map { SearchSuggestionItem(it, SearchSuggestionType.HISTORY) })
-        }
+        historyHeader?.visibility = View.GONE
+        searchSuggestionsAdapter?.submitList(emptyList())
     }
 
     private fun refreshSearchHome() {
@@ -788,7 +777,52 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         lifecycleScope.launch {
             if (tk != homeToken) return@launch
             box.removeAllViews()
-            android.util.Log.d("DFastSearch", "rendering sections; box children=" + box.childCount + " attached=" + (box.parent != null))
+            // Recent searches: rows above the browse-sites block, newest first. The text is the tap target; the
+            // trash deletes that one entry and offers undo. No truncation attributes here on purpose - the repo
+            // guard forbids ellipsize/maxLines, so a long query wraps rather than being cut.
+            val hist = withContext(Dispatchers.IO) {
+                runCatching {
+                    resultViewModel.getSearchHistory().map { it.query }
+                        .filter { !it.contains("\n") && !it.startsWith("http") }.distinct()
+                }.getOrDefault(emptyList())
+            }
+            if (hist.isNotEmpty()) {
+                box.addView(head(getString(R.string.o_recent_searches)) {
+                    UiUtil.showClearSearchHistoryDialog(requireContext()) {
+                        resultViewModel.deleteAllSearchQueryHistory()
+                        refreshSearchHome()
+                    }
+                })
+                hist.forEach { q ->
+                    val row = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = android.view.Gravity.CENTER_VERTICAL
+                        setPadding((16 * d).toInt(), (12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt())
+                    }
+                    row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_restore, 18, dfast.app.util.OrbitColors.inkSoft(ctx), 0) {})
+                    row.addView(TextView(ctx).apply {
+                        text = q
+                        textSize = 15f
+                        setTextColor(dfast.app.util.OrbitColors.ink(ctx))
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = (12 * d).toInt() }
+                        setOnClickListener {
+                            searchView?.editText?.setText(q)
+                            searchView?.editText?.setSelection(q.length)
+                        }
+                    })
+                    row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_delete, 20, dfast.app.util.OrbitColors.inkSoft(ctx), 8) {
+                        resultViewModel.removeSearchQueryFromHistory(q)
+                        refreshSearchHome()
+                        val bar = com.google.android.material.snackbar.Snackbar.make(requireView(), getString(R.string.deleted), com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE)
+                        bar.setAction(getString(R.string.undo)) {
+                            resultViewModel.addSearchQueryToHistory(q)
+                            refreshSearchHome()
+                        }
+                        bar.show()
+                    })
+                    box.addView(row, LinearLayout.LayoutParams(-1, -2))
+                }
+            }
             val trendBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(trendBox)
             // browse sites
