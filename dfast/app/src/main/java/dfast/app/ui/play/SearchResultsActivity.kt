@@ -71,6 +71,10 @@ class SearchResultsActivity : AppCompatActivity() {
     private var playlistUrl: String? = null
     /** the list was opened from the Music tab: its songs are audio (the player opens in audio mode and Next follows audio) */
     private var audioOrigin = false
+    /** which search platform this list belongs to: ytsearch, ytsearchmusic or scsearch */
+    private var engine = "ytsearch"
+    /** YouTube Music and SoundCloud search through their own extractor service and show square artwork */
+    private var musicSource = false
     private var selecting = false
     /** the playlist's own cover from the extractor (empty when it gives none) */
     @Volatile private var playlistCover = ""
@@ -99,6 +103,8 @@ class SearchResultsActivity : AppCompatActivity() {
         channelUrl = intent.getStringExtra("channel_url")
         playlistUrl = intent.getStringExtra("playlist_url")
         audioOrigin = intent.getBooleanExtra("audio", false)
+        engine = intent.getStringExtra("engine") ?: "ytsearch"
+        musicSource = engine == "ytsearchmusic" || engine == "scsearch"
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_orbit); isFocusableInTouchMode = true }
 
         // search bar
@@ -231,7 +237,7 @@ class SearchResultsActivity : AppCompatActivity() {
 
     private fun buildChips() {
         chipRow.removeAllViews()
-        if (channelUrl != null || playlistUrl != null) { chipScroll.visibility = View.GONE; return }
+        if (channelUrl != null || playlistUrl != null || musicSource) { chipScroll.visibility = View.GONE; return }
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val all = arrayListOf("all" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
             "playlists" to getString(R.string.o_chip_playlists),
@@ -282,7 +288,8 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun fetch(): List<InfoItem> {
         NewPipeUtil(this)
         // each platform is searched by its own extractor service, the way its own app searches
-        val svc = NewPipe.getService(ServiceList.YouTube.serviceId)
+        val serviceId = if (engine == "scsearch") ServiceList.SoundCloud.serviceId else ServiceList.YouTube.serviceId
+        val svc = NewPipe.getService(serviceId)
         playlistUrl?.let { pu ->
             val anon = runCatching {
                 val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu)
@@ -326,7 +333,13 @@ class SearchResultsActivity : AppCompatActivity() {
             "videos", "recent" -> YoutubeSearchQueryHandlerFactory.VIDEOS
             else -> YoutubeSearchQueryHandlerFactory.ALL
         }
-        val res = SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
+        val res = if (engine == "ytsearchmusic") {
+            SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), ""))
+        } else if (engine == "scsearch") {
+            SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, emptyList(), ""))
+        } else {
+            SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
+        }
         return res.relatedItems
     }
 
@@ -425,7 +438,8 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
         val box = FrameLayout(this)
-        box.addView(image(queue[i].thumb, 112, 63, false), FrameLayout.LayoutParams(dp(112), dp(63)))
+        if (musicSource) box.addView(image(queue[i].thumb, 64, 64, false), FrameLayout.LayoutParams(dp(64), dp(64)))
+        else box.addView(image(queue[i].thumb, 112, 63, false), FrameLayout.LayoutParams(dp(112), dp(63)))
         val d = fmtDur(s.duration)
         if (d.isNotEmpty()) box.addView(TextView(this).apply {
             text = d; textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); setPadding(dp(5), dp(1), dp(5), dp(1))
@@ -435,7 +449,7 @@ class SearchResultsActivity : AppCompatActivity() {
             text = getString(R.string.o_topic_live); textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(dp(5), dp(1), dp(5), dp(1))
             background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(0xFFE5384F.toInt()) }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
-        row.addView(box, LinearLayout.LayoutParams(dp(112), dp(63)))
+        row.addView(box, LinearLayout.LayoutParams(dp(if (musicSource) 64 else 112), dp(if (musicSource) 64 else 63)))
         val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString(" · ")
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
@@ -532,7 +546,7 @@ class SearchResultsActivity : AppCompatActivity() {
             setPadding(dp(4), 0, dp(4), 0); dfast.app.util.OIcons.start(this, R.drawable.ic_o_list, 0xFFFFFFFF.toInt(), 14, 2)
             background = GradientDrawable().apply { cornerRadii = floatArrayOf(0f, 0f, dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), 0f, 0f); setColor(0xB3000000.toInt()) }
         }, FrameLayout.LayoutParams(dp(44), dp(63), Gravity.END))
-        row.addView(box, LinearLayout.LayoutParams(dp(112), dp(63)))
+        row.addView(box, LinearLayout.LayoutParams(dp(if (musicSource) 64 else 112), dp(if (musicSource) 64 else 63)))
         row.addView(texts(p.name, p.uploaderName ?: ""), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         row.addView(dlButton(p.url))
         row.setOnClickListener { startActivity(playlistIntent(this, p.url, p.name, audioOrigin)) }
@@ -1004,7 +1018,8 @@ class SearchResultsActivity : AppCompatActivity() {
 
     companion object {
         fun intent(c: Context, q: String) = Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
-
+            .putExtra("engine", androidx.preference.PreferenceManager.getDefaultSharedPreferences(c).getString("search_engine", "ytsearch"))
+            .putExtra("audio", dfast.app.util.SearchEngines.isMusicPlatform(c))
         fun playlistIntent(c: Context, url: String, name: String, audio: Boolean = false) =
             Intent(c, SearchResultsActivity::class.java).putExtra("playlist_url", url).putExtra("channel_name", name).putExtra("audio", audio)
         fun channelIntent(c: Context, url: String, name: String) =
