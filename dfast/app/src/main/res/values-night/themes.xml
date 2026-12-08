@@ -9,6 +9,7 @@
         <item name="orbitStroke">#47FFFFFF</item>
         <item name="orbitPill">#FFFFFF</item>
         <item name="orbitPillText">#1B1470</item>
+        <item name="orbitAccentText">#9D86FF</item>
         <item name="orbitStart">#1B1470</item>
         <item name="orbitMid">#4A3FE0</item>
         <item name="orbitEnd">#A06BFF</item>

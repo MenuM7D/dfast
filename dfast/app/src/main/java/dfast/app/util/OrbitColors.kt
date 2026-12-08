@@ -19,5 +19,7 @@ object OrbitColors {
     fun inkSoft(c: Context) = get(c, R.attr.orbitInkSoft, 0xB3FFFFFF.toInt())
     fun glass2(c: Context) = get(c, R.attr.orbitGlass2, 0x33FFFFFF)
     fun pill(c: Context) = get(c, R.attr.orbitPill, 0xFFFFFFFF.toInt())
+    /** The accent when it is ink on the page rather than a fill: lavender on dark, a deeper indigo on light. */
+    fun accentText(c: Context) = get(c, R.attr.orbitAccentText, 0xFF9D86FF.toInt())
     fun pillText(c: Context) = get(c, R.attr.orbitPillText, 0xFF1B1470.toInt())
 }

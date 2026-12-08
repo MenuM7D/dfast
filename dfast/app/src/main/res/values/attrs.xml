@@ -16,4 +16,6 @@
     <attr name="orbitStroke" format="color" />
     <attr name="orbitPill" format="color" />
     <attr name="orbitPillText" format="color" />
+    <!-- the accent used as text or a line on the page: #9D86FF reads on dark, #4A3FE0 is what holds 4.5:1 on light -->
+    <attr name="orbitAccentText" format="color" />
 </resources>
