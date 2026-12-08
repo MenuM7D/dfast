@@ -233,7 +233,9 @@
     </style>
 
     <style name="Widget.DFast.SearchBar" parent="Widget.Material3.SearchBar">
-        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <!-- A glass surface over the page, not a palette surface role: colorSurfaceContainerHigh is a saturated
+             indigo in the dark palettes, which turned the bar into a solid purple fill with an unreadable hint. -->
+        <item name="backgroundTint">?attr/orbitGlass2</item>
         <item name="elevation">0dp</item>
         <item name="shapeAppearance">@style/ShapeAppearance.DFast.Corner.Medium</item>
         <item name="android:minHeight">56dp</item>

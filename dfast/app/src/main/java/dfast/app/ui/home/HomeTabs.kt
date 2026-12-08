@@ -111,9 +111,9 @@ object HomeTabs {
         val box = HeroLayout(ctx)
         val w = ctx.resources.displayMetrics.widthPixels
         box.minimumHeight = (600 * d).toInt()
-        val glow = View(ctx).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x00000000, 0x00000000)).apply { gradientType = GradientDrawable.RADIAL_GRADIENT; gradientRadius = 190 * d; colors = intArrayOf(0x596E5AFF, 0x00000000); setGradientCenter(0.5f, 0.5f) } }
-        box.addView(glow, FrameLayout.LayoutParams(-1, (260 * d).toInt()).apply { topMargin = (10 * d).toInt() })
-        box.glow = glow
+        // No decorative glow behind the hero. It was a full-width 35% violet radial, 260dp tall, sitting in the
+        // empty band between the chips row and the wordmark: on the light page it read as a grey strip, on the dark
+        // one as a halo with a bright bottom edge. The hero sits on the plain page background now.
         box.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_wordmark_h2); adjustViewBounds = true; contentDescription = ctx.getString(R.string.app_name) },
             FrameLayout.LayoutParams((300 * d).toInt().coerceAtMost(w - (40 * d).toInt()), -2, Gravity.CENTER_HORIZONTAL).apply { topMargin = (60 * d).toInt() })
         box.addView(TextView(ctx).apply { text = ctx.getString(R.string.welcome_title); textSize = 17f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(OrbitColors.ink(ctx)); gravity = Gravity.CENTER },
