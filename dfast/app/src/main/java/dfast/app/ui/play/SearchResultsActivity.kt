@@ -513,6 +513,12 @@ class SearchResultsActivity : AppCompatActivity() {
      * and 20% in light, the glyph is the accent itself, and while this row is the one playing the glyph is a pause in
      * the same 15dp box. Press raises the fill one step over 90ms; a disabled disc drops to 12% with a 38% glyph.
      * No border, no shadow, no white, no state layer beyond the fill.
+     *
+     * The glyph is OrbitColors.accentText, which is #443ACF in light, not the #6A4FC8 the design note lists:
+     * measured against the fill this actually renders (#CDC9E0) the app token gives 4.73:1 and #6A4FC8 only
+     * 3.65:1, so the token is the better ink. Do not "correct" it to #6A4FC8. In dark the accent is #9D86FF,
+     * which measures 4.16:1 against the real row surface (#1F1F1F) rather than the 5.98 the note assumed for a
+     * pure black row.
      */
     private fun playDisc(url: String, enabled: Boolean = true, onClick: () -> Unit): View {
         val accent = OrbitColors.accentText(this)
