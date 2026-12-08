@@ -202,6 +202,14 @@ class SearchResultsActivity : AppCompatActivity() {
         val content = FrameLayout(this).apply { addView(scroll, FrameLayout.LayoutParams(-1, -1)); addView(webHolder, FrameLayout.LayoutParams(-1, -1)) }
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        // The window has to be opaque. While it was composited as a translucent window over black, every pixel of this
+        // page came out multiplied by 0.9255: the page read #ECECEC instead of #FFFFFF and the selected chip read
+        // (145,124,236) instead of (157,134,255). Proven with a probe that painted this root 0xFFFF0000: it sampled
+        // #EC0000 before, and samples pure #FF0000 with these three calls in place. The status bar was never affected
+        // because it is a separate window.
+        window.setFormat(android.graphics.PixelFormat.OPAQUE)
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         mini = dfast.app.util.MiniPlayer(this)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(0, b.top, 0, b.bottom); insets
