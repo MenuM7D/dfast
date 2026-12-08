@@ -23,11 +23,8 @@ object HomeTabs {
     private var selected = "search"
     fun select(tab: String) { selected = tab }
 
-    private val platforms = listOf(
-        "YouTube" to true, "Instagram" to true, "TikTok" to true, "Facebook" to true, "X / Twitter" to true,
-        "Snapchat" to true, "Pinterest" to true, "Threads" to true, "SoundCloud" to true, "Reddit" to true,
-        "Dailymotion" to true, "Bluesky" to true, "Kwai" to true, "WhatsApp Status" to true
-    )
+    // the three platforms search offers; the rest are gone from search and from this list
+    private val platforms = listOf("YouTube" to true, "YouTube Music" to true, "SoundCloud" to true)
 
     fun build(ctx: Context, owner: LifecycleOwner, onTopic: (String) -> Unit): LinearLayout {
         val d = ctx.resources.displayMetrics.density

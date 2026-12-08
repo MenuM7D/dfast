@@ -236,7 +236,6 @@ class SearchResultsActivity : AppCompatActivity() {
         val all = arrayListOf("all" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
             "playlists" to getString(R.string.o_chip_playlists),
             "channels" to getString(R.string.o_chip_channels), "google" to "Google")
-        platformSites.forEach { if (prefs.getBoolean("platform_${it.first}", true)) all.add(it.first.lowercase() to it.first) }
         if (all.none { it.first == chip }) chip = "all" // a selection that is no longer offered (the removed Shorts / Live / Recent tabs) falls back to All
         all.forEach { (k, label) ->
             val on = k == chip
