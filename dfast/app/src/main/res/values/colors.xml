@@ -46,6 +46,10 @@
     <color name="dfast_brand_end">#A06BFF</color>
     <color name="dfast_scrim">#00060C</color>
     <color name="dfast_on_media">#FFFFFF</color>
+    <color name="dfast_disc_fill">#336A4FC8</color>
+    <color name="dfast_disc_fill_pressed">#526A4FC8</color>
+    <color name="dfast_disc_fill_disabled">#1F6A4FC8</color>
+    <color name="dfast_disc_glyph_disabled">#616A4FC8</color>
 
 
     <color name="blue_md_theme_light_primary">#0058CB</color>

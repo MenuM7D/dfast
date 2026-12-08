@@ -42,6 +42,10 @@
     <color name="dfast_brand_end">#A06BFF</color>
     <color name="dfast_scrim">#000000</color>
     <color name="dfast_on_media">#FFFFFF</color>
+    <color name="dfast_disc_fill">#2E9D86FF</color>
+    <color name="dfast_disc_fill_pressed">#4D9D86FF</color>
+    <color name="dfast_disc_fill_disabled">#1F9D86FF</color>
+    <color name="dfast_disc_glyph_disabled">#619D86FF</color>
     <color name="dfast_glass">#26FFFFFF</color>
     <color name="orbit_empty_ring_stroke">#459D86FF</color>
     <color name="orbit_empty_ring_fill">#149D86FF</color>

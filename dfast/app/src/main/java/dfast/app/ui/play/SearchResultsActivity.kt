@@ -508,6 +508,47 @@ class SearchResultsActivity : AppCompatActivity() {
         return b
     }
 
+    /**
+     * D, the tonal disc: a 36dp soft container, never a solid accent fill. Fill is the accent at 18% alpha in dark
+     * and 20% in light, the glyph is the accent itself, and while this row is the one playing the glyph is a pause in
+     * the same 15dp box. Press raises the fill one step over 90ms; a disabled disc drops to 12% with a 38% glyph.
+     * No border, no shadow, no white, no state layer beyond the fill.
+     */
+    private fun playDisc(url: String, enabled: Boolean = true, onClick: () -> Unit): View {
+        val accent = OrbitColors.accentText(this)
+        val playing = runCatching { dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == url }.getOrDefault(false)
+        val normal = androidx.core.content.ContextCompat.getColor(this, R.color.dfast_disc_fill)
+        val pressed = androidx.core.content.ContextCompat.getColor(this, R.color.dfast_disc_fill_pressed)
+        val off = androidx.core.content.ContextCompat.getColor(this, R.color.dfast_disc_fill_disabled)
+        val shape = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (enabled) normal else off) }
+        val glyph = dfast.app.util.OIcons.view(this, if (playing) R.drawable.ic_mini_pause else R.drawable.ic_o_play, 15,
+            if (enabled) accent else androidx.core.content.ContextCompat.getColor(this, R.color.dfast_disc_glyph_disabled), 0) { if (enabled) onClick() }
+        val disc = FrameLayout(this)
+        disc.addView(glyph, FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER))
+        disc.background = shape
+        disc.isEnabled = enabled
+        if (enabled) {
+            disc.setOnClickListener { onClick() }
+            disc.setOnTouchListener { _, e ->
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> tweenFill(shape, normal, pressed)
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> tweenFill(shape, pressed, normal)
+                }
+                false
+            }
+        }
+        return disc
+    }
+
+    /** The disc's press step: one fill colour to another in 90ms, no scale and no shadow. */
+    private fun tweenFill(shape: GradientDrawable, from: Int, to: Int) {
+        android.animation.ValueAnimator.ofObject(android.animation.ArgbEvaluator(), from, to).apply {
+            duration = 90
+            addUpdateListener { shape.setColor(it.animatedValue as Int) }
+            start()
+        }
+    }
+
     private fun headBtn(ref: MediaRef) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_headphones, 22, OrbitColors.ink(this), 8) {
         dfast.app.util.PlayQueue.playNow(this@SearchResultsActivity, ref)
     }
@@ -543,6 +584,10 @@ class SearchResultsActivity : AppCompatActivity() {
         row.addView(headBtn(queue[i]))
         row.addView(dlButton(s.url, queue[i]))
         row.addView(moreBtn(queue[i], s.url))
+        row.addView(playDisc(s.url) {
+            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+            startActivity(PlayerActivity.intent(this, queue[i], if (playlistUrl != null) queue else queue.drop(i + 1), ri, playlist = playlistUrl != null))
+        }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(10) })
         row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
@@ -626,13 +671,10 @@ class SearchResultsActivity : AppCompatActivity() {
         row.addView(headBtn(queue[i]))
         row.addView(dlButton(s.url, queue[i]))
         row.addView(moreBtn(queue[i], s.url))
-        row.addView(FrameLayout(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(OrbitColors.accentText(this@SearchResultsActivity)) }
-            addView(dfast.app.util.OIcons.view(this@SearchResultsActivity, R.drawable.ic_o_play, 15, OrbitColors.pillText(this@SearchResultsActivity), 0) {
-                val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-                startActivity(PlayerActivity.intent(this@SearchResultsActivity, queue[i], queue, ri))
-            }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
-        }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(6) })
+        row.addView(playDisc(s.url) {
+            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+            startActivity(PlayerActivity.intent(this@SearchResultsActivity, queue[i], queue, ri))
+        }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(10) })
         row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
