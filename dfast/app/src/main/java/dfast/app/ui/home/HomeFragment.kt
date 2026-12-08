@@ -901,21 +901,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 col.setOnClickListener { click() }
                 row.addView(col, LinearLayout.LayoutParams((78 * d).toInt(), -2))
             }
-            // the browse row carries the same three platforms as the chips above it and nothing else: search keeps
-            // YouTube, YouTube Music and SoundCloud, so the shortcuts under it are those three
-            listOf(
-                Triple("YouTube", "https://m.youtube.com", 0xFFE62117.toInt()) to "youtube",
-                Triple("YouTube Music", "https://music.youtube.com", 0xFFFF0000.toInt()) to "youtubemusic",
-                Triple("SoundCloud", "https://m.soundcloud.com", 0xFFFF5500.toInt()) to "soundcloud"
-            ).forEach { (site, glyph) ->
-                val res = resources.getIdentifier("ic_brand_$glyph", "drawable", requireContext().packageName)
-                // the YouTube Music mark is a ring at 52% of its own circle, so its glyph fills the tile; the other two
-                // marks carry their own outer shape and keep the inset
-                item(if (res != 0) res else R.drawable.ic_o_globe, site.third, site.first,
-                    if (glyph == "youtubemusic") 0 else 11) {
-                    startActivity(dfast.app.ui.play.SiteBrowserActivity.intent(ctx, site.first, site.second))
-                }
+            dfast.app.util.SitesStore.all(ctx).take(5).forEach { st ->
+                item(dfast.app.util.SitesStore.iconRes(ctx, st), st.color, st.name.substringBefore(" ")) { startActivity(dfast.app.ui.play.SiteBrowserActivity.intent(ctx, st.name, st.url)) }
             }
+            item(R.drawable.ic_o_more_h, 0xFFF6C90E.toInt(), getString(R.string.o_view_all)) { startActivity(android.content.Intent(ctx, dfast.app.ui.play.SitesActivity::class.java)) }
             box.addView(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row, LinearLayout.LayoutParams(-2, -2)) }, LinearLayout.LayoutParams(-1, -2))
             // trending (titles of trending videos)
             val cached = trendingCache
