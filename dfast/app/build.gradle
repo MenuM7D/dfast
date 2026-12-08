@@ -12,7 +12,8 @@ def properties = new Properties()
 def versionMajor = 1
 def versionMinor = 0
 def versionPatch = 5
-def versionBuild = 3 // bump for dogfood builds, public betas, etc.
+def versionBuild = 2 // bump for dogfood builds, public betas, etc.
+def versionBuildCode = 3 // versionCode counter only: it must stay above every APK already installed under this name
 //WHEN RELEASING BETA KEEP THE SAME VERSION AS LATEST STABLE, SO USERS CAN DOWNGRADE
 def isBeta = true
 
@@ -51,7 +52,7 @@ android {
         targetSdk 36
         // 1000700 + patch*100 + build: patch 1 gives 1000800 + build (unchanged), patch 2 gives 1000900 + build, so every
         // 1.0.2 beta is above the official 1.0.1 (1000899) and installs over it. beta N = base + N (N 1..98); the official = base + 99.
-        versionCode 1000700 + versionPatch * 100 + (versionBuild > 0 ? versionBuild : 99)
+        versionCode 1000700 + versionPatch * 100 + (versionBuildCode > 0 ? versionBuildCode : 99)
         versionName "${versionMajor}.${versionMinor}.${versionPatch}${versionExt}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         archivesBaseName = "DFast-$versionName"

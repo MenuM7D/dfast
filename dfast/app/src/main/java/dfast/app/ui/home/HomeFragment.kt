@@ -706,20 +706,18 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             box.addView(head(getString(R.string.o_browse_sites), null))
             val row = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), 0, (12 * d).toInt(), (8 * d).toInt()) }
             fun item(icon: Int, color: Int, label: String, click: () -> Unit) {
-                val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0) }
+                val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0) }
                 col.addView(android.widget.ImageView(ctx).apply {
                     setImageResource(icon); setColorFilter(OrbitColors.iconOnDark()); val pp = (11 * d).toInt(); setPadding(pp, pp, pp, pp)
                     background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(color) }
                 }, LinearLayout.LayoutParams((46 * d).toInt(), (46 * d).toInt()))
-                // the label sits centred under its own tile and wraps instead of overflowing into the next tile
+                // the label takes the tile's own width and stays centred under its icon, so it can never run into the next tile
                 col.addView(TextView(ctx).apply {
                     text = label; textSize = 11f; setTextColor(dfast.app.util.OrbitColors.inkSoft(ctx)); setPadding(0, (4 * d).toInt(), 0, 0)
                     gravity = android.view.Gravity.CENTER_HORIZONTAL
-                    maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, -2))
                 col.setOnClickListener { click() }
-                row.addView(col, LinearLayout.LayoutParams((68 * d).toInt(), -2))
+                row.addView(col, LinearLayout.LayoutParams((78 * d).toInt(), -2))
             }
             dfast.app.util.SitesStore.all(ctx).take(5).forEach { st ->
                 item(dfast.app.util.SitesStore.iconRes(ctx, st), st.color, st.name.substringBefore(" ")) { startActivity(dfast.app.ui.play.SiteBrowserActivity.intent(ctx, st.name, st.url)) }
