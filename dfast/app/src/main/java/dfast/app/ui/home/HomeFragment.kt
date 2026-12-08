@@ -588,6 +588,22 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             providersChipGroup?.addView(tmp)
         }
 
+        // A Chip resolves a state-list icon tint against the icon drawable's own state, which never carries
+        // state_checked, so a selected chip kept drawing its brand mark in the plain ink colour - white on the
+        // accent pill in dark. Paint the marks from the chip's own checked state instead: on every check change
+        // and once after the row is built.
+        fun paintChipMarks() {
+            val group = providersChipGroup ?: return
+            for (i in 0 until group.childCount) {
+                val c = group.getChildAt(i) as? Chip ?: continue
+                val col = if (c.isChecked) 0xFF14102E.toInt() else dfast.app.util.OrbitColors.ink(requireContext())
+                c.chipIconTint = android.content.res.ColorStateList.valueOf(col)
+                c.checkedIconTint = android.content.res.ColorStateList.valueOf(col)
+            }
+        }
+        providersChipGroup?.setOnCheckedStateChangeListener { _, _ -> paintChipMarks() }
+        providersChipGroup?.post { paintChipMarks() }
+
         chipGroupDivider = requireView().findViewById(R.id.chipGroupDivider)
 
         // Recent searches are rows in the suggestions list, with their label and trash pinned above the list
