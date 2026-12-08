@@ -811,12 +811,18 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         }
                     })
                     row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_delete, 20, dfast.app.util.OrbitColors.inkSoft(ctx), 8) {
-                        resultViewModel.removeSearchQueryFromHistory(q)
-                        refreshSearchHome()
+                        // the row has to come off the screen only after the delete has landed, or the refresh
+                        // reads the old history back and the row stays
+                        lifecycleScope.launch {
+                            resultViewModel.removeSearchQueryFromHistory(q).join()
+                            refreshSearchHome()
+                        }
                         val bar = com.google.android.material.snackbar.Snackbar.make(requireView(), getString(R.string.deleted), com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE)
                         bar.setAction(getString(R.string.undo)) {
-                            resultViewModel.addSearchQueryToHistory(q)
-                            refreshSearchHome()
+                            lifecycleScope.launch {
+                                resultViewModel.addSearchQueryToHistory(q).join()
+                                refreshSearchHome()
+                            }
                         }
                         bar.show()
                     })
