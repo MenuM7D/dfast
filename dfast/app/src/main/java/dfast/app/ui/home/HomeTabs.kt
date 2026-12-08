@@ -66,7 +66,7 @@ object HomeTabs {
             pills[k] = tv
             strip.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * d).toInt() })
         }
-        root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
+        root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(strip); setBackgroundColor(0xFF00FF00.toInt()) })
         root.addView(content, LinearLayout.LayoutParams(-1, -2))
         show()
         return root
