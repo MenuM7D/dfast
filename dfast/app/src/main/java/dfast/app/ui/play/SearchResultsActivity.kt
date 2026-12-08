@@ -62,6 +62,8 @@ class SearchResultsActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var webHolder: FrameLayout
     private lateinit var banner: LinearLayout
+    /** the platform row on a music list: the same three platforms, each with its own mark, so the tab says which one it is */
+    private lateinit var platformRow: LinearLayout
     private lateinit var bannerText: TextView
     private lateinit var dlFab: TextView
     private var query = ""
@@ -140,10 +142,16 @@ class SearchResultsActivity : AppCompatActivity() {
         })
         root.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
 
+        // platform row: on a music list the screen carries the same three platforms as the search panel, each with its
+        // own brand mark and the current one on the accent. Tapping one runs the same query on that platform.
+        platformRow = LinearLayout(this).apply { setPadding(dp(12), dp(4), dp(12), dp(2)); visibility = View.GONE }
+        root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(platformRow) })
+
         // chips
         chipRow = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
         chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }
         root.addView(chipScroll)
+        buildPlatforms()
 
         // sign-in banner (platform chips)
         banner = LinearLayout(this).apply {
@@ -252,6 +260,39 @@ class SearchResultsActivity : AppCompatActivity() {
                 background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
                 setOnClickListener { chip = k; buildChips(); load() }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        }
+    }
+
+    /** Platform row, drawn only on the music lists (YouTube Music, SoundCloud) and only for a plain search. */
+    private fun buildPlatforms() {
+        platformRow.removeAllViews()
+        if (channelUrl != null || playlistUrl != null || !musicSource) { platformRow.visibility = View.GONE; return }
+        platformRow.visibility = View.VISIBLE
+        val names = resources.getStringArray(R.array.search_engines)
+        val vals = resources.getStringArray(R.array.search_engines_values)
+        vals.forEachIndexed { i, v ->
+            val on = v == engine
+            val ink = if (on) 0xFF14102E.toInt() else OrbitColors.ink(this)
+            val chip = TextView(this).apply {
+                text = names.getOrNull(i) ?: v; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ink); setPadding(dp(14), dp(8), dp(14), dp(8))
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
+                val glyph = when (v) { "ytsearch" -> "youtube"; "ytsearchmusic" -> "youtubemusic"; "scsearch" -> "soundcloud"; else -> "" }
+                if (glyph.isNotEmpty()) {
+                    val res = resources.getIdentifier("ic_brand_$glyph", "drawable", packageName)
+                    val dr = if (res != 0) androidx.core.content.ContextCompat.getDrawable(this@SearchResultsActivity, res)?.mutate() else null
+                    if (dr != null) { dr.setBounds(0, 0, dp(16), dp(16)); dr.setTint(ink); setCompoundDrawablesRelative(dr, null, null, null); compoundDrawablePadding = dp(6) }
+                }
+                setOnClickListener {
+                    if (v == engine) return@setOnClickListener
+                    engine = v
+                    musicSource = v == "ytsearchmusic" || v == "scsearch"
+                    audioOrigin = musicSource
+                    chip = "all"
+                    buildPlatforms(); buildChips(); load()
+                }
+            }
+            platformRow.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
         }
     }
 
