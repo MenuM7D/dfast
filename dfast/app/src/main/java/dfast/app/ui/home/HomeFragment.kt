@@ -499,22 +499,21 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val isRightToLeft = resources.getBoolean(R.bool.is_right_to_left)
 
         providersChipGroup = searchView!!.findViewById(R.id.providers)
-        (providersChipGroup?.parent?.parent as? LinearLayout)?.let { par ->
-            searchHomeBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-            // the platform row sits at the very top of the search screen, above recent searches and the site tiles
-            val chipsHolder = providersChipGroup?.parent as? android.view.ViewGroup
-            if (chipsHolder != null && chipsHolder.parent === par) {
-                par.removeView(chipsHolder)
-                providerRowHolder = chipsHolder
-                searchHomeBox!!.addView(chipsHolder, LinearLayout.LayoutParams(-1, -2))
+        // The platform row stays where the layout puts it, at the top of the panel. Everything below it - browse
+        // sites, trending - is a footer item of the suggestions list, so it scrolls with the rows instead of
+        // being pushed off the screen by a long history.
+        searchHomeBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        searchSuggestionsRecyclerView?.let { list ->
+            val footer = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+                override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+                    val box = searchHomeBox ?: LinearLayout(parent.context)
+                    (box.parent as? android.view.ViewGroup)?.removeView(box)
+                    return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(box) {}
+                }
+                override fun getItemCount() = 1
+                override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) = Unit
             }
-            val divider = requireView().findViewById<android.view.View>(R.id.chipGroupDivider)
-            if (divider != null && divider.parent === par) {
-                par.removeView(divider)
-                providerRowDivider = divider
-                searchHomeBox!!.addView(divider, LinearLayout.LayoutParams(-1, -2))
-            }
-            par.addView(searchHomeBox, 0)
+            list.adapter = androidx.recyclerview.widget.ConcatAdapter(searchSuggestionsAdapter, footer)
         }
         dfast.app.util.SearchEngines.sanitize(requireContext())
         val providers = resources.getStringArray(R.array.search_engines)
@@ -769,14 +768,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         lifecycleScope.launch {
             if (tk != homeToken) return@launch
             box.removeAllViews()
-            providerRowHolder?.let { h ->
-                (h.parent as? android.view.ViewGroup)?.removeView(h)
-                box.addView(h, 0, LinearLayout.LayoutParams(-1, -2))
-            }
-            providerRowDivider?.let { dv ->
-                (dv.parent as? android.view.ViewGroup)?.removeView(dv)
-                box.addView(dv, 1, LinearLayout.LayoutParams(-1, -2))
-            }
             android.util.Log.d("DFastSearch", "rendering sections; box children=" + box.childCount + " attached=" + (box.parent != null))
             val trendBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(trendBox)
