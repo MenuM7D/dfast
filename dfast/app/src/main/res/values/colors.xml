@@ -451,4 +451,8 @@
     <color name="update_status_on_ok_container">#0F3D1E</color>
 
     <color name="dfast_glass">#26FFFFFF</color>
+    <!-- empty state: the ring has to read on the light page, not only on the dark one -->
+    <color name="orbit_empty_ring_stroke">#8C6A4FC8</color>
+    <color name="orbit_empty_ring_fill">#146A4FC8</color>
+    <color name="orbit_empty_disc_stroke">#1A0C0E1A</color>
 </resources>

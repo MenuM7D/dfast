@@ -43,4 +43,7 @@
     <color name="dfast_scrim">#000000</color>
     <color name="dfast_on_media">#FFFFFF</color>
     <color name="dfast_glass">#26FFFFFF</color>
+    <color name="orbit_empty_ring_stroke">#459D86FF</color>
+    <color name="orbit_empty_ring_fill">#149D86FF</color>
+    <color name="orbit_empty_disc_stroke">#66FFFFFF</color>
 </resources>
