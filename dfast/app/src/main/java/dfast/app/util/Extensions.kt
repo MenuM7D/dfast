@@ -187,6 +187,10 @@ object Extensions {
             .useMd2Style()
             .setTrackDrawable(drawable)
             .build()
+        // The scroller installs a surface on the list itself. Where a list sits on the transparent page that surface
+        // showed as a lighter band above its content (on the home tabs it read as a strip under the chips row, on
+        // every tab, even with the list empty). The list has to stay transparent so the page shows through it.
+        background = null
     }
 
     fun ScrollView.enableFastScroll() {
@@ -197,6 +201,10 @@ object Extensions {
             .useMd2Style()
             .setTrackDrawable(drawable)
             .build()
+        // The scroller installs a surface on the list itself. Where a list sits on the transparent page that surface
+        // showed as a lighter band above its content (on the home tabs it read as a strip under the chips row, on
+        // every tab, even with the list empty). The list has to stay transparent so the page shows through it.
+        background = null
     }
     fun File.getMediaDuration(context: Context): Int {
         return kotlin.runCatching {
