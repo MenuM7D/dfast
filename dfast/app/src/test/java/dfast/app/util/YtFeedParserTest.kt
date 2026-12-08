@@ -50,27 +50,6 @@ class YtFeedParserTest {
         assertEquals(1, r.size)
     }
 
-    @Test fun musicSearchRowCarriesTheArtistAndTheLength() {
-        // a row of YouTube Music's own search (music.youtube.com, the Songs tab): the second column is "Artist • Album • 4:27"
-        val r = parse("""{"contents":{"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"515OrfbY324"},"thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://yt3.googleusercontent.com/x=w120-h120"}]}}},"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Ana Ghaltan"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Bahaa Sultan • Cigara • 4:27"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"120M plays"}]}}}]}}]}}}""")
-        assertEquals(1, r.size)
-        assertEquals("Ana Ghaltan", r[0].title)
-        assertEquals("Bahaa Sultan", r[0].author)
-        assertEquals("4:27", r[0].duration)
-        assertTrue(r[0].url.endsWith("watch?v=515OrfbY324"))
-    }
-
-    @Test fun musicSubtitleNeverInventsALength() {
-        val a = YtAccountApi.musicSubtitle("Bahaa Sultan • Cigara")
-        assertEquals("Bahaa Sultan", a.first); assertEquals("", a.second)
-        val b = YtAccountApi.musicSubtitle("Bahaa Sultan")
-        assertEquals("Bahaa Sultan", b.first); assertEquals("", b.second)
-        val c = YtAccountApi.musicSubtitle("Nadine Amer • 47K views")
-        assertEquals("Nadine Amer", c.first); assertEquals("", c.second)
-        val d = YtAccountApi.musicSubtitle("Bahaa Sultan • Live in Cairo • 1:02:33")
-        assertEquals("Bahaa Sultan", d.first); assertEquals("1:02:33", d.second)
-    }
-
     @Test fun continuationToken() {
         val t = YtAccountApi.webCont(JSONObject("""{"a":[{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"TOK123"}}}}]}"""))
         assertEquals("TOK123", t)

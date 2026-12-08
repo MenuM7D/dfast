@@ -71,8 +71,6 @@ class SearchResultsActivity : AppCompatActivity() {
     private var playlistUrl: String? = null
     /** the list was opened from the Music tab: its songs are audio (the player opens in audio mode and Next follows audio) */
     private var audioOrigin = false
-    /** the list is a YouTube Music search (typed on the Music tab): songs from music.youtube.com, and they play as audio */
-    private var musicSearch = false
     private var selecting = false
     /** the playlist's own cover from the extractor (empty when it gives none) */
     @Volatile private var playlistCover = ""
@@ -101,7 +99,6 @@ class SearchResultsActivity : AppCompatActivity() {
         channelUrl = intent.getStringExtra("channel_url")
         playlistUrl = intent.getStringExtra("playlist_url")
         audioOrigin = intent.getBooleanExtra("audio", false)
-        musicSearch = intent.getBooleanExtra("music_search", false)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_orbit); isFocusableInTouchMode = true }
 
         // search bar
@@ -234,8 +231,6 @@ class SearchResultsActivity : AppCompatActivity() {
 
     private fun buildChips() {
         chipRow.removeAllViews()
-        // a YouTube Music search is one ranked list of songs: the video, playlist and channel tabs do not apply to it
-        if (musicSearch) { chip = "all"; chipScroll.visibility = View.GONE; return }
         if (channelUrl != null || playlistUrl != null) { chipScroll.visibility = View.GONE; return }
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val all = arrayListOf("all" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
@@ -325,20 +320,6 @@ class SearchResultsActivity : AppCompatActivity() {
             return ChannelTabInfo.getInfo(ServiceList.YouTube, tab).relatedItems.filterIsInstance<StreamInfoItem>()
         }
         val kind = dfast.app.util.SearchFilter.kindOf(chip)
-        // The Music tab searches YouTube Music itself. If that returns nothing, the app's own music search, and then the normal
-        // YouTube search below, so the page is never blank.
-        if (musicSearch) {
-            val music = runCatching { YtAccountApi.musicSearch(this, query) }.getOrDefault(emptyList())
-            val rows = music.ifEmpty { runCatching { NewPipeUtil(this).searchMusic(query).getOrNull().orEmpty() }.getOrDefault(emptyList()) }
-            val out = rows.mapNotNull { r ->
-                if (r.url.isBlank() || r.title.isBlank()) null else
-                    StreamInfoItem(ServiceList.YouTube.serviceId, r.url, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
-                        it.uploaderName = r.author
-                        it.duration = r.duration.split(":").mapNotNull { x -> x.trim().toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
-                    }
-            }
-            if (out.isNotEmpty()) return out
-        }
         val filter = when (chip) {
             "playlists" -> YoutubeSearchQueryHandlerFactory.PLAYLISTS
             "channels" -> YoutubeSearchQueryHandlerFactory.CHANNELS
@@ -372,8 +353,7 @@ class SearchResultsActivity : AppCompatActivity() {
         val isLive = { it: StreamInfoItem -> it.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM || it.streamType == org.schabi.newpipe.extractor.stream.StreamType.AUDIO_LIVE_STREAM }
         val upMs = { it: StreamInfoItem -> runCatching { it.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() }.getOrNull() }
         var streams = items.filterIsInstance<StreamInfoItem>().filter {
-            // a YouTube Music search is already the ranked song list from YouTube Music: the video/short/live tabs do not filter it
-            if (channelUrl != null || playlistUrl != null || musicSearch) true else dfast.app.util.SearchFilter.keep(kind, it.duration, isLive(it), upMs(it), now)
+            if (channelUrl != null || playlistUrl != null) true else dfast.app.util.SearchFilter.keep(kind, it.duration, isLive(it), upMs(it), now)
         }
         if (kind == dfast.app.util.SearchFilter.Kind.RECENT) streams = streams.sortedByDescending { upMs(it) ?: 0L }
         // the same song uploaded twice (re-uploads, "official"/"lyrics" copies) shows once; a channel or playlist list is shown as it is
@@ -385,12 +365,9 @@ class SearchResultsActivity : AppCompatActivity() {
             "channels" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
             else -> {
                 if (channelUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) items.filterIsInstance<ChannelInfoItem>().firstOrNull()?.let { list.addView(channelCard(it)) }
-                if (streams.isEmpty() && (kind != dfast.app.util.SearchFilter.Kind.ALL || musicSearch)) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
+                if (streams.isEmpty() && kind != dfast.app.util.SearchFilter.Kind.ALL) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
                 if (playlistUrl != null) { list.addView(playlistHeader(queue)); list.addView(playlistBar()) }
-                streams.forEachIndexed { i, s ->
-                    val music = !selecting && (musicSearch || (playlistUrl != null && audioOrigin))
-                    list.addView(if (music) musicRow(s, queue, i, withDownload = musicSearch) else videoRow(s, queue, i))
-                }
+                streams.forEachIndexed { i, s -> list.addView(if (playlistUrl != null && audioOrigin && !selecting) musicRow(s, queue, i) else videoRow(s, queue, i)) }
             }
         }
     }
@@ -530,13 +507,12 @@ class SearchResultsActivity : AppCompatActivity() {
     }
 
     /** Music family row: square cover, title and artist, length, menu. Same tap as videoRow (whole playlist queued). */
-    private fun musicRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int, withDownload: Boolean = false): View {
+    private fun musicRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(6), dp(6)) }
         row.addView(image(queue[i].thumb, 52, 52, false), LinearLayout.LayoutParams(dp(52), dp(52)))
         row.addView(texts(s.name, queue[i].author, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         val d = fmtDur(s.duration)
         if (d.isNotEmpty()) row.addView(TextView(this).apply { text = d; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
-        if (withDownload) row.addView(dlButton(s.url, queue[i]))
         row.addView(moreBtn(queue[i], s.url))
         row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
         row.setOnClickListener {
@@ -1027,8 +1003,7 @@ class SearchResultsActivity : AppCompatActivity() {
     }
 
     companion object {
-        fun intent(c: Context, q: String, music: Boolean = false) = Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
-            .putExtra("music_search", music).putExtra("audio", music)
+        fun intent(c: Context, q: String) = Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
         fun playlistIntent(c: Context, url: String, name: String, audio: Boolean = false) =
             Intent(c, SearchResultsActivity::class.java).putExtra("playlist_url", url).putExtra("channel_name", name).putExtra("audio", audio)
         fun channelIntent(c: Context, url: String, name: String) =

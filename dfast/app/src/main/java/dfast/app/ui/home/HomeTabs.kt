@@ -23,9 +23,6 @@ object HomeTabs {
     private var selected = "search"
     fun select(tab: String) { selected = tab }
 
-    /** The tab the user is looking at right now; the search follows it (see HomeFragment.submitTyped). */
-    fun current(): String = selected
-
     private val platforms = listOf(
         "YouTube" to true, "Instagram" to true, "TikTok" to true, "Facebook" to true, "X / Twitter" to true,
         "Snapchat" to true, "Pinterest" to true, "Threads" to true, "SoundCloud" to true, "Reddit" to true,
