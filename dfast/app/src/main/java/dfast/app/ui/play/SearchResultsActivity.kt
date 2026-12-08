@@ -627,7 +627,7 @@ class SearchResultsActivity : AppCompatActivity() {
             b.setTextColor(if (on) OrbitColors.accentText(this) else 0xFF14102E.toInt())
             b.background = GradientDrawable().apply {
                 cornerRadius = 1000f
-                if (on) setStroke(dp(1), OrbitColors.accentText(this)) else setColor(0xFF9D86FF.toInt())
+                if (on) setStroke(dp(1), OrbitColors.accentText(this@SearchResultsActivity)) else setColor(0xFF9D86FF.toInt())
             }
         }
         paint()
