@@ -499,6 +499,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         providersChipGroup = searchView!!.findViewById(R.id.providers)
         (providersChipGroup?.parent?.parent as? LinearLayout)?.let { par ->
             searchHomeBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+            // the platform row sits at the very top of the search screen, above recent searches and the site tiles
+            val chipsHolder = providersChipGroup?.parent as? android.view.ViewGroup
+            if (chipsHolder != null && chipsHolder.parent === par) {
+                par.removeView(chipsHolder)
+                searchHomeBox!!.addView(chipsHolder, LinearLayout.LayoutParams(-1, -2))
+            }
+            val divider = requireView().findViewById<android.view.View>(R.id.chipGroupDivider)
+            if (divider != null && divider.parent === par) {
+                par.removeView(divider)
+                searchHomeBox!!.addView(divider, LinearLayout.LayoutParams(-1, -2))
+            }
             par.addView(searchHomeBox, 0)
         }
         dfast.app.util.SearchEngines.sanitize(requireContext())
@@ -512,6 +523,22 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             tmp.text = provider
             tmp.id = i
             tmp.tag = providersValues[i]
+            // each platform carries its own brand mark beside the name
+            val glyph = when (providerValue) {
+                "ytsearch" -> "youtube"
+                "ytsearchmusic" -> "youtubemusic"
+                "scsearch" -> "soundcloud"
+                else -> ""
+            }
+            if (glyph.isNotEmpty()) {
+                val res = resources.getIdentifier("ic_brand_$glyph", "drawable", requireContext().packageName)
+                if (res != 0) {
+                    tmp.setChipIconResource(res)
+                    tmp.isChipIconVisible = true
+                    tmp.chipIconSize = (16 * resources.displayMetrics.density).toInt()
+                    tmp.chipIconTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                }
+            }
 
             tmp.setOnClickListener {
                 val editor = sharedPreferences?.edit()
@@ -534,6 +561,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         tmp.isChecked = true
                         return@forEach
                     }
+                }
+                providersChipGroup?.children?.forEach { child ->
+                    val c = child as? Chip ?: return@forEach
+                    if (c.isChipIconVisible) c.chipIconTintList = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else 0xFFFFFFFF.toInt())
                 }
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
@@ -653,7 +684,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val typed = searchView!!.editText.text.toString().trim()
         val engine = sharedPreferences?.getString("search_engine", "ytsearch")
         if (typed.isNotEmpty() && !typed.contains("\n") && !Patterns.WEB_URL.matcher(typed).matches() && !typed.startsWith("http") &&
-            (queriesChipGroup?.childCount ?: 0) == 0 && (engine == null || engine == "ytsearch")) {
+            (queriesChipGroup?.childCount ?: 0) == 0 &&
+            (engine == null || engine == "ytsearch" || engine == "ytsearchmusic" || engine == "scsearch")) {
             val appCtx = requireContext().applicationContext
             lifecycleScope.launch(Dispatchers.IO) {
                 runCatching { dfast.app.database.DBManager.getInstance(appCtx).searchHistoryDao.insert(dfast.app.database.models.SearchHistoryItem(0, typed)) }

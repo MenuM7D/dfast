@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouTube Music. Geometry normalised from the official 176x176 artwork
+     (disc r=88, ring r=46/42, play triangle 72,111 - 111,87 - 72,65)
+     onto the 24dp grid shared by ic_brand_youtube and ic_brand_soundcloud.
+     Monochrome, like the other brand icons: tint at the call site. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,0C5.373,0 0,5.373 0,12s5.373,12 12,12 12,-5.373 12,-12S18.627,0 12,0zM12,18.2727a6.2727,6.2727 0 1,1 0,-12.5454a6.2727,6.2727 0 1,1 0,12.5454zM12,17.7273a5.7273,5.7273 0 1,0 0,-11.4546a5.7273,5.7273 0 1,0 0,11.4546zM9.8182,15.1364L15.1364,11.8636L9.8182,8.8636z"/>
+</vector>
