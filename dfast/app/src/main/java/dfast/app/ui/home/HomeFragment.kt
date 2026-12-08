@@ -746,7 +746,12 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val tk = ++homeToken
         val d = resources.displayMetrics.density
         fun head(t: String, onTrash: (() -> Unit)?): View {
-            val r = LinearLayout(ctx).apply { gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (6 * d).toInt()) }
+            val r = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+            }
             r.addView(TextView(ctx).apply { text = t; textSize = 13f; setTextColor(dfast.app.util.OrbitColors.inkSoft(ctx)) }, LinearLayout.LayoutParams(0, -2, 1f))
             if (onTrash != null) r.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_delete, 20, dfast.app.util.OrbitColors.inkSoft(ctx), 8) { onTrash() })
             return r
@@ -776,7 +781,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             val trendBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(trendBox)
             // browse sites
-            box.addView(head(getString(R.string.o_browse_sites), null))
+            box.addView(head(getString(R.string.o_browse_sites), null), LinearLayout.LayoutParams(-1, -2))
             val row = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), 0, (12 * d).toInt(), (8 * d).toInt()) }
             fun item(icon: Int, color: Int, label: String, click: () -> Unit) {
                 val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0) }
@@ -796,7 +801,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 item(dfast.app.util.SitesStore.iconRes(ctx, st), st.color, st.name.substringBefore(" ")) { startActivity(dfast.app.ui.play.SiteBrowserActivity.intent(ctx, st.name, st.url)) }
             }
             item(R.drawable.ic_o_more_h, 0xFFF6C90E.toInt(), getString(R.string.o_view_all)) { startActivity(android.content.Intent(ctx, dfast.app.ui.play.SitesActivity::class.java)) }
-            box.addView(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+            box.addView(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row, LinearLayout.LayoutParams(-2, -2)) }, LinearLayout.LayoutParams(-1, -2))
             // trending (titles of trending videos)
             val cached = trendingCache
             val tr = cached ?: withContext(Dispatchers.IO) {
@@ -805,8 +810,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             android.util.Log.d("DFastSearch", "sections added; box children=" + box.childCount + " boxH=" + box.height + " parH=" + ((box.parent as? android.view.View)?.height ?: -1))
             if (tr.isNotEmpty()) trendingCache = tr
             if (tk == homeToken && tr.isNotEmpty()) {
-                trendBox.addView(head(getString(R.string.o_trending_searches), null))
-                trendBox.addView(chips(tr))
+                trendBox.addView(head(getString(R.string.o_trending_searches), null), LinearLayout.LayoutParams(-1, -2))
+                trendBox.addView(chips(tr), LinearLayout.LayoutParams(-1, -2))
             }
         }
     }
