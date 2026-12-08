@@ -856,10 +856,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             // browse sites
             box.addView(head(getString(R.string.o_browse_sites), null), LinearLayout.LayoutParams(-1, -2))
             val row = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), 0, (12 * d).toInt(), (8 * d).toInt()) }
-            fun item(icon: Int, color: Int, label: String, click: () -> Unit) {
+            fun item(icon: Int, color: Int, label: String, iconPad: Int = 11, click: () -> Unit) {
                 val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER; setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0) }
                 col.addView(android.widget.ImageView(ctx).apply {
-                    setImageResource(icon); setColorFilter(OrbitColors.iconOnDark()); val pp = (11 * d).toInt(); setPadding(pp, pp, pp, pp)
+                    setImageResource(icon); setColorFilter(OrbitColors.iconOnDark()); val pp = (iconPad * d).toInt(); setPadding(pp, pp, pp, pp)
                     background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(color) }
                 }, LinearLayout.LayoutParams((46 * d).toInt(), (46 * d).toInt()))
                 // the label takes the tile's own width and stays centred under its icon, so it can never run into the next tile
@@ -878,7 +878,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 Triple("SoundCloud", "https://m.soundcloud.com", 0xFFFF5500.toInt()) to "soundcloud"
             ).forEach { (site, glyph) ->
                 val res = resources.getIdentifier("ic_brand_$glyph", "drawable", requireContext().packageName)
-                item(if (res != 0) res else R.drawable.ic_o_globe, site.third, site.first) {
+                // the YouTube Music mark is a ring at 52% of its own circle, so its glyph fills the tile; the other two
+                // marks carry their own outer shape and keep the inset
+                item(if (res != 0) res else R.drawable.ic_o_globe, site.third, site.first,
+                    if (glyph == "youtubemusic") 0 else 11) {
                     startActivity(dfast.app.ui.play.SiteBrowserActivity.intent(ctx, site.first, site.second))
                 }
             }
