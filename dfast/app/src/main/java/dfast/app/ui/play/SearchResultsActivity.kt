@@ -427,7 +427,14 @@ class SearchResultsActivity : AppCompatActivity() {
                 // a music search is a playable list the way a playlist page is, so it carries the same play-all (the
                 // comp for the music lists shows it under the platform row); YouTube results stay without it
                 if (playlistUrl == null && channelUrl == null && musicSource && queue.isNotEmpty()) list.addView(musicPlayBar(queue))
-                streams.forEachIndexed { i, s -> list.addView(if (playlistUrl != null && audioOrigin && !selecting) musicRow(s, queue, i) else videoRow(s, queue, i)) }
+                streams.forEachIndexed { i, s ->
+                    val row = when {
+                        playlistUrl != null && audioOrigin && !selecting -> musicRow(s, queue, i)
+                        playlistUrl == null && channelUrl == null && engine == "scsearch" -> scRow(s, queue, i)
+                        else -> videoRow(s, queue, i)
+                    }
+                    list.addView(row)
+                }
             }
         }
     }
@@ -585,6 +592,47 @@ class SearchResultsActivity : AppCompatActivity() {
         card.addView(subView().apply { setPadding(dp(4), dp(4), dp(4), dp(10)) })
         card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) })
         return FrameLayout(this).apply { setPadding(dp(12), dp(8), dp(12), dp(4)); addView(card) }
+    }
+
+    /**
+     * SoundCloud row, geometry from the sc spec: 50dp art with a 12dp corner, a 2dp accent ring around the art while
+     * that track is the one playing, title, artist plus plays, length, the three icons and a 36dp accent play button.
+     * Real values only, all of them from the list itself. The waveform is not drawn yet: its samples need the track's
+     * numeric id from SoundCloud's api-v2, which this app does not call.
+     */
+    private fun scRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
+        val d = dp(1)
+        val playing = runCatching {
+            dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == s.url
+        }.getOrDefault(false)
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(12), dp(4)) }
+        // the ring sits outside the art, so the wrapper is the art box plus the 3dp the ring needs on each side
+        val ring = FrameLayout(this).apply {
+            if (playing) background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setStroke(dp(2), OrbitColors.accentText(this@SearchResultsActivity)) }
+        }
+        ring.addView(image(queue[i].thumb, 50, 50, false), FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER))
+        row.addView(ring, LinearLayout.LayoutParams(dp(56), dp(56)))
+        val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString(" · ")
+        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        val dur = fmtDur(s.duration)
+        if (dur.isNotEmpty()) row.addView(TextView(this).apply { text = dur; textSize = 11.5f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
+        row.addView(headBtn(queue[i]))
+        row.addView(dlButton(s.url, queue[i]))
+        row.addView(moreBtn(queue[i], s.url))
+        row.addView(FrameLayout(this).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(OrbitColors.accentText(this@SearchResultsActivity)) }
+            addView(dfast.app.util.OIcons.view(this@SearchResultsActivity, R.drawable.ic_o_play, 15, OrbitColors.pillText(this@SearchResultsActivity), 0) {
+                val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+                startActivity(PlayerActivity.intent(this@SearchResultsActivity, queue[i], queue, ri))
+            }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
+        }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginStart = dp(6) })
+        row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
+        row.setOnClickListener {
+            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+            startActivity(PlayerActivity.intent(this, queue[i], queue.drop(i + 1), ri))
+        }
+        dfast.app.util.Press.card(row)
+        return row
     }
 
     /** Music family row: square cover, title and artist, length, menu. Same tap as videoRow (whole playlist queued). */
