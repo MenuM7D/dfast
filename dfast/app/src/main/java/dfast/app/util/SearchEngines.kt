@@ -17,6 +17,10 @@ object SearchEngines {
 
     fun values(c: Context): List<String> = c.resources.getStringArray(R.array.search_engines_values).toList()
 
+    /** YouTube Music and SoundCloud are music platforms: their search results play as audio only. */
+    fun isMusicPlatform(c: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(c).getString("search_engine", DEFAULT) in setOf("ytsearchmusic", "scsearch")
+
     fun sanitize(c: Context) {
         val p = PreferenceManager.getDefaultSharedPreferences(c)
         val current = p.getString("search_engine", DEFAULT)

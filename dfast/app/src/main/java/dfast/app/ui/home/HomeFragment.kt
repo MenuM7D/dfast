@@ -711,7 +711,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     setImageResource(icon); setColorFilter(OrbitColors.iconOnDark()); val pp = (11 * d).toInt(); setPadding(pp, pp, pp, pp)
                     background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(color) }
                 }, LinearLayout.LayoutParams((46 * d).toInt(), (46 * d).toInt()))
-                col.addView(TextView(ctx).apply { text = label; textSize = 11f; setTextColor(dfast.app.util.OrbitColors.inkSoft(ctx)); setPadding(0, (4 * d).toInt(), 0, 0) })
+                // the label sits centred under its own tile and wraps instead of overflowing into the next tile
+                col.addView(TextView(ctx).apply {
+                    text = label; textSize = 11f; setTextColor(dfast.app.util.OrbitColors.inkSoft(ctx)); setPadding(0, (4 * d).toInt(), 0, 0)
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, -2))
                 col.setOnClickListener { click() }
                 row.addView(col, LinearLayout.LayoutParams((68 * d).toInt(), -2))
             }
@@ -1146,7 +1152,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     override fun onCardDetailsClick(item: ResultItem) {
-        dfast.app.util.PlaylistQueue.open(requireActivity(), item) // a pasted playlist link queues the whole playlist
+        dfast.app.util.PlaylistQueue.open(requireActivity(), item, dfast.app.util.SearchEngines.isMusicPlatform(requireContext())) // a pasted playlist link queues the whole playlist; a music platform plays audio only
     }
 
     override fun onClick(v: View) {
