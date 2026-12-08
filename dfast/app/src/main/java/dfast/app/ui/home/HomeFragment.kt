@@ -542,6 +542,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     tmp.isChipIconVisible = true
                     tmp.chipIconSize = 16f * resources.displayMetrics.density
                     tmp.chipIconTint = android.content.res.ColorStateList.valueOf(dfast.app.util.OrbitColors.ink(requireContext()))
+                    // A checkable chip swaps in a tick when it is selected. Keep the platform's own mark instead,
+                    // so the selected chip is the same logo tinted for the selected state in either theme.
+                    tmp.checkedIcon = androidx.core.content.ContextCompat.getDrawable(requireContext(), res)
                 }
             }
 
@@ -610,7 +613,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 providersChipGroup?.children?.forEach { child ->
                     val c = child as? Chip ?: return@forEach
                     // the mark takes the theme ink, the same colour as the label beside it: dark on the light theme, white on the dark one
-                    if (c.isChipIconVisible) c.chipIconTint = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else dfast.app.util.OrbitColors.ink(requireContext()))
+                    if (c.isChipIconVisible) {
+                        val tint = android.content.res.ColorStateList.valueOf(if (c.isChecked) 0xFF14102E.toInt() else dfast.app.util.OrbitColors.ink(requireContext()))
+                        c.chipIconTint = tint
+                        c.checkedIconTint = tint
+                    }
                 }
 
                 if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
@@ -713,6 +720,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var providerRowHolder: android.view.View? = null
     private var providerRowDivider: android.view.View? = null
     private var trendingCache: List<String>? = null
+    private var historySnackbar: com.google.android.material.snackbar.Snackbar? = null
     private var homeToken = 0
 
     private fun submitTyped() {
@@ -788,6 +796,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }
             if (hist.isNotEmpty()) {
                 box.addView(head(getString(R.string.o_recent_searches)) {
+                    // the undo bar belongs to the row delete; it has no business sitting under the dialog
+                    historySnackbar?.dismiss()
                     UiUtil.showClearSearchHistoryDialog(requireContext()) {
                         resultViewModel.deleteAllSearchQueryHistory()
                         refreshSearchHome()
@@ -818,6 +828,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             refreshSearchHome()
                         }
                         val bar = com.google.android.material.snackbar.Snackbar.make(requireView(), getString(R.string.deleted), com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE)
+                        historySnackbar = bar
                         bar.setAction(getString(R.string.undo)) {
                             lifecycleScope.launch {
                                 resultViewModel.addSearchQueryToHistory(q).join()
