@@ -378,8 +378,23 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         val queriesInitStartBtn = queriesConstraint.findViewById<MaterialButton>(R.id.init_search_query)
         val isRightToLeft = resources.getBoolean(R.bool.is_right_to_left)
 
-        // The panel's top is now the suggestions list: the platform row that used to sit above it is gone, so
-        // Browse sites (a footer item of that list) sits directly under the search field.
+        // The platform row that used to sit above the list is gone, so Browse sites (a footer item of the
+        // suggestions list) sits directly under the search field. Everything below is the footer wiring that
+        // lived between the old chip row and its divider and has to stay: it builds searchHomeBox.
+        searchHomeBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+        searchSuggestionsRecyclerView?.let { list ->
+            val footer = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+                override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+                    val box = searchHomeBox ?: LinearLayout(parent.context)
+                    (box.parent as? android.view.ViewGroup)?.removeView(box)
+                    return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(box) {}
+                }
+                override fun getItemCount() = 1
+                override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) = Unit
+            }
+            list.adapter = androidx.recyclerview.widget.ConcatAdapter(searchSuggestionsAdapter, footer)
+        }
+        dfast.app.util.SearchEngines.sanitize(requireContext())
 
 
         // Recent searches are rows in the suggestions list, with their label and trash pinned above the list

@@ -29,4 +29,13 @@ class HomeSearchWiringTest {
         assertTrue("the panel button runs the same submit", s.contains("if (queriesChipGroup!!.childCount == 0) { submitTyped(); return@setOnClickListener }"))
         assertTrue("the submit lives in one place", s.contains("private fun submitTyped()"))
     }
+
+    /** The platform-row removal once took the footer wiring with it: the panel opened empty, with no Browse sites and no history. */
+    @Test fun theSearchPanelFooterIsStillWiredAndTheChipRowIsGone() {
+        val s = src("ui/home/HomeFragment.kt")
+        val init = s.substringAfter("private fun initMenu()")
+        assertTrue("initMenu builds the footer box", init.contains("searchHomeBox = LinearLayout("))
+        assertTrue("initMenu attaches the footer to the suggestions list", init.contains("ConcatAdapter(searchSuggestionsAdapter, footer)"))
+        assertTrue("the platform chip row is gone", !s.contains("providersChipGroup"))
+    }
 }
