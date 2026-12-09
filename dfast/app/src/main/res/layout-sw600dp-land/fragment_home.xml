@@ -117,7 +117,7 @@
                 android:layout_marginStart="60dp"
                 app:layout_constraintStart_toEndOf="@+id/home_toolbar"
                 app:layout_constraintTop_toTopOf="parent"
-                app:menu="@menu/main_menu">
+                >
 
             </com.google.android.material.search.SearchBar>
 
