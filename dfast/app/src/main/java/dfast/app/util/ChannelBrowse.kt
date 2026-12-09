@@ -20,7 +20,7 @@ object ChannelBrowse {
     const val TAB_SHOWS = "EgVzaG93c_IGBAoCYgA%3D"
 
     class Chip(val label: String, val token: String)
-    class Parsed(val streams: List<StreamInfoItem>, val shows: List<PlaylistInfoItem>, val next: String?, val chips: List<Chip>)
+    class Parsed(val streams: List<StreamInfoItem>, val shows: List<PlaylistInfoItem>, val next: String?, val chips: List<Chip>, val albums: List<PlaylistInfoItem> = emptyList())
 
     private fun txt(o: JSONObject?): String {
         if (o == null) return ""
@@ -61,6 +61,7 @@ object ChannelBrowse {
     fun parse(root: Any?, author: String = ""): Parsed {
         val streams = ArrayList<StreamInfoItem>()
         val shows = ArrayList<PlaylistInfoItem>()
+        val albums = ArrayList<PlaylistInfoItem>()
         val chips = ArrayList<Chip>()
         val nexts = ArrayList<String>()
         val seen = HashSet<String>()
@@ -68,6 +69,22 @@ object ChannelBrowse {
             when (o) {
                 is JSONObject -> {
                     o.optJSONObject("lockupViewModel")?.let { l ->
+                        // A Topic channel (an artist's auto-generated channel) has no videos at all: its page carries
+                        // one shelf of albums, and each album is an album lockup. An album opens as its playlist.
+                        if (l.optString("contentType") == "LOCKUP_CONTENT_TYPE_ALBUM" || l.optString("contentType") == "LOCKUP_CONTENT_TYPE_PLAYLIST") {
+                            val id = l.optString("contentId")
+                            val md = l.optJSONObject("metadata")?.optJSONObject("lockupMetadataViewModel")
+                            val title = txt(md?.optJSONObject("title"))
+                            if (id.isNotEmpty() && title.isNotEmpty() && seen.add(id)) {
+                                val p = PlaylistInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/playlist?list=" + id.removePrefix("VL"), title)
+                                p.uploaderName = author
+                                val src = l.optJSONObject("contentImage")?.optJSONObject("thumbnailViewModel")
+                                    ?.optJSONObject("image")?.optJSONArray("sources")
+                                val u = if (src != null && src.length() > 0) src.optJSONObject(src.length() - 1)?.optString("url", "") ?: "" else ""
+                                if (u.isNotEmpty()) p.thumbnails = listOf(Image(u, -1, -1, Image.ResolutionLevel.UNKNOWN))
+                                albums.add(p)
+                            }
+                        }
                         if (l.optString("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO") {
                             val id = l.optString("contentId")
                             val md = l.optJSONObject("metadata")?.optJSONObject("lockupMetadataViewModel")
@@ -125,7 +142,7 @@ object ChannelBrowse {
             }
         }
         walk(root)
-        return Parsed(streams, shows, nexts.lastOrNull(), chips)
+        return Parsed(streams, shows, nexts.lastOrNull(), chips, albums)
     }
 
     /** The three sort chips in order Latest, Popular, Oldest, or null when the page does not have exactly that. */
@@ -149,4 +166,8 @@ object ChannelBrowse {
 
     fun more(token: String, author: String = ""): Parsed? =
         post(JSONObject().put("continuation", token))?.let { parse(it, author) }
+
+    /** The channel's own home page, for a channel whose extractor tabs hold nothing to show. */
+    fun channelHome(channelId: String, author: String = ""): Parsed? =
+        post(JSONObject().put("browseId", channelId))?.let { parse(it, author) }
 }

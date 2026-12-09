@@ -987,6 +987,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanSel = 0
     private var chanPills: LinearLayout? = null
     private var chanBody: LinearLayout? = null
+    private var chanHomeParsed: dfast.app.util.ChannelBrowse.Parsed? = null
+    private var chanHomeProbing = false
 
     private fun chanLabel(key: String) = getString(when (key) {
         "home" -> R.string.home
@@ -1020,6 +1022,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 return@launch
             }
             chanInfo = info
+            chanHomeParsed = null
+            chanHomeProbing = false
             chanTabs.clear()
             chanTabs.add(ChanTab("home", null))
             for (k in listOf("videos", "shorts", "livestreams", "albums", "playlists")) {
@@ -1028,6 +1032,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             buildChannelFrame(info)
             selectChanTab(0)
             probeShows(info, my)
+            probeTopicHome(info, my)
         }
     }
 
@@ -1210,6 +1215,24 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
     }
 
+    /**
+     * A Topic channel (an artist's auto-generated channel) has no videos, shorts or playlists tab at all: its page is
+     * one shelf of albums. Home would therefore be empty, so read the channel's own home page and show what YouTube
+     * shows there, in its order, instead of reporting an empty channel.
+     */
+    private fun probeTopicHome(info: ChannelInfo, my: Int) {
+        if (chanTabs.any { it.homeSource }) return
+        val id = info.id ?: return
+        chanHomeProbing = true
+        lifecycleScope.launch {
+            val p = withContext(Dispatchers.IO) { runCatching { dfast.app.util.ChannelBrowse.channelHome(id, info.name ?: "") }.getOrNull() }
+            if (my != job) return@launch
+            chanHomeProbing = false
+            if (p != null && (p.streams.isNotEmpty() || p.albums.isNotEmpty())) chanHomeParsed = p
+            if (chanTabs.getOrNull(chanSel)?.isHome == true) renderChanHome()
+        }
+    }
+
     private fun isLiveItem(s: StreamInfoItem) =
         s.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM || s.streamType == org.schabi.newpipe.extractor.stream.StreamType.AUDIO_LIVE_STREAM
 
@@ -1278,6 +1301,22 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val body = chanBody ?: return
         body.removeAllViews()
         var any = false
+        // A channel whose tabs hold nothing (a Topic channel: one shelf of albums) shows that shelf here.
+        val topic = chanHomeParsed
+        if (topic != null && chanTabs.none { it.homeSource }) {
+            var anyTopic = false
+            if (topic.streams.isNotEmpty()) {
+                anyTopic = true; body.addView(chanSectionTitle("videos"))
+                val q = ArrayList<MediaRef>()
+                topic.streams.forEach { s -> q.add(MediaRef(s.url, s.name, (s.uploaderName ?: "").removeSuffix(" - Topic").ifBlank { chanInfo?.name ?: "" }, thumbOf(s), fmtDur(s.duration))) }
+                for (i in 0 until minOf(10, topic.streams.size)) body.addView(videoRow(topic.streams[i], q, i))
+            }
+            if (topic.albums.isNotEmpty()) {
+                anyTopic = true; body.addView(chanSectionTitle("albums"))
+                for (a in topic.albums) body.addView(playlistRow(a))
+            }
+            if (anyTopic) return
+        }
         chanTabs.firstOrNull { it.key == "videos" }?.takeIf { it.streams.isNotEmpty() }?.let { t ->
             any = true; body.addView(chanSectionTitle("videos"))
             for (i in 0 until minOf(5, t.streams.size)) body.addView(videoRow(t.streams[i], t.queue, i))
@@ -1292,7 +1331,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             any = true; body.addView(chanSectionTitle("playlists"))
             for (i in 0 until minOf(3, t.playlists.size)) body.addView(playlistRow(t.playlists[i]))
         }
-        val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed }
+        val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed } || chanHomeProbing
         if (pending) body.addView(statusLine("…"))
         else if (!any) body.addView(statusLine(getString(R.string.o_no_results)))
     }
