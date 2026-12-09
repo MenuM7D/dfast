@@ -54,7 +54,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
  * Platform chips show Google results for "site:<platform> <query>" inside the app.
  * Also opens one channel (videos list) when started with a channel url.
  */
-class SearchResultsActivity : AppCompatActivity() {
+class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSuggestionsAdapter.OnItemClickListener {
     private lateinit var queryBox: EditText
     private lateinit var chipRow: LinearLayout
     private lateinit var chipScroll: HorizontalScrollView
@@ -90,6 +90,13 @@ class SearchResultsActivity : AppCompatActivity() {
     private var lastStreams: List<StreamInfoItem> = emptyList()
     private var selLabel: TextView? = null
     private var mini: dfast.app.util.MiniPlayer? = null
+    /** the results area the suggestion panel covers while the field is in use */
+    private lateinit var content: FrameLayout
+    /** the panel: this platform's own suggestions, drawn with the same rows as the home panel */
+    private lateinit var suggestRecycler: androidx.recyclerview.widget.RecyclerView
+    private lateinit var suggestAdapter: dfast.app.ui.adapter.SearchSuggestionsAdapter
+    /** the text the visible list belongs to: an answer for older text never lands over a newer one */
+    private var suggestQuery = ""
 
     private fun dp(n: Int) = PlayUi.dp(this, n)
     private val platformSites = listOf(
@@ -147,23 +154,17 @@ class SearchResultsActivity : AppCompatActivity() {
         }
         bar.addView(queryBox, LinearLayout.LayoutParams(0, dp(48), 1f))
         bar.addView(dfast.app.util.OIcons.view(this, R.drawable.ic_o_close, 18, OrbitColors.inkSoft(this), 8) {
-            // The X has to leave him able to type straight away. Clearing the text and asking for focus was not enough:
-            // this window had the keyboard dismissed by the submit, and focus alone does not bring it back.
+            // The X puts the bar back to idle, the way YouTube's does: the query goes, the panel closes, the keyboard
+            // drops and the field gives up the focus. Holding the caret here was the wrong target: what makes the bar
+            // usable is that tapping it opens the suggestions, and this page now has them.
             queryBox.setText("")
-            queryBox.requestFocus()
-            window.setSoftInputMode(
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                    android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-            )
+            suggestQuery = ""
+            closeSuggest()
             val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-            listOf(120L, 350L).forEach { delay ->
-                queryBox.postDelayed({
-                    if (queryBox.hasFocus() && queryBox.isShown) {
-                        imm?.showSoftInput(queryBox, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-                    }
-                    android.util.Log.d("DFastSearch", "results X ime ask at " + delay + " focus=" + queryBox.hasFocus() + " shown=" + queryBox.isShown)
-                }, delay)
-            }
+            imm?.hideSoftInputFromWindow(windowToken, 0)
+            queryBox.clearFocus()
+            root.requestFocus()
+            android.util.Log.d("DFastSearch", "results X idle hasFocus=" + queryBox.hasFocus())
         }.apply {
             visibility = if (channelUrl == null && playlistUrl == null) View.VISIBLE else View.GONE
         })
@@ -174,6 +175,28 @@ class SearchResultsActivity : AppCompatActivity() {
         }
         bar.addView(engineIndicator, LinearLayout.LayoutParams(-2, dp(40)))
         root.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(8), dp(12), dp(4)) })
+        // Using the field opens the panel: the platform's own suggestions for what is typed, in its own order, and
+        // recent searches while the field is empty. This is the behaviour the real platforms have and this page had
+        // none of: the field looked dead until a submit.
+        val searchable = channelUrl == null && playlistUrl == null
+        queryBox.setOnClickListener { if (searchable) openSuggest() }
+        queryBox.setOnFocusChangeListener { _, has -> if (has) { if (searchable) openSuggest() } else closeSuggest() }
+        queryBox.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (!this@SearchResultsActivity::suggestRecycler.isInitialized) return
+                if (suggestRecycler.visibility != View.VISIBLE) return
+                val q = s?.toString()?.trim().orEmpty()
+                suggestQuery = q
+                if (q.isEmpty()) {
+                    suggestAdapter.submitList(emptyList())
+                    lifecycleScope.launch { suggestAdapter.submitList(historyRows(q)) }
+                } else {
+                    fetchSuggest(q)
+                }
+            }
+        })
 
         // chips
         chipRow = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
@@ -226,7 +249,18 @@ class SearchResultsActivity : AppCompatActivity() {
             addView(web, FrameLayout.LayoutParams(-1, -1))
             addView(dlFab, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(24) })
         }
-        val content = FrameLayout(this).apply { addView(scroll, FrameLayout.LayoutParams(-1, -1)); addView(webHolder, FrameLayout.LayoutParams(-1, -1)) }
+        content = FrameLayout(this).apply { addView(scroll, FrameLayout.LayoutParams(-1, -1)); addView(webHolder, FrameLayout.LayoutParams(-1, -1)) }
+        // the panel sits over the results, opaque so the list reads cleanly, and hidden until the field is used
+        suggestAdapter = dfast.app.ui.adapter.SearchSuggestionsAdapter(this, this)
+        suggestRecycler = androidx.recyclerview.widget.RecyclerView(this).apply {
+            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@SearchResultsActivity)
+            adapter = suggestAdapter
+            itemAnimator = null
+            setPadding(0, dp(6), 0, dp(24))
+            visibility = View.GONE
+            setBackgroundColor(OrbitColors.get(this@SearchResultsActivity, com.google.android.material.R.attr.colorSurface, 0xFF14121E.toInt()))
+        }
+        content.addView(suggestRecycler, FrameLayout.LayoutParams(-1, -1))
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         // The window has to be opaque. While it was composited as a translucent window over black, every pixel of this
@@ -248,6 +282,68 @@ class SearchResultsActivity : AppCompatActivity() {
         })
         buildChips()
         load()
+    }
+
+    // ---- the suggestion panel -------------------------------------------------------------------------------------
+
+    /** open the panel for the field's current text: recent searches while it is empty, the platform's own rows after */
+    private fun openSuggest() {
+        if (!this::suggestRecycler.isInitialized) return
+        suggestRecycler.visibility = View.VISIBLE
+        val q = queryBox.text.toString().trim()
+        suggestQuery = q
+        if (q.isEmpty()) {
+            suggestAdapter.submitList(emptyList())
+            lifecycleScope.launch { if (suggestQuery == q) suggestAdapter.submitList(historyRows(q)) }
+        } else {
+            fetchSuggest(q)
+        }
+    }
+
+    private fun closeSuggest() {
+        if (this::suggestRecycler.isInitialized) suggestRecycler.visibility = View.GONE
+    }
+
+    /** the platform's own suggestions for this text, and its recent searches when it has none to offer */
+    private fun fetchSuggest(q: String) {
+        lifecycleScope.launch {
+            val got = withContext(Dispatchers.IO) { dfast.app.util.SearchSuggest.forEngine(engine, q) }
+            if (q != suggestQuery || suggestRecycler.visibility != View.VISIBLE) return@launch
+            val rows = got.distinct().map {
+                dfast.app.database.models.SearchSuggestionItem(it, dfast.app.database.models.SearchSuggestionType.SUGGESTION)
+            }
+            suggestAdapter.submitList(if (rows.isEmpty()) historyRows(q) else rows)
+        }
+    }
+
+    /** recent searches, newest first: what the panel shows while the field is empty or the platform offers nothing */
+    private suspend fun historyRows(q: String): List<dfast.app.database.models.SearchSuggestionItem> = withContext(Dispatchers.IO) {
+        runCatching {
+            val repo = dfast.app.database.repository.SearchHistoryRepository(
+                dfast.app.database.DBManager.getInstance(applicationContext).searchHistoryDao
+            )
+            val found = if (q.isEmpty()) repo.getAll() else repo.getAllByKeyword(q)
+            found.map { it.query }.distinct().take(10).map {
+                dfast.app.database.models.SearchSuggestionItem(it, dfast.app.database.models.SearchSuggestionType.HISTORY)
+            }
+        }.getOrElse { emptyList() }
+    }
+
+    // the panel's rows: a tap runs that search, the arrow fills the field and leaves the panel open
+    override fun onSearchSuggestionClick(text: String) {
+        queryBox.setText(text)
+        queryBox.setSelection(text.length)
+        queryBox.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+    }
+
+    override fun onSearchSuggestionAdd(text: String) = onSearchSuggestionClick(text)
+
+    override fun onSearchSuggestionLongClick(text: String, position: Int) {}
+
+    override fun onSearchSuggestionAddToSearchBar(text: String) {
+        queryBox.setText(text)
+        queryBox.setSelection(text.length)
+        openSuggest()
     }
 
     override fun onResume() {
