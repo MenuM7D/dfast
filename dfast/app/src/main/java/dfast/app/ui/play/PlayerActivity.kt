@@ -332,6 +332,7 @@ class PlayerActivity : AppCompatActivity() {
     private var lastReason = ""
     private var wdBuffered = 0L
     private var wdRounds = 0
+    private var wdIdle = 0
     /** where the song was when the stream died, so a re-resolved stream continues instead of starting over */
     private var stalledAt = 0L
     private val watchdog: Runnable = Runnable {
@@ -340,22 +341,24 @@ class PlayerActivity : AppCompatActivity() {
         if (p.isPlaying || !p.playWhenReady || p.playbackState == androidx.media3.common.Player.STATE_ENDED) return@Runnable
         // still resolving (no stream handed to the player yet): not a stall, just give the lookup time
         if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) {
-            if (wdRounds++ < 8) handler.postDelayed(watchdog, 4_000)
+            if (wdIdle++ < 8) handler.postDelayed(watchdog, 4_000)
             return@Runnable
         }
         // the judgement is whether BYTES ARRIVE, not whether the position moved: a slow connection that is still
         // filling is left alone, a link that stopped delivering is re-resolved now instead of after 25 seconds
         val b = p.totalBufferedDuration
         if (b > wdBuffered) {
-            wdBuffered = b
-            if (wdRounds++ < 6) {
-                android.util.Log.d("DFastStartup", "watchdog: still filling (${b}ms), waiting")
-                handler.postDelayed(watchdog, 4_000)
-            }
+            wdBuffered = b; wdRounds = 0
+            handler.postDelayed(watchdog, 4_000)
+            return@Runnable
+        }
+        if (wdRounds++ < 3) {
+            android.util.Log.d("DFastStartup", "watchdog: nothing arriving (buffered ${b}ms), waiting")
+            handler.postDelayed(watchdog, 4_000)
             return@Runnable
         }
         stalledAt = p.currentPosition
-        android.util.Log.d("DFastStartup", "watchdog: no bytes at ${stalledAt}ms, re-resolving")
+        android.util.Log.d("DFastStartup", "watchdog: no bytes for 12 s at ${stalledAt}ms, re-resolving")
         giveUp("no-bytes")
     }
 
@@ -475,7 +478,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun watchHealth(p: androidx.media3.common.Player) {
         if (healthOn !== p) { healthOn?.removeListener(healthListener); p.addListener(healthListener); healthOn = p }
-        wdBuffered = 0L; wdRounds = 0
+        wdBuffered = 0L; wdRounds = 0; wdIdle = 0; stalledAt = 0L
         // first look after 8 s: a dead link shows itself as "nothing arriving" long before 25 s, and the whole point
         // is that a listener sees seconds of freeze instead of half a minute
         handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 8_000)
