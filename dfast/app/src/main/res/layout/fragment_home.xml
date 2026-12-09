@@ -80,47 +80,6 @@
 
     </com.google.android.material.search.SearchView>
 
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerViewHome"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:paddingHorizontal="6dp"
-            android:paddingBottom="200dp"
-            android:scrollbars="none"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
-
-        <com.facebook.shimmer.ShimmerFrameLayout
-            android:id="@+id/shimmer_results_framelayout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_below="@id/recyclerViewHome"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingVertical="6dp">
-
-                <include layout="@layout/result_card_shimmer" />
-
-                <include layout="@layout/result_card_shimmer" />
-
-                <include layout="@layout/result_card_shimmer" />
-
-            </LinearLayout>
-
-        </com.facebook.shimmer.ShimmerFrameLayout>
-
-    </RelativeLayout>
-
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/orb_container"
         android:layout_width="match_parent"
@@ -156,24 +115,6 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp">
 
-            <com.facebook.shimmer.ShimmerFrameLayout
-                android:id="@+id/progress"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:translationZ="250dp"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="@+id/search_bar"
-                app:layout_constraintEnd_toEndOf="@+id/search_bar"
-                app:layout_constraintStart_toStartOf="@+id/search_bar"
-                app:layout_constraintTop_toTopOf="@+id/search_bar"
-                app:shimmer_auto_start="true">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    app:cardCornerRadius="18dp" />
-
-            </com.facebook.shimmer.ShimmerFrameLayout>
 
             <com.google.android.material.search.SearchBar
                 android:id="@+id/search_bar"
@@ -188,41 +129,6 @@
                 app:menu="@menu/main_menu" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <HorizontalScrollView
-            android:id="@+id/playlist_selection_chips_scrollview"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="16dp">
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/playlist_selection_chips"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:selectionRequired="false"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/all"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:gravity="center"
-                        android:tag="all"
-                        android:text="@string/all" />
-
-                </com.google.android.material.chip.ChipGroup>
-
-            </LinearLayout>
-
-        </HorizontalScrollView>
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -245,30 +151,6 @@
             android:text="@string/link_you_copied"
             android:visibility="gone"
             app:icon="@drawable/ic_clipboard" />
-
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/download_all_fab"
-            style="@style/Widget.DFast.ExtendedFab"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="10dp"
-            android:text="@string/download_all"
-            android:visibility="gone"
-            app:icon="@drawable/ic_down" />
-
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/download_selected_fab"
-            style="@style/Widget.DFast.ExtendedFab"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
-            android:layout_marginBottom="10dp"
-            android:text="@string/download"
-            android:visibility="gone"
-            app:icon="@drawable/ic_down" />
 
     </LinearLayout>
 

@@ -58,7 +58,6 @@ import dfast.app.database.viewmodel.DownloadCardViewModel
 import dfast.app.database.viewmodel.DownloadViewModel
 import dfast.app.database.viewmodel.HistoryViewModel
 import dfast.app.database.viewmodel.ResultViewModel
-import dfast.app.ui.adapter.HomeAdapter
 import dfast.app.ui.adapter.SearchSuggestionsAdapter
 import dfast.app.ui.more.cookies.WebViewActivity
 import dfast.app.util.Extensions.enableFastScroll
@@ -96,24 +95,16 @@ import kotlinx.coroutines.withContext
 import java.net.URL
 
 
-class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggestionsAdapter.OnItemClickListener, OnClickListener,
+class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
     FailedFetchesBottomSheetDialog.Listener, UpdatesDialog.Listener {
     private var inputQueries: MutableList<String>? = null
-    private lateinit var homeAdapter: HomeAdapter
-    private var totalCount: Int = 0
-    private var firstResult: ResultItem? = null
     private var searchSuggestionsAdapter: SearchSuggestionsAdapter? = null
     private var queriesConstraint: ConstraintLayout? = null
 
-    private var downloadSelectedFab: ExtendedFloatingActionButton? = null
-    private var downloadAllFab: ExtendedFloatingActionButton? = null
     private var clipboardFab: ExtendedFloatingActionButton? = null
     private var homeFabs: LinearLayout? = null
     private var notificationUtil: NotificationUtil? = null
     private var downloadQueue: ArrayList<ResultItem>? = null
-
-    private lateinit var playlistNameFilterScrollView: HorizontalScrollView
-    private lateinit var playlistNameFilterChipGroup: ChipGroup
 
     private lateinit var resultViewModel : ResultViewModel
     private lateinit var downloadViewModel : DownloadViewModel
@@ -125,27 +116,20 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private var mainActivity: MainActivity? = null
     private var fragmentContext: Context? = null
     private var layoutinflater: LayoutInflater? = null
-    private var shimmerCards: ShimmerFrameLayout? = null
     private var syncOrbRef: (() -> Unit)? = null
     private var searchBar: SearchBar? = null
     private var searchView: SearchView? = null
     private var providersChipGroup: ChipGroup? = null
     private var chipGroupDivider: View? = null
     private var queriesChipGroup: ChipGroup? = null
-    private var recyclerView: RecyclerView? = null
     private var searchSuggestionsRecyclerView: RecyclerView? = null
     private var historyHeader: View? = null
     private var historyToken = 0
     private var uiHandler: Handler? = null
-    private var quickLaunchSheet = false
     private var sharedPreferences: SharedPreferences? = null
-    private var actionMode: ActionMode? = null
     private var appBarLayout: AppBarLayout? = null
     private var materialToolbar: MaterialToolbar? = null
-    private var loadingItems: Boolean = false
-    private var queryList = mutableListOf<String>()
 
-    private var showDownloadAllFab: Boolean = false
     private var showClipboardFab: Boolean = false
 
     override fun onCreateView(
@@ -155,7 +139,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         fragmentView = inflater.inflate(R.layout.fragment_home, container, false)
         activity = getActivity()
         mainActivity = activity as MainActivity?
-        quickLaunchSheet = false
         notificationUtil = NotificationUtil(requireContext())
         return fragmentView
     }
@@ -189,25 +172,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         queriesChipGroup = view.findViewById(R.id.queries)
         queriesConstraint = view.findViewById(R.id.queries_constraint)
         homeFabs = view.findViewById(R.id.home_fabs)
-        downloadSelectedFab = homeFabs!!.findViewById(R.id.download_selected_fab)
-        downloadAllFab = homeFabs!!.findViewById(R.id.download_all_fab)
         clipboardFab = homeFabs!!.findViewById(R.id.copied_url_fab)
-        playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
-        playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
         runCatching { materialToolbar!!.title = "" }
-
-        homeAdapter =
-            HomeAdapter(
-                this,
-                requireActivity()
-            )
-        recyclerView = view.findViewById(R.id.recyclerViewHome)
-        recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
-        recyclerView?.adapter = homeAdapter
-        recyclerView?.enableFastScroll()
-
-        shimmerCards = view.findViewById(R.id.shimmer_results_framelayout)
 
         val orbContainer = view.findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.orb_container)
         val feedScroll = view.findViewById<androidx.core.widget.NestedScrollView>(R.id.home_feed_scroll)
@@ -223,16 +190,12 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             HomeFeed.clearCache(); buildFeed()
             orbContainer.postDelayed({ orbContainer.isRefreshing = false }, 900)
         }
+        // the orbit halo shows only while the home screen has nothing else on it
         syncOrbRef = {
-            val idle = homeAdapter.itemCount == 0 && !loadingItems && searchBar?.text.isNullOrBlank()
+            val idle = searchBar?.text.isNullOrBlank()
             orbContainer?.visibility = if (idle) View.VISIBLE else View.GONE
         }
-        val syncOrb = { syncOrbRef?.invoke(); Unit }
-        homeAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onChanged() { syncOrb() }
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) { syncOrb() }
-            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) { syncOrb() }
-        })
+        syncOrbRef?.invoke()
 
 
 
@@ -246,73 +209,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         searchSuggestionsRecyclerView?.itemAnimator = null
         searchSuggestionsRecyclerView?.isNestedScrollingEnabled = false
 
-        val progressBar = view.findViewById<View>(R.id.progress)
-
         resultViewModel = ViewModelProvider(requireActivity())[ResultViewModel::class.java]
 
         initToolbarMenu()
-
-        lifecycleScope.launch {
-            // while the in-app download sheet is open, Home keeps showing its own page (the sheet's row is not a search result)
-            // flatMapLatest, not combine: combine re-emitted the SAME PagingData when the sheet closed, and Paging allows a PagingData to be collected once (crash "collect twice")
-            dfast.app.util.InAppSheet.active.flatMapLatest { inApp ->
-                if (inApp) kotlinx.coroutines.flow.flowOf(androidx.paging.PagingData.empty()) else resultViewModel.paginatedItems
-            }.collectLatest { data -> homeAdapter.submitData(data) }
-        }
-
-        homeAdapter.addLoadStateListener { loadStates ->
-            val isNotLoading = loadStates.refresh is LoadState.NotLoading
-            if (isNotLoading) {
-                val size = resultViewModel.totalCount.value;
-                val firstResult = resultViewModel.firstResult.value;
-
-                progressBar.isVisible = loadingItems && size > 0
-                if(resultViewModel.repository.itemCount.value > 1 || resultViewModel.repository.itemCount.value == -1){
-                    showDownloadAllFab = size > 1 && firstResult!!.playlistTitle.isNotEmpty() && !loadingItems
-                    downloadAllFab!!.isVisible = showDownloadAllFab
-                }else if (resultViewModel.repository.itemCount.value == 1){
-                    if (sharedPreferences!!.getBoolean("download_card", true)){
-                        if(size == 1 && quickLaunchSheet && !dfast.app.util.InAppSheet.active.value && parentFragmentManager.findFragmentByTag("downloadSingleSheet") == null){
-                            showSingleDownloadSheet(
-                                firstResult!!,
-                                DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
-                            )
-                        }
-                    }
-                }else{
-                    showDownloadAllFab = false
-                    downloadAllFab!!.visibility = GONE
-                }
-                quickLaunchSheet = true
-            }
-        }
-
-        lifecycleScope.launch {
-            resultViewModel.totalCount.collectLatest {
-                totalCount = it
-                searchBar?.menu?.findItem(R.id.select_range)?.isVisible = it >= 3
-            }
-        }
-
-        lifecycleScope.launch {
-            resultViewModel.firstResult.collectLatest {
-                firstResult = it
-            }
-        }
-
-        lifecycleScope.launch {
-            resultViewModel.playlistResults.collectLatest {
-                updateMultiplePlaylistResults(it
-                    .filter { it2 -> it2 != "DFAST_SEARCH" }
-                )
-            }
-        }
-
-        initMenu()
-        downloadSelectedFab?.tag = "downloadSelected"
-        downloadSelectedFab?.setOnClickListener(this)
-        downloadAllFab?.tag = "downloadAll"
-        downloadAllFab?.setOnClickListener(this)
 
         if (arguments?.getString("url") != null){
             val url = requireArguments().getString("url")
@@ -356,50 +255,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         lifecycleScope.launch {
             launch{
-                resultViewModel.uiState.collectLatest { res ->
-                    if (res.errorMessage != null){
-                        val isSingleQueryAndURL = queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()
-
-                        runCatching {
-                            UiUtil.handleNoResults(requireActivity(), res.errorMessage!!,
-                                url = if (isSingleQueryAndURL) queryList.first() else null,
-                                continueAnyway = isSingleQueryAndURL,
-                                continued = {
-                                    resultViewModel.removeFailedQuery(queryList.first())
-                                    onDownloadAnyway(queryList.first())
-                                },
-                                cookieFetch = {
-                                    val myIntent = Intent(requireContext(), WebViewActivity::class.java)
-                                    myIntent.putExtra("url", "https://${URL(queryList.first()).host}")
-                                    cookiesFetchedResultLauncher.launch(myIntent)
-                                },
-                                closed = {}
-                            )
-                        }
-                        resultViewModel.uiState.update {it.copy(errorMessage  = null) }
-                    }
-
-                    loadingItems = res.processing
-                    syncOrbRef?.invoke()
-                    progressBar.isVisible = loadingItems && totalCount > 0
-                    if (res.processing){
-                        recyclerView?.setPadding(0,0,0,0)
-                        shimmerCards!!.startShimmer()
-                        shimmerCards!!.visibility = VISIBLE
-                    }else{
-                        recyclerView?.setPadding(0,0,0,100)
-                        shimmerCards!!.stopShimmer()
-                        shimmerCards!!.visibility = GONE
-
-                        showDownloadAllFab = totalCount > 1 && firstResult?.playlistTitle.orEmpty().isNotEmpty()
-                        downloadAllFab!!.isVisible = showDownloadAllFab
-                    }
-                }
-            }
-        }
-
-        lifecycleScope.launch {
-            launch{
                 downloadViewModel.alreadyExistsUiState.collectLatest { res ->
                     if (res.isNotEmpty()){
                         withContext(Dispatchers.Main){
@@ -415,15 +270,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }
         }
 
-    }
-
-    private var cookiesFetchedResultLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            sharedPreferences?.edit()?.putBoolean("use_cookies", true)?.apply()
-            startSearch()
-        }
     }
 
     override fun onResume() {
@@ -715,38 +561,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         searchBar!!.setOnMenuItemClickListener { m: MenuItem ->
             when (m.itemId) {
-                R.id.copy_urls -> {
-                    lifecycleScope.launch {
-                        val urls = withContext(Dispatchers.IO){
-                            resultViewModel.getURLs()
-                        }
-
-                        UiUtil.copyToClipboard(urls.distinct().joinToString("\n"), requireActivity())
-                    }
-                }
-                R.id.delete_results -> {
-                    resultViewModel.clearResults()
-                    searchBar!!.setText(""); syncOrbRef?.invoke()
-                    showDownloadAllFab = false
-                    downloadAllFab!!.visibility = GONE
-                    downloadSelectedFab!!.visibility = GONE
-                }
-                R.id.select_range -> {
-                    UiUtil.showSelectRangeDialog(requireActivity(), totalCount) { range ->
-                        lifecycleScope.launch {
-                            val ids = withContext(Dispatchers.IO) {
-                                resultViewModel.getAllIds()
-                            }
-                            val itemsBetween = ids.filterIndexed { index, _ -> index >= range.first && index <= range.second }
-                            if (itemsBetween.isEmpty()) return@launch
-
-                            homeAdapter.checkMultipleItems(itemsBetween)
-                            if (actionMode == null) actionMode = (getActivity() as AppCompatActivity?)!!.startSupportActionMode(contextualActionBar)
-                            actionMode?.title = "${itemsBetween.size} ${getString(R.string.selected)}"
-                            actionMode?.menu?.findItem(R.id.select_between)?.isVisible = false
-                        }
-                    }
-                }
                 R.id.delete_search -> {
                     resultViewModel.deleteAllSearchQueryHistory()
                     searchSuggestionsAdapter?.submitList(listOf())
@@ -822,7 +636,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             when {
                 chips.size == 1 -> { searchView!!.editText.setText(chips.first()); submitTyped() }
                 chips.size > 1 -> queueLinksAsBatch(chips)
-                else -> initSearch(searchView!!)
             }
         }
     }
@@ -1036,66 +849,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
             searchSuggestionsAdapter?.submitList(combinedList)
 
-//            history.forEach { s ->
-//                val v = LayoutInflater.from(fragmentContext).inflate(R.layout.search_suggestion_item, null)
-//                val textView = v.findViewById<TextView>(R.id.suggestion_text)
-//                textView.text = s
-//                textView.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_restore, 0, 0, 0)
-//                Handler(Looper.getMainLooper()).post {
-//                    searchHistoryLinearLayout!!.addView(
-//                        v
-//                    )
-//                }
-//                textView.setOnClickListener {
-//                    searchView!!.setText(s)
-//                    initSearch(searchView!!)
-//                }
-//                textView.setOnLongClickListener {
-//                    val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-//                    deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + s + "\"!")
-//                    deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
-//                    deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
-//                        searchHistoryLinearLayout!!.removeView(v)
-//                        resultViewModel.removeSearchQueryFromHistory(s)
-//                    }
-//                    deleteDialog.show()
-//                    true
-//                }
-//
-//                val mb = v.findViewById<ImageButton>(R.id.set_search_query_button)
-//                mb.setOnClickListener {
-//                    searchView!!.editText.setText(s)
-//                    searchView!!.editText.setSelection(searchView!!.editText.length())
-//                }
-//            }
-//            searchHistoryLinearLayout!!.isVisible = history.isNotEmpty()
-//            if (linkYouCopied.findViewById<TextView>(R.id.suggestion_text).text.isNotEmpty()){
-//                linkYouCopied.visibility = VISIBLE
-//                clipboardFab?.isVisible = true
-//            }
-//
-//            suggestions.forEach { s ->
-//                val v = LayoutInflater.from(fragmentContext)
-//                    .inflate(R.layout.search_suggestion_item, null)
-//                val textView = v.findViewById<TextView>(R.id.suggestion_text)
-//                textView.text = s
-//                Handler(Looper.getMainLooper()).post {
-//                    searchSuggestionsLinearLayout!!.addView(
-//                        v
-//                    )
-//                }
-//                textView.setOnClickListener {
-//                    searchView!!.setText(s)
-//                    initSearch(searchView!!)
-//                }
-//                val mb = v.findViewById<ImageButton>(R.id.set_search_query_button)
-//                mb.setOnClickListener {
-//                    searchView!!.editText.setText(s)
-//                    searchView!!.editText.setSelection(searchView!!.editText.length())
-//                }
-//            }
-//            searchSuggestionsLinearLayout!!.isVisible = suggestions.isNotEmpty()
-
             if (Patterns.WEB_URL.matcher(searchView!!.editText.text).matches()){
                 providersChipGroup?.visibility = GONE
                 chipGroupDivider?.visibility = GONE
@@ -1107,99 +860,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     }
 
-    private fun initSearch(searchView: SearchView){
-
-        queryList = mutableListOf()
-        if (queriesChipGroup!!.childCount > 0){
-            queriesChipGroup!!.children.forEach {
-                val query = (it as Chip).text.toString().trim {it2 -> it2 <= ' '}
-                if (query.isNotEmpty()){
-                    queryList.add(query)
-                }
-            }
-            queriesChipGroup!!.removeAllViews()
-        }
-        if (searchView.editText.text.isNotBlank()) {
-            queryList.add(searchView.editText.text.toString())
-        }
-
-        if (queryList.isEmpty()) return
-        if (queryList.size == 1){
-            searchBar!!.setText(searchView.text); syncOrbRef?.invoke()
-        }
-
-        searchView.hide()
-        if(!sharedPreferences!!.getBoolean("incognito", false)){
-            queryList.forEach { q ->
-                resultViewModel.addSearchQueryToHistory(q)
-            }
-        }
-        startSearch()
-    }
-
-    private fun startSearch() {
-        lifecycleScope.launch(Dispatchers.IO){
-            resultViewModel.deleteAll()
-            if(sharedPreferences!!.getBoolean("quick_download", false) || sharedPreferences!!.getString("preferred_download_type", "video") == "command"){
-                if (queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()){
-                    if (sharedPreferences!!.getBoolean("download_card", true)) {
-                        withContext(Dispatchers.Main){
-                            showSingleDownloadSheet(
-                                resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
-                                type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
-                            )
-                        }
-                    } else {
-                        val downloadItem = downloadViewModel.createDownloadItemFromResult(
-                            result = downloadViewModel.createEmptyResultItem(queryList.first()),
-                            givenType = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
-                        )
-                        downloadViewModel.queueDownloads(listOf(downloadItem))
-                    }
-
-                }else{
-                    resultViewModel.parseQueries(queryList){}
-                }
-            }else{
-                resultViewModel.parseQueries(queryList){}
-            }
-        }
-    }
-
-    fun scrollToTop() {
-        recyclerView!!.scrollToPosition(0)
-        runCatching { (searchBar!!.parent as AppBarLayout).setExpanded(true, true) }
-    }
-
     @SuppressLint("ResourceType")
-    override fun onButtonClick(item: ResultItem, type: DownloadType?) {
-        if (sharedPreferences!!.getBoolean("download_card", true)) {
-            showSingleDownloadSheet(item, type!!)
-        } else {
-            lifecycleScope.launch{
-                val downloadItem = withContext(Dispatchers.IO){
-                    downloadViewModel.createDownloadItemFromResult(
-                        result = item,
-                        givenType = type!!)
-                }
-                downloadViewModel.queueDownloads(listOf(downloadItem))
-            }
-        }
-    }
-
-    override fun onQualityDownload(item: ResultItem, format: dfast.app.database.models.Format) {
-        lifecycleScope.launch {
-            val downloadItem = withContext(Dispatchers.IO) {
-                downloadViewModel.createDownloadItemFromResult(result = item, givenType = DownloadType.video).also { it.format = format }
-            }
-            downloadViewModel.queueDownloads(listOf(downloadItem))
-        }
-    }
-
-    override fun onLongButtonClick(item: ResultItem, type: DownloadType?) {
-        showSingleDownloadSheet(item, type!!)
-    }
-
     @OptIn(ExperimentalBadgeUtils::class)
     private fun initToolbarMenu() {
         val toolbar = materialToolbar ?: return
@@ -1388,183 +1049,6 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
     }
 
-    override fun onCardClick(item: ResultItem, add: Boolean) {
-        lifecycleScope.launch {
-            val selectedObjects = homeAdapter.getSelectedObjectsCount(totalCount)
-            if (actionMode == null) actionMode = (getActivity() as AppCompatActivity?)!!.startSupportActionMode(contextualActionBar)
-            actionMode?.apply {
-                if (selectedObjects == 0){
-                    this.finish()
-                }else{
-                    actionMode?.title = "$selectedObjects ${getString(R.string.selected)}"
-                    this.menu.findItem(R.id.select_between).isVisible = false
-                    if(selectedObjects == 2){
-                        val selectedIDs = contextualActionBar.getSelectedIDs().sortedBy { it }
-                        val resultsInMiddle = withContext(Dispatchers.IO){
-                            resultViewModel.getResultsBetweenTwoItems(selectedIDs.first(), selectedIDs.last())
-                        }.toMutableList()
-                        this.menu.findItem(R.id.select_between).isVisible = resultsInMiddle.isNotEmpty()
-                    }
-                }
-            }
-        }
-    }
-
-    override fun onCardDetailsClick(item: ResultItem) {
-        dfast.app.util.PlaylistQueue.open(requireActivity(), item, dfast.app.util.SearchEngines.isMusicPlatform(requireContext())) // a pasted playlist link queues the whole playlist; a music platform plays audio only
-    }
-
-    override fun onClick(v: View) {
-        val viewIdName: String = try {
-            v.tag.toString()
-        } catch (e: Exception) {""}
-        if (viewIdName.isNotEmpty()) {
-            if (viewIdName == "downloadAll") {
-                val showDownloadCard = sharedPreferences!!.getBoolean("download_card", true)
-
-                lifecycleScope.launch {
-                    val resultIds = withContext(Dispatchers.IO) {
-                        resultViewModel.getAllIds()
-                    }
-
-                    downloadViewModel.turnResultItemsToProcessingDownloads(resultIds, downloadNow = !showDownloadCard)
-                    if (showDownloadCard){
-                        findNavController().navigate(R.id.downloadMultipleBottomSheetDialog2)
-                    }
-                }
-
-
-            }
-        }
-    }
-
-    private val contextualActionBar = object : ActionMode.Callback {
-        override fun onCreateActionMode(mode: ActionMode?, menu: Menu?): Boolean {
-            mode!!.menuInflater.inflate(R.menu.main_menu_context, menu)
-            mode.title = "${homeAdapter.getSelectedObjectsCount(totalCount)} ${getString(R.string.selected)}"
-            searchBar!!.isEnabled = false
-            playlistNameFilterChipGroup.children.forEach { it.isEnabled = false }
-            searchBar!!.menu.forEach { it.isEnabled = false }
-            (activity as MainActivity).disableBottomNavigation()
-            downloadAllFab!!.isVisible = false
-            clipboardFab!!.isVisible = false
-            return true
-        }
-
-        override fun onPrepareActionMode(
-            mode: ActionMode?,
-            menu: Menu?
-        ): Boolean {
-            return false
-        }
-
-        override fun onActionItemClicked(
-            mode: ActionMode?,
-            item: MenuItem?
-        ): Boolean {
-            return when (item!!.itemId) {
-                R.id.select_between -> {
-                    lifecycleScope.launch {
-                        val selectedIDs = getSelectedIDs().toMutableList()
-                        val resultsInMiddle = withContext(Dispatchers.IO){
-                            resultViewModel.getResultsBetweenTwoItems(selectedIDs.first(), selectedIDs.last())
-                        }.toMutableList()
-                        if (resultsInMiddle.isNotEmpty()){
-                            selectedIDs.addAll(resultsInMiddle.map { it.id })
-                            homeAdapter.checkMultipleItems(selectedIDs)
-                            actionMode?.title = "${selectedIDs.count()} ${getString(R.string.selected)}"
-                        }
-                        mode?.menu?.findItem(R.id.select_between)?.isVisible = false
-                    }
-                    true
-                }
-                R.id.delete_results -> {
-                    val deleteDialog = MaterialAlertDialogBuilder(fragmentContext!!)
-                    deleteDialog.setTitle(getString(R.string.you_are_going_to_delete_multiple_items))
-                    deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
-                    deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
-                        lifecycleScope.launch {
-                            val selectedObjects = getSelectedIDs()
-                            if (selectedObjects.size == totalCount) {
-                                resultViewModel.deleteAll()
-                            } else {
-                                resultViewModel.deleteSelected(selectedObjects)
-                            }
-                            homeAdapter.clearCheckedItems()
-                            actionMode?.finish()
-                        }
-                    }
-                    deleteDialog.show()
-                    true
-                }
-                R.id.download -> {
-                    lifecycleScope.launch {
-                        val showDownloadCard = sharedPreferences!!.getBoolean("download_card", true)
-                        val selectedObjects = getSelectedIDs()
-
-                        if (showDownloadCard && selectedObjects.size == 1) {
-                            var resultItem = withContext(Dispatchers.IO) {
-                                resultViewModel.getByID(selectedObjects.first())
-                            }
-
-                            resultItem?.apply {
-                                showSingleDownloadSheet(
-                                    resultItem,
-                                    downloadViewModel.getDownloadType(url = resultItem.url)
-                                )
-                            }
-                        }else{
-                            downloadViewModel.turnResultItemsToProcessingDownloads(selectedObjects, downloadNow = !showDownloadCard)
-                            if (showDownloadCard){
-                                findNavController().navigate(R.id.downloadMultipleBottomSheetDialog2)
-                            }
-                        }
-                        homeAdapter.clearCheckedItems()
-                        actionMode?.finish()
-                    }
-                    true
-                }
-                R.id.select_all -> {
-                    homeAdapter.checkAll()
-                    val selectedCount = homeAdapter.getSelectedObjectsCount(totalCount)
-                    mode?.title = "(${selectedCount}) ${resources.getString(R.string.all_items_selected)}"
-                    true
-                }
-                R.id.invert_selected -> {
-                    homeAdapter.invertSelected()
-                    val selectedCount = homeAdapter.getSelectedObjectsCount(totalCount)
-                    actionMode!!.title = "$selectedCount ${getString(R.string.selected)}"
-                    if (selectedCount == 0) actionMode?.finish()
-                    true
-                }
-                else -> false
-            }
-        }
-
-        override fun onDestroyActionMode(mode: ActionMode?) {
-            actionMode = null
-            (activity as MainActivity).enableBottomNavigation()
-            homeAdapter.clearCheckedItems()
-            searchBar!!.isEnabled = true
-            playlistNameFilterChipGroup.children.forEach { it.isEnabled = true }
-            searchBar!!.menu.forEach { it.isEnabled = true }
-            searchBar?.expand(appBarLayout!!)
-
-            downloadAllFab!!.isVisible = showDownloadAllFab
-            clipboardFab!!.isVisible = showClipboardFab
-        }
-
-        suspend fun getSelectedIDs() : List<Long>{
-            return if (homeAdapter.inverted || homeAdapter.checkedItems.isEmpty()){
-                withContext(Dispatchers.IO){
-                    resultViewModel.getItemIDsNotPresentIn(homeAdapter.checkedItems.toList())
-                }
-            }else{
-                homeAdapter.checkedItems.toList()
-            }
-        }
-    }
-
     private fun checkClipboard(): List<String>?{
         val checkClipboard = sharedPreferences!!.getBoolean("check_clipboard_home", true)
         if (!checkClipboard) return null
@@ -1647,35 +1131,4 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
 
-    private fun updateMultiplePlaylistResults(playlistTitles: List<String>) {
-        playlistNameFilterChipGroup.children.filter { it.tag != "all" }.forEach {
-            playlistNameFilterChipGroup.removeView(it)
-        }
-
-        if (playlistTitles.isEmpty() || playlistTitles.size == 1) {
-            playlistNameFilterScrollView.isVisible = false
-            return
-        }
-
-        playlistNameFilterChipGroup.children.first().setOnClickListener {
-            resultViewModel.setPlaylistFilter("")
-        }
-
-        for (t in playlistTitles) {
-            val tmp = layoutinflater!!.inflate(R.layout.filter_chip, playlistNameFilterChipGroup, false) as Chip
-            tmp.text = t
-            tmp.tag = t
-            tmp.setOnClickListener {
-                resultViewModel.setPlaylistFilter(t)
-            }
-
-            playlistNameFilterChipGroup.addView(tmp)
-        }
-
-        if (playlistNameFilterChipGroup.children.all { !(it as Chip).isChecked }) {
-            (playlistNameFilterChipGroup.children.first() as Chip).isChecked = true
-        }
-
-        playlistNameFilterScrollView.isVisible = true
-    }
 }
