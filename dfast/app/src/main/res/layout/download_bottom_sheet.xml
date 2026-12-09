@@ -24,6 +24,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layoutDirection="ltr"
+                android:paddingEnd="4dp"
                 android:text="DFast"
                 android:textSize="17sp"
                 android:textStyle="bold|italic" />
