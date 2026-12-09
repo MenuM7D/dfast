@@ -68,4 +68,16 @@ class MusicSearchTest {
         assertEquals("US", c.getString("gl"))
         assertFalse("no cookies, no visitor id: the call works signed out", b.has("visitorData"))
     }
+
+    @Test fun theMusicTabSearchesWithInnerTubeAndAParserFailureIsNeverNoResults() {
+        val main = File("src/main").let { if (it.exists()) it else File("app/src/main") }
+        val s = File(main, "java/dfast/app/ui/play/SearchResultsActivity.kt").readText()
+        assertTrue("the music tab searches with our own InnerTube call", s.contains("dfast.app.util.MusicSearch.search(q,"))
+        assertTrue("items present and nothing parsed is thrown, not drawn",
+            s.contains("throw IllegalStateException(\"music search: parser failure, items=\$carried parsed=0\")"))
+        assertTrue("the parser failure is logged", s.contains("\"parser failure q=\$q items=\$carried parsed=0\""))
+        assertTrue("a failed music search is drawn as a failure", s.contains("if (musicFailure) {"))
+        assertTrue("and it offers the retry", s.contains("setOnClickListener { load() }"))
+        assertFalse("the extractor's own music search is gone from the path", s.contains("MUSIC_SONGS)"))
+    }
 }

@@ -300,12 +300,15 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun load() {
         if (channelUrl != null) { startChannel(); return }
         val my = ++job
-        if (channelUrl == null && playlistUrl == null && isWebChip()) { showWeb(); return }
+        if (playlistUrl == null && channelUrl == null && isWebChip()) { showWeb(); return }
         webHolder.visibility = View.GONE; banner.visibility = View.GONE; scroll.visibility = View.VISIBLE
         list.removeAllViews()
         list.addView(TextView(this).apply { text = "…"; textSize = 22f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
         lifecycleScope.launch {
-            val items: List<InfoItem> = withContext(Dispatchers.IO) { runCatching { fetch() }.getOrDefault(emptyList()) }
+            musicFailure = false
+            val fetched = withContext(Dispatchers.IO) { runCatching { if (engine == "ytsearchmusic") fetchMusic(query) else fetch() } }
+            val items: List<InfoItem> = fetched.getOrDefault(emptyList())
+            musicFailure = engine == "ytsearchmusic" && fetched.isFailure
             val subIds = if (GoogleAccount.isSignedIn(this@SearchResultsActivity) && chip != "playlists")
                 withContext(Dispatchers.IO) { runCatching { YtAccountApi.listSubscriptions(this@SearchResultsActivity) }.getOrDefault(emptyList()) } else emptyList()
             downloadedIds = withContext(Dispatchers.IO) {
@@ -324,6 +327,8 @@ class SearchResultsActivity : AppCompatActivity() {
         web.loadUrl("https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&tbm=vid&hl=" + lang)
         if (site != null) { banner.visibility = View.VISIBLE; bannerText.text = getString(R.string.o_site_signin, site.first) } else banner.visibility = View.GONE
     }
+
+    private var musicFailure = false
 
     private fun fetch(): List<InfoItem> {
         NewPipeUtil(this)
@@ -386,24 +391,37 @@ class SearchResultsActivity : AppCompatActivity() {
             "videos", "recent" -> YoutubeSearchQueryHandlerFactory.VIDEOS
             else -> YoutubeSearchQueryHandlerFactory.ALL
         }
-        val res = if (engine == "ytsearchmusic") {
-            // the music engine is the one that answers nothing, so this one line says which layer is at fault:
-            // the response itself (status, size, is the shelf even in it) or the parsing of it
-            val mQh = svc.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
-            val mUrl = svc.searchQHFactory.getUrl(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
-            runCatching {
-                val r = NewPipe.getDownloader().get(mUrl, emptyMap<String, List<String>>())
-                val body = r.responseBody() ?: ""
-                android.util.Log.d("DFastMusic", "http code=${r.responseCode()} bytes=${body.length} shelf=${body.contains("musicShelfRenderer")} initial=${body.contains("initialData")} consent=${body.contains("consent")} signin=${body.contains("Sign in")}")
-            }.onFailure { android.util.Log.d("DFastMusic", "http failed ${it.javaClass.simpleName}: ${it.message}") }
-            SearchInfo.getInfo(svc, mQh)
-        } else if (engine == "scsearch") {
+        val res = if (engine == "scsearch") {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, emptyList(), ""))
         } else {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
         }
         if (engine == "ytsearchmusic") android.util.Log.d("DFastMusic", "search q=$query items=${res.relatedItems.size} streams=${res.relatedItems.count { it is StreamInfoItem }} url=${res.relatedItems.firstOrNull()?.url?.take(60)}")
         return res.relatedItems
+    }
+
+    /**
+     * The Music tab searches YouTube Music with its own search and we parse it ourselves, so a change in the response
+     * fails a unit test instead of answering every query with nothing. Items in the body but no rows parsed is a
+     * parser failure: it is thrown, logged, and drawn as a failure with a retry, never as "no results".
+     */
+    private fun fetchMusic(q: String): List<InfoItem> {
+        val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language)
+            ?: throw IllegalStateException("music search: the request failed")
+        val carried = dfast.app.util.MusicSearch.itemCount(body)
+        val rows = dfast.app.util.MusicSearch.parse(body)
+        if (rows.isEmpty() && carried > 0) {
+            android.util.Log.e("DFastMusic", "parser failure q=$q items=$carried parsed=0")
+            throw IllegalStateException("music search: parser failure, items=$carried parsed=0")
+        }
+        android.util.Log.d("DFastMusic", "innertube q=$q items=$carried rows=${rows.size}")
+        return rows.map { r ->
+            StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
+                it.uploaderName = r.artist
+                it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
+                if (r.thumb.isNotEmpty()) runCatching { it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(r.thumb, 0, 0)) }
+            }
+        }
     }
 
     private fun fmtDur(sec: Long): String {
@@ -421,6 +439,16 @@ class SearchResultsActivity : AppCompatActivity() {
     private fun render(items: List<InfoItem>) {
         list.removeAllViews()
         if (items.isEmpty()) {
+            // a Music search that failed is not an empty answer: say it failed and offer the retry
+            if (musicFailure) {
+                list.addView(TextView(this).apply { text = getString(R.string.o_load_fail); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
+                list.addView(TextView(this).apply {
+                    text = getString(R.string.retry); textSize = 14f; setTextColor(OrbitColors.accentText(this@SearchResultsActivity)); gravity = Gravity.CENTER
+                    setPadding(dp(16), dp(10), dp(16), dp(10))
+                    setOnClickListener { load() }
+                })
+                return
+            }
             list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
             return
         }

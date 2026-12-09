@@ -41,6 +41,20 @@ object MusicSearch {
 
     fun parse(root: JSONObject): List<MusicRow> = renderers(root).mapNotNull { row(it) }
 
+    /** Blocking: POST the anonymous music search and return the body, or null when the call itself failed. Call off the main thread. */
+    fun search(query: String, language: String, timeoutMs: Int = 12_000): JSONObject? = try {
+        val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"; conn.doOutput = true
+        conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("Origin", "https://music.youtube.com")
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+        conn.outputStream.use { it.write(requestBody(query, language).toString().toByteArray()) }
+        if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
+    } catch (e: Exception) {
+        null
+    }
+
     private fun renderers(root: JSONObject): List<JSONObject> {
         val out = ArrayList<JSONObject>()
         fun walk(o: Any?) {
