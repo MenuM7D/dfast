@@ -333,6 +333,8 @@ class PlayerActivity : AppCompatActivity() {
     private var wdBuffered = 0L
     private var wdRounds = 0
     private var wdIdle = 0
+    /** the player was found IDLE after the stream was handed over, and re-preparing it once did not help */
+    private var idleReprepared = false
     /** the listener pressed pause themselves: the watchdog must not undo that */
     private var userPaused = false
     /** where the song was when the stream died, so a re-resolved stream continues instead of starting over */
@@ -353,11 +355,25 @@ class PlayerActivity : AppCompatActivity() {
             }
             return@Runnable
         }
-        // still resolving (no stream handed to the player yet): not a stall, just give the lookup time
+        // still resolving (no stream handed to the player yet): not a stall, just give the lookup time.
+        // But a player that goes IDLE while holding this song, after it was handed a stream, is not resolving:
+        // it has nothing to play and it never recovers on its own. That is what the device showed - IDLE with
+        // playWhenReady true and nothing fed, no error, for as long as the screen was watched.
         if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) {
-            if (wdIdle++ < 8) handler.postDelayed(watchdog, 4_000)
+            if (wdIdle++ < 2) { handler.postDelayed(watchdog, 4_000); return@Runnable }
+            if (!idleReprepared) {
+                idleReprepared = true
+                android.util.Log.d("DFastStartup", "watchdog: idle with the song loaded, preparing it again")
+                runCatching { p.prepare(); p.play() }
+                handler.postDelayed(watchdog, 4_000)
+                return@Runnable
+            }
+            stalledAt = p.currentPosition
+            android.util.Log.d("DFastStartup", "watchdog: still idle at ${stalledAt}ms, re-resolving")
+            giveUp("idle")
             return@Runnable
         }
+        wdIdle = 0; idleReprepared = false
         // the judgement is whether BYTES ARRIVE, not whether the position moved: a slow connection that is still
         // filling is left alone, a link that stopped delivering is re-resolved now instead of after 25 seconds
         val b = p.totalBufferedDuration
@@ -492,7 +508,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun watchHealth(p: androidx.media3.common.Player) {
         if (healthOn !== p) { healthOn?.removeListener(healthListener); p.addListener(healthListener); healthOn = p }
-        wdBuffered = 0L; wdRounds = 0; wdIdle = 0; stalledAt = 0L
+        wdBuffered = 0L; wdRounds = 0; wdIdle = 0; stalledAt = 0L; idleReprepared = false
         // first look after 8 s: a dead link shows itself as "nothing arriving" long before 25 s, and the whole point
         // is that a listener sees seconds of freeze instead of half a minute
         handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 8_000)
