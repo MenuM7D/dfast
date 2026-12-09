@@ -28,7 +28,7 @@ class PlaylistQueueTest {
 
     @Test fun playlistScreenPassesWholeListOthersUnchanged() {
         val s = text("dfast/app/ui/play/SearchResultsActivity.kt")
-        assertTrue(s.contains("val q = if (playlistUrl != null) queue else queue.drop(i + 1)"))
+        assertTrue(s.contains("val q = if (playlistUrl != null || wholeQueueOnTap) queue else queue.drop(i + 1)"))
         assertTrue(s.contains("queue.drop(i + 1)"))
     }
 

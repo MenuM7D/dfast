@@ -25,7 +25,7 @@ class PlaylistEntryPointsTest {
     // 2. The playlist screen: tapping a song queues the whole list
     @Test fun playlistScreenPassesWholeQueue() {
         val s = src("ui/play/SearchResultsActivity.kt")
-        assertTrue(s.contains("val q = if (playlistUrl != null) queue else queue.drop(i + 1)"))
+        assertTrue(s.contains("val q = if (playlistUrl != null || wholeQueueOnTap) queue else queue.drop(i + 1)"))
     }
     // 3. Channel tabs (Playlists / Albums / Shows / channel Home) use the same playlistRow
     @Test fun channelPlaylistTabsUseTheSameRow() {
