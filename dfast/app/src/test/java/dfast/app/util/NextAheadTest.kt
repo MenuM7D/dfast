@@ -58,7 +58,11 @@ class NextAheadTest {
         assertTrue(StreamWarm.allowed(true) && StreamWarm.allowed(false))
         assertTrue(StreamWarm.BYTES <= 1_500_000L)
         val chain = src("util/PlayChain.kt")
-        assertTrue(chain.contains("if (i == 0) StreamWarm.warm(ctx, urls)")) // only the next song gets bytes, the ones after it are links
+        // only the next song gets bytes, the ones after it are links; the call is behind the A/B switch, so the guard
+        // checks both the call site and that the switch still exists rather than one exact line
+        assertTrue(chain.contains("StreamWarm.warm(ctx, urls)"))
+        assertTrue(chain.contains("i == 0 && StreamWarm.WARM_NEXT"))
+        assertTrue(src("util/StreamWarm.kt").contains("const val WARM_NEXT"))
     }
 
     @Test fun refreshBeforeExpiry() {
