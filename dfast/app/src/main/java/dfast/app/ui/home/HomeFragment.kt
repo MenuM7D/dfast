@@ -212,6 +212,10 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         resultViewModel = ViewModelProvider(requireActivity())[ResultViewModel::class.java]
 
         initToolbarMenu()
+        // the search panel's own wiring: the editor action, the submit button, the provider chips, the history header.
+        // This call went missing when the old result list was deleted, and with it every way to run a search from the
+        // home panel: typing did nothing, the submit button had no listener, and the keyboard action was never attached.
+        initMenu()
 
         if (arguments?.getString("url") != null){
             val url = requireArguments().getString("url")
