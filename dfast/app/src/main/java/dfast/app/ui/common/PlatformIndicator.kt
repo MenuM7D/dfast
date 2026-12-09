@@ -131,6 +131,7 @@ object PlatformIndicator {
         card.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         pop.width = w
         pop.height = card.measuredHeight
-        pop.showAsDropDown(anchor, 0, (6 * d).toInt())
+        // the menu's end edge lines up with the indicator's end edge, so it grows inward and never touches the screen edge
+        pop.showAsDropDown(anchor, 0, (6 * d).toInt(), Gravity.END)
     }
 }
