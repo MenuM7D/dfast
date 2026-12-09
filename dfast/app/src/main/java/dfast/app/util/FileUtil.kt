@@ -191,7 +191,8 @@ object FileUtil {
             results.add(target.uri.toString())
         }
 
-        if (!keepCache) originDir.deleteRecursively()
+        // nothing moved means the media is still only in the cache: it stays, so the worker can report the loss and the file is not gone
+        if (DownloadOutcome.mayDeleteCache(keepCache, results.size)) originDir.deleteRecursively()
         results
     }
 
@@ -342,7 +343,7 @@ object FileUtil {
                 }
 
             }
-            if (!keepCache){
+            if (DownloadOutcome.mayDeleteCache(keepCache, fileList.size)) {
                 originDir.deleteRecursively()
             }
             return@withContext scanMedia(fileList, context)

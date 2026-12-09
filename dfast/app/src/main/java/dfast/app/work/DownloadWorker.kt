@@ -151,6 +151,9 @@ class DownloadWorker(
             }
 
             val running = ArrayList(runningYTDLInstances)
+            // a priority item that was cancelled or removed before it started is dropped here: left in the list it kept the
+            // eligibility filter below pointed at nothing, so the rest of the queue never started
+            if (priorityItemIDs.isNotEmpty()) priorityItemIDs.retainAll((items.map { it.id } + running).toSet())
             val useScheduler = sharedPreferences.getBoolean("use_scheduler", false)
             if (items.isEmpty() && running.isEmpty()) {
                 WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
@@ -473,7 +476,10 @@ class DownloadWorker(
                                 }
 
                                 // a Saved-offline download whose file never reached its folder is not "finished": it is marked as an error, never lost
-                                val lostOffline = finalPaths.isEmpty() && downloadItem.downloadPath.contains("/files/offline/") && !request.hasOption("--download-archive")
+                                // not finished when no file arrived and either it was a Saved-offline item or the media is still sitting in the cache
+                                // (destination folder gone, card removed, storage permission lost): that is an error, not a success with no file
+                                val lostOffline = finalPaths.isEmpty() && !request.hasOption("--download-archive") &&
+                                    (downloadItem.downloadPath.contains("/files/offline/") || dfast.app.util.DownloadOutcome.mediaLeftInCache(tempFileDir, nonMediaExtensions))
                                 // a song saved for offline keeps its cover too, so it shows with no internet
                                 if (!lostOffline && downloadItem.downloadPath.contains("/files/offline/")) runCatching { dfast.app.util.CoverStore.save(context, downloadItem.thumb) }
                                 withContext(Dispatchers.Main) {
