@@ -88,10 +88,12 @@ class SessionModeWiringTest {
 
     @Test fun nextFollowsTheChipOnTheScreenAndOnTheMediaCard() {
         val a = src("ui/play/PlayerActivity.kt")
-        assertTrue(a.contains("PlaySource.fetch(") && a.contains("PlaySource.feedSource(source, userAudio)"))
+        // one provider behind one pipeline: the candidates come from RelatedCandidates for both the screen and the
+        // chain, and the feed source and queue rule are still decided in one place
+        assertTrue(a.contains("RelatedCandidates.fetch(ref.url, fsrc, ref.author)") && a.contains("PlaySource.feedSource(source, userAudio)"))
         assertTrue(a.contains("PlaySource.usesQueue(plContext, source)"))
         val c = src("util/PlayChain.kt")
-        assertTrue(c.contains("PlaySource.fetch(vid, fsrc, c.author)") && c.contains("PlaySource.feedSource(source, audio)"))
+        assertTrue(c.contains("RelatedCandidates.fetch(c.url, fsrc, c.author)") && c.contains("PlaySource.feedSource(source, audio)"))
         assertTrue(c.contains("PlaySource.usesQueue(plContext, source)"))
     }
 
