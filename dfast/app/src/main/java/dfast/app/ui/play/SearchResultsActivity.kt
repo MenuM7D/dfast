@@ -279,10 +279,11 @@ class SearchResultsActivity : AppCompatActivity() {
         }
     }
 
-    /** Platform row, drawn only on the music lists (YouTube Music, SoundCloud) and only for a plain search. */
+    /** Platform row, drawn on every plain search list, whichever platform the search ran on, so the switcher is
+     *  there in every tab and not only on the music ones. */
     private fun buildPlatforms() {
         platformRow.removeAllViews()
-        if (channelUrl != null || playlistUrl != null || !musicSource) { platformRow.visibility = View.GONE; return }
+        if (channelUrl != null || playlistUrl != null) { platformRow.visibility = View.GONE; return }
         platformRow.visibility = View.VISIBLE
         val names = resources.getStringArray(R.array.search_engines)
         val vals = resources.getStringArray(R.array.search_engines_values)

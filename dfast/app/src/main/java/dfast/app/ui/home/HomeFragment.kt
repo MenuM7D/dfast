@@ -324,11 +324,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
 
         if (inputQueries != null) {
-            lifecycleScope.launch(Dispatchers.IO){
-                resultViewModel.deleteAll()
-                resultViewModel.parseQueries(inputQueries!!){}
-                inputQueries = null
-            }
+            // a set of shared links is a download request, not a search: they all go into the download queue
+            // together, and none of them opens a results page or gets dropped
+            val shared = inputQueries!!.toList()
+            inputQueries = null
+            queueLinksAsBatch(shared)
         }
 
         searchView?.addTransitionListener { _, _, newState ->
@@ -474,7 +474,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             searchView?.setText(this.first())
                             showClipboardFab = false
                             clipboardFab?.isVisible = false
-                            initSearch(searchView!!)
+                            submitTyped()
                         }else{
                             searchBar?.performClick()
                             lifecycleScope.launch {
@@ -760,7 +760,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
 
         queriesInitStartBtn.setOnClickListener {
-            initSearch(searchView!!)
+            // one chip is a search, several are a download batch
+            val chips = (0 until queriesChipGroup!!.childCount).map { (queriesChipGroup!!.getChildAt(it) as Chip).text.toString().trim() }.filter { it.isNotEmpty() }
+            queriesChipGroup!!.removeAllViews()
+            queriesConstraint.visibility = GONE
+            if (chips.size == 1) { searchView!!.editText.setText(chips.first()); submitTyped() } else queueLinksAsBatch(chips)
         }
     }
 
@@ -812,7 +816,31 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }
             searchView!!.hide()
         } else {
-            initSearch(searchView!!)
+            // several chips at once are a download batch, a single one is a normal search
+            val chips = (0 until (queriesChipGroup?.childCount ?: 0)).map { (queriesChipGroup!!.getChildAt(it) as Chip).text.toString().trim() }.filter { it.isNotEmpty() }
+            queriesChipGroup?.removeAllViews()
+            when {
+                chips.size == 1 -> { searchView!!.editText.setText(chips.first()); submitTyped() }
+                chips.size > 1 -> queueLinksAsBatch(chips)
+                else -> initSearch(searchView!!)
+            }
+        }
+    }
+
+    /** A set of links is a download request, not a search: every link goes into the download queue in one batch,
+     *  with the download type he already chose, and none of them is dropped. */
+    private fun queueLinksAsBatch(links: List<String>) {
+        val urls = links.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (urls.isEmpty()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video") ?: "video")
+                val items = urls.map { url ->
+                    downloadViewModel.createDownloadItemFromResult(result = downloadViewModel.createEmptyResultItem(url), givenType = type)
+                }
+                downloadViewModel.queueDownloads(items)
+            }
+            withContext(Dispatchers.Main) { searchView?.hide() }
         }
     }
 
