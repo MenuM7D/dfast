@@ -694,7 +694,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             if (searchView!!.currentTransitionState != SearchView.TransitionState.SHOWN) return@doAfterTextChanged
             updateSearchViewItems(it.toString())
             refreshSearchHome()
-            if (it.isNullOrEmpty()) loadSearchHistoryRows() else historyHeader?.visibility = View.GONE
+            if (it.isNullOrEmpty()) {
+                loadSearchHistoryRows()
+                // clearing with X leaves the field ready the way YouTube does it: focus kept, keyboard up and the
+                // panel showing again. Before this the text went away and nothing else happened.
+                val field = searchView!!.editText
+                field.requestFocus()
+                val imm = field.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                field.postDelayed({
+                    if (field.hasFocus() && field.isShown) imm?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }, 120)
+            } else historyHeader?.visibility = View.GONE
         }
 
         searchView!!.editText.setOnEditorActionListener { _, _, _ ->
@@ -770,7 +780,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             (engine == null || engine == "ytsearch" || engine == "ytsearchmusic" || engine == "scsearch")) {
             val appCtx = requireContext().applicationContext
             lifecycleScope.launch(Dispatchers.IO) {
-                runCatching { dfast.app.database.DBManager.getInstance(appCtx).searchHistoryDao.insert(dfast.app.database.models.SearchHistoryItem(0, typed)) }
+                runCatching {
+                    // through the repository so a repeat of the same query replaces the old row instead of
+                    // adding a second one (the direct insert here was the other half of the duplicate history)
+                    dfast.app.database.repository.SearchHistoryRepository(
+                        dfast.app.database.DBManager.getInstance(appCtx).searchHistoryDao
+                    ).insert(typed)
+                }
             }
             startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed))
             searchView!!.hide()
@@ -857,6 +873,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         setOnClickListener {
                             searchView?.editText?.setText(q)
                             searchView?.editText?.setSelection(q.length)
+                            // a recent search runs on the first tap, like YouTube. This used to only fill the field,
+                            // which is why he needed a second tap, and why the search that followed landed on the
+                            // old home results list: submitTyped goes to our results page instead
+                            submitTyped()
                         }
                     })
                     row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_delete, 20, dfast.app.util.OrbitColors.inkSoft(ctx), 8) {
@@ -1518,7 +1538,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             showClipboardFab = false
             clipboardFab?.isVisible = false
             searchView!!.setText(text)
-            initSearch(searchView!!)
+            // a suggestion runs the search on the first tap; this called initSearch, the old home results list
+            // with the MP3/MP4 cards
+            submitTyped()
         }else{
             res.forEach {
                 onSearchSuggestionAdd(it)

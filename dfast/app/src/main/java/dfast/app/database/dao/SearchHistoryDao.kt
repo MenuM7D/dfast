@@ -22,4 +22,9 @@ interface SearchHistoryDao {
 
     @Query("DELETE FROM searchHistory WHERE `query`=:query")
     suspend fun delete(query: String)
+
+    // the table has no unique index, so a plain insert cannot collapse a repeat of the same search; the write
+    // drops the older copy first and this is the query it uses
+    @Query("DELETE FROM searchHistory WHERE `query` COLLATE NOCASE = :query")
+    suspend fun deleteByQuery(query: String)
 }
