@@ -46,5 +46,8 @@ class ForegroundWindowTest {
         val body = service.substring(net)
         assertTrue("a start in flight is re-checked, not stopped", body.contains("inFlight && round < 2"))
         assertTrue("the re-check reaches past the player's 25 s retry", body.contains("armStartNet(round + 1)"))
+        // an idle player the listener still wants to hear is a broken start, not an idle service: the net keeps it
+        assertTrue("a start the listener asked for keeps its player", body.contains("wanted && round < 8"))
+        assertTrue("only a player nobody wants is torn down", body.contains("p.playWhenReady"))
     }
 }

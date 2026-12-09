@@ -984,6 +984,10 @@ class PlayerActivity : AppCompatActivity() {
         val p = activePlayer ?: return
         userPaused = p.playWhenReady // the listener is pausing (or resuming) by hand; the watchdog follows their choice
         if (p.playbackState == Player.STATE_ENDED) p.seekToDefaultPosition()
+        // an idle player holding this screen's own song is not paused, it is broken: there is nothing in it to
+        // resume, so a bare play() does nothing at all. Tapping play revives it with a fresh link, at the position
+        // it stopped at. A restored queue (not this screen's song) keeps the old path below.
+        if (p.playbackState == androidx.media3.common.Player.STATE_IDLE && isMine(p.currentMediaItem)) { retryPlayback("manual-idle"); return }
         dfast.app.util.PlayQueue.togglePlay(p)
     }
 

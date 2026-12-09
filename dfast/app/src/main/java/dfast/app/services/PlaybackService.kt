@@ -190,12 +190,20 @@ class PlaybackService : MediaSessionService() {
         armStartNet(0)
     }
 
-    /** The start net, bounded: two re-checks for a start that is still in flight, then the original decision. */
+    /**
+     * The start net, bounded: two re-checks for a start that is still in flight, then the original decision.
+     * A start the listener asked for is not "nothing is playing": an idle player with play still wanted is a
+     * broken start that the player screen is reviving, so the net keeps the player alive (a bounded number of
+     * re-checks) instead of releasing it under the screen and leaving a play button with nothing behind it.
+     * Only a player nobody wants to hear - paused, stopped, or finished - is torn down.
+     */
     private fun armStartNet(round: Int) {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val p = player
             val inFlight = p != null && p.mediaItemCount > 0 && !p.isPlaying && p.playbackState != Player.STATE_ENDED
             if (inFlight && round < 2) { armStartNet(round + 1); return@postDelayed }
+            val wanted = p != null && p.mediaItemCount > 0 && p.playWhenReady && p.playbackState != Player.STATE_ENDED
+            if (wanted && round < 8) { armStartNet(round + 1); return@postDelayed }
             if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
                 stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
             }
