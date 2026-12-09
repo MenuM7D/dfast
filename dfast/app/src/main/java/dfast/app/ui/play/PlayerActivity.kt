@@ -333,12 +333,26 @@ class PlayerActivity : AppCompatActivity() {
     private var wdBuffered = 0L
     private var wdRounds = 0
     private var wdIdle = 0
+    /** the listener pressed pause themselves: the watchdog must not undo that */
+    private var userPaused = false
     /** where the song was when the stream died, so a re-resolved stream continues instead of starting over */
     private var stalledAt = 0L
     private val watchdog: Runnable = Runnable {
         val p = PlaybackService.player
         if (p == null || !isMine(p.currentMediaItem)) return@Runnable
-        if (p.isPlaying || !p.playWhenReady || p.playbackState == androidx.media3.common.Player.STATE_ENDED) return@Runnable
+        if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) return@Runnable
+        if (p.isPlaying) { handler.postDelayed(watchdog, 10_000); return@Runnable }
+        android.util.Log.d("DFastStartup", "watchdog: state=${p.playbackState} pwr=${p.playWhenReady} buffered=${p.totalBufferedDuration} pos=${p.currentPosition}")
+        // the stream was told to play and is not playing, and the listener did not pause it: put it back to play first.
+        // A start that quietly ends up paused looks exactly like a dead link on screen, so this is checked before bytes.
+        if (!p.playWhenReady) {
+            if (!userPaused) {
+                android.util.Log.d("DFastStartup", "watchdog: found it paused at ${p.currentPosition}ms, resuming")
+                p.playWhenReady = true
+                handler.postDelayed(watchdog, 4_000)
+            }
+            return@Runnable
+        }
         // still resolving (no stream handed to the player yet): not a stall, just give the lookup time
         if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) {
             if (wdIdle++ < 8) handler.postDelayed(watchdog, 4_000)
@@ -385,7 +399,7 @@ class PlayerActivity : AppCompatActivity() {
             // for streams the queue already retries once with a fresh link; if that fails too, say so
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); hideFailure(); updateSpinner() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 10_000); hideFailure(); updateSpinner() } }
         override fun onPlaybackStateChanged(state: Int) {
             val p = PlaybackService.player ?: return
             // a quality switch / re-fetch reloads the stream from 0: ask for the saved position as soon as the new stream is preparing,
@@ -952,6 +966,7 @@ class PlayerActivity : AppCompatActivity() {
     }
     private fun togglePlayPause() {
         val p = activePlayer ?: return
+        userPaused = p.playWhenReady // the listener is pausing (or resuming) by hand; the watchdog follows their choice
         if (p.playbackState == Player.STATE_ENDED) p.seekToDefaultPosition()
         dfast.app.util.PlayQueue.togglePlay(p)
     }
@@ -1341,6 +1356,7 @@ class PlayerActivity : AppCompatActivity() {
     private suspend fun startPlayback() {
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
         if (stage > 0) StartupTrace.mark("reason", lastReason)
+        userPaused = false // a new start is the listener asking to play
         // the previous song must not keep playing under the new song's picture and title
         PlaybackService.player?.pause()
         failBox.post { hideFailure() }
