@@ -5,18 +5,20 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The X has to leave him able to type again, on both search screens. Clearing the text was all it did on the results
- * page, where the keyboard had been dismissed by the submit, so the field looked dead until a second tap.
+ * The X on the results page puts the bar back to idle, the way YouTube's does: the query goes, the panel closes and
+ * the field gives up the focus. It used to hold the caret and ask for the keyboard; that was the wrong target, because
+ * what makes the bar usable is the suggestion panel that opens when the field is tapped.
  */
 class SearchBarXTest {
     private fun main() = File("src/main").let { if (it.exists()) it else File("app/src/main") }
     private fun src(path: String) = File(main(), path).readText()
 
-    @Test fun theResultsPageXRaisesTheKeyboard() {
+    @Test fun theResultsPageXReturnsToAnIdleBar() {
         val s = src("java/dfast/app/ui/play/SearchResultsActivity.kt")
-        assertTrue("the X keeps the focus", s.contains("queryBox.setText(\"\")") && s.contains("queryBox.requestFocus()"))
-        assertTrue("and it asks for the keyboard, twice, once the window has it", s.contains("results X ime ask at"))
-        assertTrue("through the input method service", s.contains("showSoftInput(queryBox, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)"))
+        assertTrue("the X clears the field", s.contains("queryBox.setText(\"\")"))
+        assertTrue("and closes the suggestion panel", s.contains("closeSuggest()"))
+        assertTrue("and drops the focus, so the bar sits idle like YouTube's", s.contains("queryBox.clearFocus()") && s.contains("root.requestFocus()"))
+        assertTrue("and says so in the log", s.contains("results X idle hasFocus="))
     }
 
     @Test fun theHomePanelXStillKeepsTheFieldReady() {
