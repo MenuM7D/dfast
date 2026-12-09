@@ -45,4 +45,27 @@ class CookieFallbackTest {
         assertTrue("the throw comes last", thrown > manager)
         assertTrue("a missing store must not throw before the fallback", !src.contains("Cookies File not found!\")}"))
     }
+
+    // the parser below stands in for Android's Uri: it only finds a host when a scheme is present
+    private fun schemeOnlyHost(u: String): String? =
+        if (u.contains("://")) u.substringAfter("://").ifBlank { null } else null
+
+    @Test fun aBareHostIsRetriedWithASchemeInsteadOfFailing() {
+        val seen = mutableListOf<String>()
+        val host = targetHostOf("soundcloud.com") { u -> seen += u; schemeOnlyHost(u) }
+        assertEquals("soundcloud.com", host)
+        assertEquals(listOf("soundcloud.com", "https://soundcloud.com"), seen)
+    }
+
+    @Test fun aFullUrlIsParsedOnceAndKeepsItsHost() {
+        val seen = mutableListOf<String>()
+        val host = targetHostOf("https://soundcloud.com/artist/track") { u -> seen += u; schemeOnlyHost(u) }
+        assertEquals("soundcloud.com", host)
+        assertEquals(listOf("https://soundcloud.com/artist/track"), seen)
+    }
+
+    @Test fun nothingUsableStillReturnsNullSoTheCallerThrows() {
+        assertEquals(null, targetHostOf("") { u -> schemeOnlyHost(u) })
+        assertEquals(null, targetHostOf("   ") { u -> schemeOnlyHost(u) })
+    }
 }

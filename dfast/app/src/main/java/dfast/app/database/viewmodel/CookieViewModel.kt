@@ -100,7 +100,7 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
         CookieManager.getInstance().flush()
 
         // a bare host (no scheme) parses to no host at all, so try it with a scheme before giving up
-        val targetHost = Uri.parse(url).host ?: Uri.parse("https://$url").host ?: throw Exception("Invalid URL or domain!")
+        val targetHost = targetHostOf(url) { Uri.parse(it).host } ?: throw Exception("Invalid URL or domain!")
         // login cookies usually live on the parent domain, music.youtube.com gets them from .youtube.com
         val parentDomain = parentDomainOf(targetHost)
 
@@ -247,3 +247,8 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
     }
 
 }
+
+// A bare host carries no scheme, so the first parse finds no host at all. Retry it with one before
+// giving up. The parser is passed in so a plain JVM test can exercise the retry without Android's Uri.
+internal fun targetHostOf(url: String, parseHost: (String) -> String?): String? =
+    parseHost(url) ?: parseHost("https://$url")
