@@ -1178,6 +1178,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
             val useArtistTags = if (downloadItem.url.isYoutubeURL()) "artists,artist,creators," else ""
             metadataCommands.addOption("--parse-metadata", """%(${useArtistTags}uploader,channel,creator|)l:^(?P<uploader>.*?)(?:(?= - Topic)|$)""")
+            // youtube can list the same artist more than once, drop repeats from the joined list (quick downloads have no fetched author to fix it)
+            metadataCommands.addOption("--replace-in-metadata", "artist,uploader", """(?:^|(?<=, ))([^,]+), (?=(?:.*, )?\1(?:,|$))""", "")
 
             if (downloadItem.author.isNotBlank()){
                 metadataCommands.addOption("--replace-in-metadata", "uploader", """^.*$""", downloadItem.author.replace("""\""", """\\"""))
@@ -1334,6 +1336,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 if (abrSort.isNotBlank()){
                     formatSorting.add(0, "abr:${abrSort}")
                 }
+
+                applyLanguageFirst(formatSorting, preferredLanguage)
 
                 if (downloadItem.downloadSections.isNotBlank()) {
                     formatSorting.add(0, "proto:https")
@@ -1701,9 +1705,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     formatSorting.add("+abr")
                 }
 
-//                if (preferredLanguage.isNotBlank()) {
-//                    formatSorting.add("lang:${preferredLanguage}")
-//                }
+                applyLanguageFirst(formatSorting, preferredAudioLanguage)
 
                 if (downloadItem.downloadSections.isNotBlank()) {
                     formatSorting.add(0, "proto:https")
