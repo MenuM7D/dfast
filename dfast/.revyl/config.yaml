@@ -18,7 +18,7 @@ build:
                 build_commands:
                     - touch local.properties
                     - rm -rf app/build/test-results app/build/reports/tests
-                    - ./gradlew testGithubDebugUnitTest --no-build-cache -PdfastAbis=x86_64
+                    - ./gradlew testGithubDebugUnitTest --rerun-tasks --no-build-cache -Dorg.gradle.caching=false -PdfastAbis=x86_64
                     - sh -c 'grep -ho "<testcase" app/build/test-results/testGithubDebugUnitTest/*.xml | wc -l'
                     - ./gradlew assembleGithubDebug -PdfastAbis=x86_64
                 output_path: app/build/outputs/apk/github/debug/*x86_64*.apk
