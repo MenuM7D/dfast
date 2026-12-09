@@ -97,6 +97,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private lateinit var suggestAdapter: dfast.app.ui.adapter.SearchSuggestionsAdapter
     /** the text the visible list belongs to: an answer for older text never lands over a newer one */
     private var suggestQuery = ""
+    /** whether the sign-in banner was showing when the panel opened, so it comes back with the results */
+    private var bannerWasVisible = false
 
     private fun dp(n: Int) = PlayUi.dp(this, n)
     private val platformSites = listOf(
@@ -290,6 +292,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun openSuggest() {
         if (!this::suggestRecycler.isInitialized) return
         suggestRecycler.visibility = View.VISIBLE
+        // the chips belong to the results, not to the panel: the panel starts under the bar, the way the real
+        // platforms draw it, and the chips come back with the results when the panel closes
+        if (this::chipScroll.isInitialized) chipScroll.visibility = View.GONE
+        bannerWasVisible = banner.visibility == View.VISIBLE
+        banner.visibility = View.GONE
         val q = queryBox.text.toString().trim()
         suggestQuery = q
         if (q.isEmpty()) {
@@ -302,6 +309,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun closeSuggest() {
         if (this::suggestRecycler.isInitialized) suggestRecycler.visibility = View.GONE
+        if (this::chipScroll.isInitialized) chipScroll.visibility = View.VISIBLE
+        if (this::banner.isInitialized) banner.visibility = if (bannerWasVisible) View.VISIBLE else View.GONE
     }
 
     /** the platform's own suggestions for this text, and its recent searches when it has none to offer */
