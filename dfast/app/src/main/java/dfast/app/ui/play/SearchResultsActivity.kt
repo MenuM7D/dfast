@@ -459,7 +459,7 @@ class SearchResultsActivity : AppCompatActivity() {
                 streams.forEachIndexed { i, s ->
                     val row = when {
                         playlistUrl != null && audioOrigin && !selecting -> musicRow(s, queue, i)
-                        playlistUrl == null && channelUrl == null && engine == "scsearch" -> scRow(s, queue, i)
+                        playlistUrl == null && channelUrl == null && engine == "scsearch" -> videoRow(s, queue, i, playingRing = true, wholeQueueOnTap = true)
                         else -> videoRow(s, queue, i)
                     }
                     list.addView(row)
@@ -538,9 +538,17 @@ class SearchResultsActivity : AppCompatActivity() {
 
     private fun rowMenu(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.PlayQueue.menu(this, ref, { sendToDownload(url, ref) }, onPlayAll)
 
-    private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
+    /**
+     * One row builder for every flat result list: video, music and SoundCloud. [playingRing] marks the row whose
+     * stream is the one playing; [wholeQueueOnTap] hands the player the whole list instead of only what follows
+     * (a SoundCloud list autoplays from the list itself, a YouTube search list keeps its own rule).
+     */
+    private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int, playingRing: Boolean = false, wholeQueueOnTap: Boolean = false): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
         val box = FrameLayout(this)
+        if (playingRing && runCatching { dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == s.url }.getOrDefault(false)) {
+            box.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setStroke(dp(2), OrbitColors.accentText(this@SearchResultsActivity)) }
+        }
         if (musicSource) box.addView(image(queue[i].thumb, 64, 64, false), FrameLayout.LayoutParams(dp(64), dp(64)))
         else box.addView(image(queue[i].thumb, 112, 63, false), FrameLayout.LayoutParams(dp(112), dp(63)))
         val d = fmtDur(s.duration)
@@ -578,7 +586,7 @@ class SearchResultsActivity : AppCompatActivity() {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
             // a playlist keeps the WHOLE list with the opened song inside it: the player continues from that playlist (next, end of song, previous).
             // Other lists (search results, a channel) keep passing only what follows, so their autoplay is unchanged.
-            val q = if (playlistUrl != null) queue else queue.drop(i + 1)
+            val q = if (playlistUrl != null || wholeQueueOnTap) queue else queue.drop(i + 1)
             startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null))
         }
         dfast.app.util.Press.card(row)
@@ -629,49 +637,6 @@ class SearchResultsActivity : AppCompatActivity() {
         card.addView(subView().apply { setPadding(dp(4), dp(4), dp(4), dp(10)) })
         card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) })
         return FrameLayout(this).apply { setPadding(dp(12), dp(8), dp(12), dp(4)); addView(card) }
-    }
-
-    /**
-     * SoundCloud row, geometry from the sc spec: 50dp art with a 12dp corner, a 2dp accent ring around the art while
-     * that track is the one playing, title, artist plus plays, length, the three icons and a 36dp accent play button.
-     * Real values only, all of them from the list itself. The waveform is not drawn yet: its samples need the track's
-     * numeric id from SoundCloud's api-v2, which this app does not call.
-     */
-    private fun scRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
-        val d = dp(1)
-        val playing = runCatching {
-            dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == s.url
-        }.getOrDefault(false)
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(12), dp(4)) }
-        // the ring sits outside the art, so the wrapper is the art box plus the 3dp the ring needs on each side
-        val ring = FrameLayout(this).apply {
-            if (playing) background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setStroke(dp(2), OrbitColors.accentText(this@SearchResultsActivity)) }
-        }
-        ring.addView(image(queue[i].thumb, 50, 50, false), FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER))
-        row.addView(ring, LinearLayout.LayoutParams(dp(56), dp(56)))
-        val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString(" · ")
-        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
-        val dur = fmtDur(s.duration)
-        if (dur.isNotEmpty()) row.addView(TextView(this).apply { text = dur; textSize = 11.5f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
-        // inside an opened playlist the menu can start the whole list from this song; a plain search list keeps the
-        // menu it had, because there is no list behind it to queue
-        val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
-            {
-                val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
-            }
-        } else null
-        row.addView(headBtn(queue[i]))
-        row.addView(dlButton(s.url, queue[i]))
-        row.addView(moreBtn(queue[i], s.url, playAll))
-        row.setOnLongClickListener { rowMenu(queue[i], s.url, playAll); true }
-        row.setOnClickListener {
-            val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-            // the whole list, not only what follows: this is what the removed row play disc used to pass, so its removal loses nothing
-            startActivity(PlayerActivity.intent(this, queue[i], queue, ri))
-        }
-        dfast.app.util.Press.card(row)
-        return row
     }
 
     /** Music family row: square cover, title and artist, length, menu. Same tap as videoRow (whole playlist queued). */
