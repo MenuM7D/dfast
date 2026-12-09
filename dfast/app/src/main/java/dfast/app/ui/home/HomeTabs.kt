@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.preference.PreferenceManager
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import dfast.app.R
 import dfast.app.util.GoogleAccount
@@ -39,13 +40,24 @@ object HomeTabs {
         val root = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val content = FrameLayout(ctx)
         val strip = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), (4 * d).toInt(), (12 * d).toInt(), (8 * d).toInt()) }
-        val pills = HashMap<String, TextView>()
+        // option C: every tab is its mark alone; the open one carries its label beside it.
+        // Spacing, in dp: pill edge -> mark 11, mark 18, mark -> word 8, word -> far edge 14 (only while open).
+        val pills = LinkedHashMap<String, Triple<LinearLayout, ImageView, TextView>>()
 
         fun paint() {
-            pills.forEach { (k, tv) ->
+            pills.forEach { (k, p) ->
                 val on = k == selected
-                tv.setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(ctx))
-                tv.background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(ctx)) }
+                val pill = p.first
+                pill.background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(ctx)) }
+                pill.setPadding(
+                    ((if (on) 11 else 8) * d).toInt(), 0,
+                    ((if (on) 14 else 8) * d).toInt(), 0)
+                p.third.visibility = if (on) View.VISIBLE else View.GONE
+                p.third.setTextColor(0xFF14102E.toInt())
+                val lp = pill.layoutParams as LinearLayout.LayoutParams
+                lp.width = if (on) LinearLayout.LayoutParams.WRAP_CONTENT else (34 * d).toInt()
+                pill.layoutParams = lp
+                pill.requestLayout()
             }
         }
         fun show() {
@@ -61,13 +73,30 @@ object HomeTabs {
             paint()
         }
         tabs.forEach { (k, label) ->
+            val pill = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val mark = ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                val res = when (k) {
+                    "yt" -> R.drawable.ic_brand_youtube_color
+                    "music" -> R.drawable.ic_brand_youtubemusic_color
+                    "sc" -> R.drawable.ic_brand_soundcloud_color
+                    "subs" -> R.drawable.ti_rss
+                    "more" -> R.drawable.ti_dots
+                    else -> R.drawable.ti_search
+                }
+                setImageDrawable(ContextCompat.getDrawable(ctx, res))
+                // the brand marks keep their own colours; the plain glyphs take the ink colour
+                if (k != "yt" && k != "music" && k != "sc") setColorFilter(OrbitColors.ink(ctx))
+            }
             val tv = TextView(ctx).apply {
                 text = label; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
-                setOnClickListener { selected = k; show() }
+                setPadding(0, 0, 0, 0)
             }
-            pills[k] = tv
-            strip.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * d).toInt() })
+            pill.addView(mark, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
+            pill.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = (8 * d).toInt() })
+            pill.setOnClickListener { selected = k; show() }
+            pills[k] = Triple(pill, mark, tv)
+            strip.addView(pill, LinearLayout.LayoutParams(-2, (34 * d).toInt()).apply { marginEnd = (8 * d).toInt() })
         }
         root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
         root.addView(content, LinearLayout.LayoutParams(-1, -2))
