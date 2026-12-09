@@ -10,6 +10,15 @@ import kotlinx.coroutines.withContext
  */
 object StreamWarm {
     const val BYTES = 1_000_000L
+
+    /**
+     * A/B switch for the player stall (2026-12-09). The warm pulls the first [BYTES] of the next song through
+     * ExoPlayer's CacheWriter, and the play then reads those bytes out of the same span. A writer that stops part-way
+     * can leave a span the play waits on forever - no ready, no error, no audio - which is the exact shape of the
+     * stall we counted (1 in 9 starts). Off while that count is measured; back on only if the count says the warm is
+     * not the cause.
+     */
+    const val WARM_NEXT = false
     private val done = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
     /** any network (the user accepted about 2 MB per song change on mobile data for a Next that starts at once), at most [BYTES] per stream */

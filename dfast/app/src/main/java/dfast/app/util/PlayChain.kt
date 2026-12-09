@@ -117,7 +117,8 @@ object PlayChain {
             val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(ctx, n.url, false, false) }.getOrDefault(emptyList()) }
             if (urls.none { it.isNotBlank() }) return
             NextPrefetch.store(x.url, n, sh, stamp)
-            if (i == 0) StreamWarm.warm(ctx, urls) // first bytes of the next song only; the ones after it are links only
+            // A/B (2026-12-09): the warm is off while the stall count is measured - see StreamWarm.WARM_NEXT
+            if (i == 0 && StreamWarm.WARM_NEXT) StreamWarm.warm(ctx, urls) // first bytes of the next song only; the ones after it are links only
             mem = AutoplayState.after(mem, n.url, n.author, n.title)
             x = n
         }
