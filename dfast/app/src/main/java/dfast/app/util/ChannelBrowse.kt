@@ -152,13 +152,20 @@ object ChannelBrowse {
         return if (l != null && po != null && o != null) listOf(l, po, o) else null
     }
 
+    @Volatile var dbgLen = -1
+    @Volatile var dbgErr: String? = null
+    @Volatile var dbgCode = -1
+
     private fun post(body: JSONObject): JSONObject? = try {
         val ctx = JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260101.00.00").put("hl", "en").put("gl", "US"))
         body.put("context", ctx)
         val h = mapOf("Content-Type" to listOf("application/json"), "Origin" to listOf("https://www.youtube.com"))
         val r = NewPipe.getDownloader().post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", h, body.toString().toByteArray(Charsets.UTF_8))
-        if (r.responseCode() == 200) JSONObject(r.responseBody()) else null
-    } catch (e: Exception) { null }
+        dbgCode = r.responseCode()
+        val raw = r.responseBody()
+        dbgLen = raw.length
+        if (r.responseCode() == 200) JSONObject(raw) else null
+    } catch (e: Exception) { dbgErr = e.javaClass.simpleName + ":" + (e.message ?: "").take(40); null }
 
     /** First page of a tab. The caller must use English text (hl=en) so the chip labels match. */
     fun tab(channelId: String, params: String, author: String = ""): Parsed? =
