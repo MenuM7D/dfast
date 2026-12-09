@@ -1,0 +1,12 @@
+Goal: find out exactly what breaks on the SoundCloud tab, with evidence. DFast is a YouTube and SoundCloud client. The main YouTube tab works; the SoundCloud tab is reported as broken for play all, shuffle and related.
+
+Do these steps in order and capture a screenshot at each numbered point:
+1. Open the app. On the search bar, switch the platform to SoundCloud (the platform switcher chips or the segmented control).
+2. Search for: lofi
+3. Wait for the SoundCloud results list. Screenshot the list. Note how many rows appear and whether each row has a thumbnail and a duration.
+4. Tap the "Play all" pill at the top of the list. Wait 10 seconds. Screenshot. Report exactly what happens: does the player open, does audio start, does the app show an error, does it return to the list, does anything freeze.
+5. Go back to the SoundCloud list and tap the "Shuffle" pill. Wait 10 seconds. Screenshot. Report exactly what happens, the same way.
+6. Open a YouTube (main tab) search for the same query and tap Play all there, so the working behaviour can be compared with the SoundCloud one. Screenshot.
+7. On the YouTube results, tap the three-dot more button on one row. Screenshot the sheet and list every item in it, in order.
+
+Report for each step: what you tapped, what appeared, and any error text on screen. Do not fix anything, do not change settings, just observe and record.

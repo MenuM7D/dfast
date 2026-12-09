@@ -223,9 +223,11 @@ object PlayChain {
         val fsrc = PlaySource.feedSource(source, audio)
         val relatedAll: List<AutoCand> = withTimeoutOrNull(9000) {
             withContext(Dispatchers.IO) {
+                // the provider decides where candidates come from per source: YouTube radio for a video id,
+                // the item's own related list from SoundCloud for anything else
                 val vid = UrlIds.of(c.url)
-                if (vid.isEmpty()) emptyList()
-                else runCatching { PlaySource.fetch(vid, fsrc, c.author) }.getOrNull() ?: runCatching { YtRelated.fetch(vid) }.getOrDefault(emptyList())
+                runCatching { RelatedCandidates.fetch(c.url, fsrc, c.author) }.getOrNull()
+                    ?: if (vid.isEmpty()) emptyList() else runCatching { YtRelated.fetch(vid) }.getOrDefault(emptyList())
             }
         }.orEmpty()
         val related = relatedAll.filter { it.url !in failed }

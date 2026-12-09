@@ -1,0 +1,44 @@
+# Revyl Test Definition
+
+_meta:
+    remote_id: ffd11c11-2b31-4abc-978c-d24feb7e2096
+    remote_version: 2
+    local_version: 2
+    last_synced_at: "2026-12-09T04:19:30+02:00"
+    checksum: fbab16da4461716887c902e3d320b0529a2b8a1f22ed64175437dd9a04baba1e
+test:
+    metadata:
+        name: sc-probe
+        platform: android
+    build:
+        name: DFast
+        build_selection: inherit
+    blocks:
+        - type: manual
+          step_type: open_app
+        - type: instructions
+          step_description: On the search bar, switch the platform to SoundCloud (the platform chips or the segmented switcher), then type lofi and run the search.
+        - type: validation
+          step_description: A SoundCloud results list is visible with at least three rows, and each row shows a title and a duration.
+        - type: instructions
+          step_description: Tap the first row of the SoundCloud results list to play that one song.
+        - type: validation
+          step_description: 'A player opens for that song and playback actually starts within ten seconds: the time position advances or the progress bar moves.'
+        - type: instructions
+          step_description: Go back to the SoundCloud results list and tap the Play all control at the top of the list.
+        - type: validation
+          step_description: A player opens and a song from that list plays, and the queue holds more than one song.
+        - type: instructions
+          step_description: Go back to the SoundCloud results list and tap the Shuffle control.
+        - type: validation
+          step_description: A player opens and a song from that list plays.
+        - type: instructions
+          step_description: Switch the platform back to YouTube, search for lofi, and tap the Play all control at the top of the YouTube results list.
+        - type: validation
+          step_description: A player opens and a YouTube song plays.
+        - type: instructions
+          step_description: Go back to the YouTube results list and tap the three-dot more button on the first row.
+        - type: validation
+          step_description: A bottom sheet is open and lists the actions available for that row.
+        - type: manual
+          step_type: end

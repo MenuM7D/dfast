@@ -158,7 +158,7 @@ class PlayerActivity : AppCompatActivity() {
     private suspend fun computePick(shuffle: Boolean = false): MediaRef? {
         // the list of the chip in use (the one the screen shows) is the list Next picks from; only when it is not available the old list is used
         val fsrc = dfast.app.util.PlaySource.feedSource(source, userAudio)
-        val chipList = kotlinx.coroutines.withTimeoutOrNull(9000) { withContext(Dispatchers.IO) { runCatching { dfast.app.util.PlaySource.fetch(dfast.app.util.UrlIds.of(ref.url), fsrc, ref.author) }.getOrNull() } }
+        val chipList = kotlinx.coroutines.withTimeoutOrNull(9000) { withContext(Dispatchers.IO) { runCatching { dfast.app.util.RelatedCandidates.fetch(ref.url, fsrc, ref.author) }.getOrNull() } }
         val related = (chipList ?: kotlinx.coroutines.withTimeoutOrNull(9000) { ytRelated?.await() } ?: emptyList()).filter { !dfast.app.util.PlayChain.isFailed(it.url) }
         val local = relatedPool.map { dfast.app.util.AutoCand(it.url, it.title, it.author, it.thumb, dfast.app.util.AutoplayPick.parseDuration(it.duration), false) }.filter { !dfast.app.util.PlayChain.isFailed(it.url) }
         val dur = (activePlayer?.duration ?: 0L).let { if (it > 0) it / 1000 else 0L }

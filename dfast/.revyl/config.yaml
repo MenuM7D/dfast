@@ -7,7 +7,7 @@ build:
     profiles:
         development:
             android:
-                app_id: e268dc9d-cc01-47ae-8f7e-735fe96d3f91
+                app_id: 1efcd96d-8bdb-4d89-8181-4bae68cdbb36
                 build_commands:
                     - touch local.properties
                     - ./gradlew assembleGithubDebug -PdfastAbis=x86_64
