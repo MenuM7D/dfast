@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouTube Music in its own colours: the red disc with the white ring and play triangle. Not themed. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFF0000" android:pathData="M12,0a12,12 0 1,0 0,24a12,12 0 1,0 0,-24z"/>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,5.7273a6.2727,6.2727 0 1,1 0,12.5454a6.2727,6.2727 0 1,1 0,-12.5454zM12,6.2727a5.7273,5.7273 0 1,0 0,11.4546a5.7273,5.7273 0 1,0 0,-11.4546zM9.8182,15.1364L15.1364,11.8636L9.8182,8.8636z"/>
+</vector>
