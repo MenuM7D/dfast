@@ -413,6 +413,7 @@ class SearchResultsActivity : AppCompatActivity() {
         } else {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
         }
+        if (engine == "ytsearchmusic") android.util.Log.d("DFastMusic", "search q=$query items=${res.relatedItems.size} streams=${res.relatedItems.count { it is StreamInfoItem }} url=${res.relatedItems.firstOrNull()?.url?.take(60)}")
         return res.relatedItems
     }
 
@@ -445,6 +446,7 @@ class SearchResultsActivity : AppCompatActivity() {
         // the same song uploaded twice (re-uploads, "official"/"lyrics" copies) shows once; a channel or playlist list is shown as it is
         if (channelUrl == null && playlistUrl == null) streams = dfast.app.util.AutoplayPick.dedupe(streams) { it.name }
         lastItems = items; lastStreams = streams
+        if (musicSource) android.util.Log.d("DFastMusic", "render chip=$chip items=${items.size} streams=${streams.size} dur=${items.filterIsInstance<StreamInfoItem>().take(6).map { it.duration }}")
         val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }
         when (chip) {
             "playlists" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }
