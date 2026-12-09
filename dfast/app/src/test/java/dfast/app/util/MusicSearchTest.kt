@@ -100,4 +100,13 @@ class MusicSearchTest {
             s.contains("if (engine == \"ytsearchmusic\") items.filterIsInstance<StreamInfoItem>()"))
         assertTrue("the play count the row carries is shown as its count", s.contains("it.viewCount = r.plays"))
     }
+
+    @Test fun theRepositorySearchUsesTheSameParseAndNeverPapersOverAParserFailure() {
+        val main = File("src/main").let { if (it.exists()) it else File("app/src/main") }
+        val s = File(main, "java/dfast/app/database/repository/ResultRepository.kt").readText()
+        assertTrue("the second search path reads the same InnerTube body", s.contains("dfast.app.util.MusicSearch.search(inputQuery"))
+        assertTrue("a parser failure is thrown, not answered with yt-dlp rows under a Music label",
+            s.contains("throw IllegalStateException(\"music search: parser failure, items=\$carried parsed=0\")"))
+        assertFalse("the extractor's own music search is gone from the repository path too", s.contains("newPipeUtil.searchMusic("))
+    }
 }

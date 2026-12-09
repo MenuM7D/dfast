@@ -106,7 +106,21 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
         if (resetResults) deleteAll()
         val res = when(sharedPreferences.getString("search_engine", "ytsearch")) {
             "ytsearch" -> newPipeUtil.search(inputQuery)
-            "ytsearchmusic" -> newPipeUtil.searchMusic(inputQuery)
+            "ytsearchmusic" -> {
+                // The Music engine answers from our own InnerTube parse, the same one the Music tab draws. A body that
+                // carries rows but parses to none is a parser failure: it is thrown so the caller shows the failure,
+                // never filled with yt-dlp rows under a YouTube Music label. yt-dlp is only for a failed request.
+                val body = dfast.app.util.MusicSearch.search(inputQuery, java.util.Locale.getDefault().language)
+                if (body == null) Result.failure(Throwable("music search: the request failed"))
+                else {
+                    val rows = dfast.app.util.MusicSearch.parse(body)
+                    val carried = dfast.app.util.MusicSearch.itemCount(body)
+                    if (rows.isEmpty() && carried > 0) throw IllegalStateException("music search: parser failure, items=$carried parsed=0")
+                    Result.success(ArrayList(rows.map { r ->
+                        ResultItem(0, "https://www.youtube.com/watch?v=" + r.videoId, r.title, r.artist, r.duration, r.thumb, "youtube", "", emptyList(), "", null)
+                    }))
+                }
+            }
             else -> Result.failure(Throwable())
         }
 
