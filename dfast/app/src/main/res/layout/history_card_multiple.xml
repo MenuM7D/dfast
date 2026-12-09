@@ -48,8 +48,11 @@
                 app:strokeWidth="0dp"
                 app:cardPreventCornerOverlap="true">
 
+                <!-- The title, length and size labels over this view are white: keep a dark base so a hidden or missing
+                     thumbnail can never leave white text on the light page. -->
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/downloads_image_view"
+                    android:background="@color/black"
                     android:adjustViewBounds="true"
                     android:scaleType="centerCrop"
                     android:layout_width="match_parent"

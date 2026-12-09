@@ -21,17 +21,16 @@ import kotlin.math.pow
 class LightThemeTextGateTest {
     private val main = File("src/main").let { if (it.exists()) it else File("app/src/main") }
 
-    /** file -> (count, reason). OPEN means not reviewed yet or a real light-theme defect: those are the ones to fix. */
+    /** file -> (count, reason). Every entry here is reviewed: a surface that does not change with the theme. */
     private val KNOWN = mapOf(
         "java/dfast/app/ui/play/PlayUi.kt" to (1 to "dark badge over artwork"),
         "java/dfast/app/ui/play/PlayerActivity.kt" to (5 to "the player is always dark"),
         "java/dfast/app/ui/play/PlayerDock.kt" to (3 to "the player is always dark"),
         "java/dfast/app/ui/play/SearchResultsActivity.kt" to (3 to "badges on a black scrim over the thumbnail"),
         "java/dfast/app/util/MiniPlayer.kt" to (4 to "queue sheet is a fixed dark panel (0xFF14141C)"),
-        "java/dfast/app/util/VideoPreviewDialog.kt" to (2 to "OPEN: not reviewed, video dialog"),
-        "res/layout/dialog_app_update.xml" to (2 to "OPEN: not reviewed, surface not checked"),
-        "res/layout/history_card_multiple.xml" to (4 to "OPEN: white text on a theme surface (colorSurfaceContainerHighest)"),
-        "res/values/dfast_styles.xml" to (2 to "OPEN: chip and queue pill styles, surface not checked")
+        "java/dfast/app/util/VideoPreviewDialog.kt" to (2 to "full screen black dialog over the video, black gradient scrim behind the labels"),
+        "res/layout/dialog_app_update.xml" to (2 to "white on the fixed dark indigo header gradient (orbitMid -> orbitStart, same in both themes)"),
+        "res/layout/history_card_multiple.xml" to (4 to "labels over the thumbnail, which now keeps a black base when it is hidden or missing")
     )
 
     private fun lum(hexIn: String): Double {
@@ -104,5 +103,28 @@ class LightThemeTextGateTest {
         val s = File(main, "java/dfast/app/ui/downloadcard/LedChartView.kt").readText()
         assertTrue("dark ink means the light theme", s.contains("calculateLuminance(dfast.app.util.OrbitColors.ink(ctx)) < 0.5"))
         assertTrue("size labels sit in their own row above the columns, never on the cells", s.contains("canvas.drawText(col.sizeText, x, topText - d(10f), paint)"))
+    }
+
+    // ---- the chip and the queue pill: they sit on the page, so their colours come from the theme ------------------------
+
+    @Test fun theChipAndTheQueuePillTakeTheirColoursFromTheTheme() {
+        val s = File(main, "res/values/dfast_styles.xml").readText()
+        val chip = s.substringAfter("<style name=\"Widget.DFast.Chip\"").substringBefore("</style>")
+        assertTrue("the chip label must follow the theme, or it is white on the light page",
+            chip.contains("<item name=\"android:textColor\">?attr/orbitInk</item>"))
+        assertTrue("the chip fill must follow the theme, not a fixed white glass",
+            chip.contains("<item name=\"chipBackgroundColor\">?attr/orbitGlass</item>"))
+        assertTrue("the chip icon must follow the theme",
+            chip.contains("<item name=\"chipIconTint\">?attr/orbitInk</item>"))
+        val pill = s.substringAfter("<style name=\"DFastQueuePill\"").substringBefore("</style>")
+        assertTrue("the queue pill label must follow the theme",
+            pill.contains("<item name=\"android:textColor\">?attr/orbitInk</item>"))
+    }
+
+    @Test fun theMultipleCardThumbnailKeepsADarkBaseUnderTheWhiteLabels() {
+        val s = File(main, "res/layout/history_card_multiple.xml").readText()
+        val iv = s.substringAfter("@+id/downloads_image_view").substringBefore("/>")
+        assertTrue("the labels over the thumbnail are white: with thumbnails hidden the light page showed through",
+            iv.contains("android:background=\"@color/black\""))
     }
 }

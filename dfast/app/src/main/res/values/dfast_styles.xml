@@ -322,12 +322,13 @@
         <item name="android:activityCloseExitAnimation">@anim/dfast_fade_out</item>
     </style>
 
+    <!-- Chips sit on the page, not on a scrim: the fill and the label come from the theme so the light theme gets dark text. -->
     <style name="Widget.DFast.Chip" parent="Widget.Material3.Chip.Assist">
-        <item name="chipBackgroundColor">@color/dfast_glass</item>
+        <item name="chipBackgroundColor">?attr/orbitGlass</item>
         <item name="chipStrokeColor">#55FFFFFF</item>
         <item name="chipStrokeWidth">1dp</item>
-        <item name="android:textColor">#FFFFFF</item>
-        <item name="chipIconTint">@color/dfast_icon_on_scrim</item>
+        <item name="android:textColor">?attr/orbitInk</item>
+        <item name="chipIconTint">?attr/orbitInk</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Material3.Chip</item>
         <item name="chipCornerRadius">20dp</item>
     </style>
@@ -338,7 +339,7 @@
         <item name="android:background">@drawable/bg_queue_pill</item>
         <item name="android:paddingHorizontal">10dp</item>
         <item name="android:paddingVertical">3dp</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">?attr/orbitInk</item>
         <item name="android:textSize">11sp</item>
         <item name="android:clickable">false</item>
     </style>
