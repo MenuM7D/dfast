@@ -58,7 +58,9 @@ object SoundCloudCharts {
     fun resolveClientId(): String? {
         cachedId?.let { return it }
         val html = try { get(HOME) } catch (e: Exception) { return null }
-        val scripts = SCRIPT.findAll(html).map { it.value }.distinct().take(8).toList()
+        // SoundCloud splits its bundle into numbered chunks and the id sits deep in the list
+        // (today the ninth), so scan every script the page offers, not a fixed first few.
+        val scripts = SCRIPT.findAll(html).map { it.value }.distinct().take(24).toList()
         for (s in scripts) {
             val js = try { get(s) } catch (e: Exception) { continue }
             val m = CLIENT.find(js) ?: continue
