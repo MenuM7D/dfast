@@ -199,6 +199,10 @@ object HomeFeed {
                     if (params.isEmpty()) {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
                         body.removeAllViews()
+                        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)) body.addView(TextView(ctx).apply {
+                            text = dfast.app.util.YtAccountApi.lastMusicDebug; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
+                            setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
+                        })
                         body.addView(TextView(ctx).apply {
                             text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)

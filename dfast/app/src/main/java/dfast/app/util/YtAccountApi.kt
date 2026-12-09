@@ -353,11 +353,15 @@ object YtAccountApi {
         }
     }
 
+    /** What the last Music home request actually produced. Developer mode shows it when the tab has no shelves. */
+    @Volatile var lastMusicDebug: String = ""
+
     /** YouTube Music home (signed in or not): mood chips plus personalised shelves in YouTube's order, one continuation page. Call off the main thread. */
     fun musicPage(c: Context, params: String? = null): MPage {
         val body = JSONObject().put("browseId", "FEmusic_home")
         if (!params.isNullOrEmpty()) body.put("params", params)
-        val r = post(c, "browse", body, host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: return MPage(emptyList(), emptyList())
+        val r = post(c, "browse", body, host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false)
+        if (r == null) { lastMusicDebug = "music home: no response"; return MPage(emptyList(), emptyList()) }
         val out = ArrayList<MShelf>(); shelves(r, out)
         val ch = ArrayList<MChip>(); chips(r, ch)
         val tok = contToken(r)
@@ -365,6 +369,8 @@ object YtAccountApi {
             val r2 = post(c, "browse", JSONObject().put("continuation", tok), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false)
             if (r2 != null) shelves(r2, out)
         }
+        val raw = r.toString()
+        lastMusicDebug = "music home: ${"len ${raw.length}"}, carousel ${raw.contains("musicCarouselShelfRenderer")}, shelves ${out.size}, chips ${ch.size}, cont ${if (tok.isEmpty()) "no" else "yes"}"
         return MPage(ch.distinctBy { it.title }, out)
     }
 
