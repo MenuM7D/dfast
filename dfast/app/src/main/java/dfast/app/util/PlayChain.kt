@@ -246,11 +246,11 @@ object PlayChain {
 
     /** the same pick over the OTHER feed lists of this song (Music radio, YouTube sidebar, same channel), used only when the list in use gave nothing; blocking network, call off the main thread */
     suspend fun broaden(url: String, title: String, author: String, durSec: Long, music: Boolean, sh: Boolean, used: String, recent: List<String>, authors: List<String>?, titles: List<String>?): MediaRef? {
-        val vid = UrlIds.of(url)
-        if (vid.isEmpty()) return null
+        // the same provider the candidate fetch uses: a YouTube id asks YouTube's other lists, anything else asks the
+        // service the item came from, so no source gets a shorter fallback than another
         for (src in listOf(PlaySource.SONGS, PlaySource.MIXES, PlaySource.SAME)) {
             if (src == used) continue
-            val l = withTimeoutOrNull(9000) { withContext(Dispatchers.IO) { runCatching { PlaySource.fetch(vid, src, author) }.getOrNull() } }.orEmpty().filter { it.url !in failed }
+            val l = withTimeoutOrNull(9000) { withContext(Dispatchers.IO) { runCatching { RelatedCandidates.fetch(url, src, author) }.getOrNull() } }.orEmpty().filter { it.url !in failed }
             val p = AutoplayPick.pick(l, emptyList(), url, recent, AutoplayPick.Ctx(title, author, durSec),
                 AutoplayPick.Opts(music = music || author.endsWith("- Topic"), recentAuthors = authors ?: AutoplayState.recentAuthors(), recentTitles = titles ?: AutoplayState.recentTitles(), shuffle = sh)) ?: continue
             return MediaRef(p.url, p.title, p.author, p.thumb, "")

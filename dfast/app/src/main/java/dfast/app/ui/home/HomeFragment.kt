@@ -574,6 +574,9 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         }
 
         queriesInitStartBtn.setOnClickListener {
+            // this button reads as a search control: with a typed query and no chips it runs the same submit the
+            // keyboard's search action runs, so there is one way to search and two places that trigger it
+            if (queriesChipGroup!!.childCount == 0) { submitTyped(); return@setOnClickListener }
             // one chip is a search, several are a download batch
             val chips = (0 until queriesChipGroup!!.childCount).map { (queriesChipGroup!!.getChildAt(it) as Chip).text.toString().trim() }.filter { it.isNotEmpty() }
             queriesChipGroup!!.removeAllViews()
