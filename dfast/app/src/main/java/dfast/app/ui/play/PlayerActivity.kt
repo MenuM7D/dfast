@@ -419,6 +419,17 @@ class PlayerActivity : AppCompatActivity() {
             retryPlayback(reason)
         } else {
             android.util.Log.d("DFastStartup", "attempt $stage failed ($reason), no attempts left: showing failure")
+            retryingNow = false
+            showFailure()
+        }
+    }
+
+    /** A retry that never answers must still land somewhere: the box with its Retry button, never a silent player. */
+    private val retryDeadline = Runnable {
+        val p = PlaybackService.player
+        if (p == null || !p.isPlaying || !isMine(p.currentMediaItem)) {
+            android.util.Log.d("DFastStartup", "retry: no answer in time, showing the failure box")
+            retryingNow = false
             showFailure()
         }
     }
@@ -435,7 +446,7 @@ class PlayerActivity : AppCompatActivity() {
             // for streams the queue already retries once with a fresh link; if that fails too, say so
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }
         override fun onPlaybackStateChanged(state: Int) {
             val p = PlaybackService.player ?: return
             // a quality switch / re-fetch reloads the stream from 0: ask for the saved position as soon as the new stream is preparing,
@@ -536,6 +547,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun showFailure() {
         if (!::failBox.isInitialized || isFinishing || isDestroyed) return
+        handler.removeCallbacks(retryDeadline)
         loadFailed = true; updateSpinner()
         failBox.visibility = View.VISIBLE
         signInHint()
@@ -760,6 +772,7 @@ class PlayerActivity : AppCompatActivity() {
         skipLocal = true; forceYtdlp = true; progressiveMode = stage >= 2; pictureFixed.remove(openedUrl)
         retryingNow = true
         updateSpinner()
+        handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, 20_000)
         lifecycleScope.launch { startPlayback() }
     }
 
@@ -781,10 +794,11 @@ class PlayerActivity : AppCompatActivity() {
         // video mode: the loading ring sits in the dock in place of the play icon (never over a control); audio view keeps the old one
         if (::dock.isInitialized) dock.loading = showRing && !audioOnly
         if (::spinner.isInitialized) spinner.visibility = if (showRing && audioOnly) View.VISIBLE else View.GONE
-        // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight
+        // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight.
+        // a retry in flight says so on its own: the fresh lookup resets the byte clock, so waiting alone left the screen wordless
         if (::retryLabel.isInitialized) {
             retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
-            retryLabel.visibility = if (waiting) View.VISIBLE else View.GONE
+            retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE
         }
     }
 

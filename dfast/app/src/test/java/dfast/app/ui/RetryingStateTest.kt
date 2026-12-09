@@ -36,7 +36,7 @@ class RetryingStateTest {
         assertTrue("the ring shows for this state as well as for a normal start", s.contains("val showRing = busy || waiting"))
         assertTrue("video mode: the dock ring", s.contains("dock.loading = showRing && !audioOnly"))
         assertTrue("audio mode: the ring over the disc", s.contains("spinner.visibility = if (showRing && audioOnly) View.VISIBLE else View.GONE"))
-        assertTrue("the label goes with the ring", s.contains("retryLabel.visibility = if (waiting) View.VISIBLE else View.GONE"))
+        assertTrue("the label goes with the ring", s.contains("retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE"))
     }
 
     @Test fun theLabelSaysLoadingUntilARetryIsReallyInFlight() {
@@ -45,6 +45,17 @@ class RetryingStateTest {
         val s = player
         assertTrue("a retry in flight sets the flag", s.contains("retryingNow = true\n        updateSpinner()"))
         assertTrue("playing clears it", s.contains("retryingNow = false; hideFailure(); updateSpinner()"))
+    }
+
+    @Test fun aRetryThatFailsLandsOnTheFailureBox() {
+        val s = player
+        assertTrue("no attempts left clears the retry flag before the box", s.contains("retryingNow = false\n            showFailure()"))
+        assertTrue("a retry that never answers still lands on the box",
+            s.contains("handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, 20_000)"))
+        assertTrue("the box is what a listener sees, with its Retry button", s.contains("failBox.visibility = View.VISIBLE"))
+        assertTrue("the deadline is cleared once the sound is going",
+            s.contains("handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000)"))
+        assertTrue("and once the box is up", s.contains("handler.removeCallbacks(retryDeadline)\n        loadFailed = true"))
     }
 
     @Test fun theLabelIsNeverTruncated() {
