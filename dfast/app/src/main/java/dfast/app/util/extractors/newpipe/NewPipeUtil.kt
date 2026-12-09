@@ -244,6 +244,22 @@ class NewPipeUtil(context: Context) {
                     else items.addAll(tmp.getOrNull()!!)
                 }
             }
+            // A Topic channel (an artist's auto-generated channel) has no videos, shorts or live tab at all: its page
+            // carries one Albums & Singles shelf. Ask for the playlists-shaped tabs it does offer instead of reporting
+            // an empty channel that plainly has content.
+            if (items.isEmpty()) {
+                for (tab in req.tabs) {
+                    val filter = tab.contentFilters.firstOrNull() ?: continue
+                    if (!listOf("playlists", "releases", "albums", "home").contains(filter)) continue
+                    val tabInfo = runCatching { ChannelTabInfo.getInfo(ServiceList.YouTube, tab) }.getOrNull() ?: continue
+                    val tmp = getChannelTabData(tab, tabInfo, req.name, "${url}/${tabInfo.url.split("/").last()}") {
+                        progress(it)
+                    }
+                    if (tmp.isFailure) continue
+                    items.addAll(tmp.getOrNull()!!)
+                    if (items.isNotEmpty()) break
+                }
+            }
             return Result.success(items)
         }catch (e: Exception) {
             return Result.failure(e)
