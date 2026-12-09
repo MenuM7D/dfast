@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    IBM Plex Sans as a family, so italic and bold come from the real faces instead of being
+    synthesized by skewing the upright one. A synthetic skew draws ink past the advance width,
+    which is what trimmed the wordmark's t in the download sheet.
+    plex_italic is the variable italic face; the weight instances are selected by variation settings.
+-->
+<font-family xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font app:font="@font/plex_regular" app:fontStyle="normal" app:fontWeight="400" />
+    <font app:font="@font/plex_medium" app:fontStyle="normal" app:fontWeight="500" />
+    <font app:font="@font/plex_semibold" app:fontStyle="normal" app:fontWeight="600" />
+    <font app:font="@font/plex_bold" app:fontStyle="normal" app:fontWeight="700" />
+    <font app:font="@font/plex_italic" app:fontStyle="italic" app:fontWeight="400" app:fontVariationSettings="'wght' 400" />
+    <font app:font="@font/plex_italic" app:fontStyle="italic" app:fontWeight="700" app:fontVariationSettings="'wght' 700" />
+</font-family>

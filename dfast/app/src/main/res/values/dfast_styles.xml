@@ -85,24 +85,24 @@
     </style>
 
     <style name="TextAppearance.DFast.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-        <item name="android:fontFamily">@font/plex_regular</item>
-        <item name="fontFamily">@font/plex_regular</item>
+        <item name="android:fontFamily">@font/plex</item>
+        <item name="fontFamily">@font/plex</item>
         <item name="android:textSize">16sp</item>
         <item name="android:lineSpacingMultiplier">1.45</item>
         <item name="android:letterSpacing">0</item>
     </style>
 
     <style name="TextAppearance.DFast.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:fontFamily">@font/plex_regular</item>
-        <item name="fontFamily">@font/plex_regular</item>
+        <item name="android:fontFamily">@font/plex</item>
+        <item name="fontFamily">@font/plex</item>
         <item name="android:textSize">14sp</item>
         <item name="android:lineSpacingMultiplier">1.45</item>
         <item name="android:letterSpacing">0</item>
     </style>
 
     <style name="TextAppearance.DFast.BodySmall" parent="TextAppearance.Material3.BodySmall">
-        <item name="android:fontFamily">@font/plex_regular</item>
-        <item name="fontFamily">@font/plex_regular</item>
+        <item name="android:fontFamily">@font/plex</item>
+        <item name="fontFamily">@font/plex</item>
         <item name="android:textSize">12sp</item>
         <item name="android:lineSpacingMultiplier">1.4</item>
         <item name="android:letterSpacing">0</item>
