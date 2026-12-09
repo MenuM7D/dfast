@@ -29,7 +29,6 @@ class LightThemeTextGateTest {
         "java/dfast/app/ui/play/SearchResultsActivity.kt" to (3 to "badges on a black scrim over the thumbnail"),
         "java/dfast/app/util/MiniPlayer.kt" to (4 to "queue sheet is a fixed dark panel (0xFF14141C)"),
         "java/dfast/app/util/VideoPreviewDialog.kt" to (2 to "full screen black dialog over the video, black gradient scrim behind the labels"),
-        "res/layout/dialog_app_update.xml" to (2 to "white on the fixed dark indigo header gradient (orbitMid -> orbitStart, same in both themes)"),
         "res/layout/history_card_multiple.xml" to (4 to "labels over the thumbnail, which now keeps a black base when it is hidden or missing")
     )
 
