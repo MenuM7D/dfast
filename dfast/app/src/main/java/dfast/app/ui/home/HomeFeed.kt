@@ -66,6 +66,8 @@ object HomeFeed {
         root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
         }
 
+        if (mode == "sc") { soundCloudHome(ctx, owner, root); return root }
+
         // subscribed channels row (Subscriptions tab)
         if (mode == "subs" && dfast.app.util.GoogleAccount.isSignedIn(ctx)) {
             val holder = LinearLayout(ctx).apply { tag = 0 }
@@ -133,6 +135,47 @@ object HomeFeed {
     }
 
     private val mCache = HashMap<String, dfast.app.util.YtAccountApi.MPage>()
+
+    /**
+     * SoundCloud's own charts on our engine. One real source: api-v2 charts with the client id the
+     * extractor resolves. If it comes back empty the tab says so and offers Retry, never filler.
+     */
+    private fun soundCloudHome(ctx: Context, owner: LifecycleOwner, root: LinearLayout) {
+        val d = ctx.resources.displayMetrics.density
+        val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(body)
+        fun load() {
+            body.removeAllViews()
+            body.addView(TextView(ctx).apply {
+                text = "\u2026"; textSize = 22f; setTextColor(OrbitColors.inkSoft(ctx)); gravity = Gravity.CENTER
+                setPadding(0, (40 * d).toInt(), 0, 0)
+            })
+            owner.lifecycleScope.launch {
+                val rows = withContext(Dispatchers.IO) { runCatching { dfast.app.util.SoundCloudCharts.fetch(20) }.getOrNull() }
+                body.removeAllViews()
+                if (rows.isNullOrEmpty()) {
+                    body.addView(TextView(ctx).apply {
+                        text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f
+                        setTextColor(OrbitColors.inkSoft(ctx)); setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
+                    })
+                    body.addView(TextView(ctx).apply {
+                        text = ctx.getString(R.string.retry); textSize = 14f; gravity = Gravity.CENTER
+                        setTextColor(OrbitColors.accentText(ctx))
+                        setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
+                        setOnClickListener { load() }
+                    })
+                    return@launch
+                }
+                body.addView(TextView(ctx).apply {
+                    text = "Charts"; setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+                })
+                songRows(ctx, body, rows)
+            }
+        }
+        load()
+    }
 
     /** YouTube Music style home: mood chips, then shelves (song shelves as 4-row pages, playlist shelves as cards). Works signed out. */
     private fun musicShelves(ctx: Context, owner: LifecycleOwner, root: LinearLayout) {

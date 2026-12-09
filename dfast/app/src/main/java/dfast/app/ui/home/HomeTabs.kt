@@ -31,7 +31,7 @@ object HomeTabs {
     fun build(ctx: Context, owner: LifecycleOwner, onTopic: (String) -> Unit): LinearLayout {
         val d = ctx.resources.displayMetrics.density
         val signed = GoogleAccount.isSignedIn(ctx)
-        val tabs = arrayListOf("search" to ctx.getString(R.string.o_tab_search), "yt" to "YouTube", "music" to ctx.getString(R.string.o_tab_music))
+        val tabs = arrayListOf("search" to ctx.getString(R.string.o_tab_search), "yt" to "YouTube", "music" to ctx.getString(R.string.o_tab_music), "sc" to "SoundCloud")
         if (signed) tabs.add("subs" to ctx.getString(R.string.o_tab_subs))
         tabs.add("more" to ctx.getString(R.string.o_tab_more))
         if (tabs.none { it.first == selected }) selected = "search"
@@ -54,6 +54,7 @@ object HomeTabs {
                 "search" -> searchPage(ctx)
                 "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
                 "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
+                "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
                 "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
                 else -> morePage(ctx)
             })
