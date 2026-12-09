@@ -7,7 +7,6 @@
 - صفّ المنصّات انتقل إلى أعلى شاشة البحث، وكلّ منصّة معها شعارها الحقيقي بألوانه.
 - شعار التطبيق الجديد في أعلى بطاقة التنزيل السريعة وفي أعلى الورقة الكاملة.
 - الخطّ المائل صار خطًّا حقيقيًّا بدل الميل المصطنع، فلا يُقصّ طرف الحرف.
-- إصلاح: تصدير ملفات تعريف الارتباط يقبل نطاقًا مكتوبًا بلا https، ولا يفشل عليه.
 - إصلاحات في الوضع الفاتح: بطاقة التنزيل المتعدّد، ومخطّط الجودة، ورقاقة التبويب.
 - حدّ من الخدمة: بعض مقاطع مخططات ساوند كلاود محميّة بحقوق رقمية ولا يمكن تنزيلها، والتطبيق يعلن فشلها بوضوح ولا يترك ملفًّا ناقصًا.
 - سطر الكلمات المتفاعل ونقطة الغناء مبنيّان، ويُحكَم عليهما على هاتفك مع مقطع يعمل، لأن المحاكي بلا ساعة صوت.
@@ -20,7 +19,6 @@
 - The platform row moved to the top of the search screen, and each platform carries its real brand mark in its own colours.
 - The new app wordmark sits at the top of the quick download card and the full sheet.
 - The italic face is a real font now rather than a synthetic slant, so the letter's edge is no longer trimmed.
-- Fix: exporting cookies accepts a domain typed without https instead of failing on it.
 - Light-theme fixes: the multiple-download card, the quality chart and the tab chip.
 - Service limit: some SoundCloud chart tracks are DRM protected and cannot be downloaded. The app reports the failure plainly and leaves no half-written file.
 - The interactive lyrics line fill and the singing dot are built, and can only be judged on your phone with a track playing, since the emulator has no audio clock.
