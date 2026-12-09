@@ -95,9 +95,11 @@ class PlaylistEntryPointsTest {
         assertTrue(s.contains("private fun playlistHeader(queue: List<MediaRef>)"))
         // the family follows where the list was opened from
         assertTrue(s.contains("image(cover, 110, 110, false)") && s.contains("image(cover, 320, 180, false)"))
-        // row family: a playlist page uses the music row, SoundCloud results use the spec row, everything else the video row
+        // row family: a playlist page uses the music row, SoundCloud results use the shared row builder with its two
+        // SoundCloud flags, everything else the video row. There is no separate SoundCloud row any more.
         assertTrue(s.contains("playlistUrl != null && audioOrigin && !selecting -> musicRow(s, queue, i)"))
-        assertTrue(s.contains("playlistUrl == null && channelUrl == null && engine == \"scsearch\" -> scRow(s, queue, i)"))
+        assertTrue(s.contains("engine == \"scsearch\" -> videoRow(s, queue, i, playingRing = true, wholeQueueOnTap = true)"))
+        assertFalse(s.contains("private fun scRow("))
         assertTrue(s.contains("else -> videoRow(s, queue, i)"))
         // play and shuffle queue the WHOLE playlist; shuffle uses the app-wide shuffle state
         val h = s.substringAfter("private fun playlistHeader").substringBefore("private fun musicRow")
