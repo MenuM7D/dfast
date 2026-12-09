@@ -58,7 +58,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/download_anyway"
                 style="@style/Widget.Material3.Button.TextButton"
-                app:iconTint="?attr/orbitInk"
+                app:iconTint="?attr/dfastIcon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/download_anyway" />
@@ -66,7 +66,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/retry"
                 style="@style/Widget.Material3.Button.TextButton"
-                app:iconTint="?attr/orbitInk"
+                app:iconTint="?attr/dfastIcon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/retry" />

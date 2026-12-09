@@ -52,8 +52,11 @@ class PlaylistEntryPointsTest {
     }
     // 7. A pasted playlist link (results list) queues the whole playlist
     @Test fun pastedPlaylistLinkRowsUsePlaylistQueue() {
-        assertTrue(src("ui/adapter/HomeAdapter.kt").contains("PlaylistQueue.open(activity, video, dfast.app.util.SearchEngines.isMusicPlatform(activity))"))
-        assertTrue(src("ui/home/HomeFragment.kt").contains("PlaylistQueue.open(requireActivity(), item, dfast.app.util.SearchEngines.isMusicPlatform(requireContext()))"))
+        // the old home list that owned this is deleted; a pasted playlist now opens on our results page, which
+        // carries the whole-playlist download
+        val page = src("ui/play/SearchResultsActivity.kt")
+        assertTrue(page.contains("fun playlistIntent("))
+        assertTrue(page.contains("wholePlaylist = true"))
     }
     @Test fun playlistQueueKeepsOrderAndWholeList() {
         val all = listOf(item("c", "P", 2), item("a", "P", 0), item("x", "OTHER", 0), item("b", "P", 1))

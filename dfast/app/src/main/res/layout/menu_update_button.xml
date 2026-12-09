@@ -17,5 +17,5 @@
         android:text="@string/update"
         android:textColor="?attr/orbitInk"
         app:icon="@drawable/ic_down"
-        app:iconTint="?attr/orbitInk" />
+        app:iconTint="?attr/dfastIcon" />
 </FrameLayout>

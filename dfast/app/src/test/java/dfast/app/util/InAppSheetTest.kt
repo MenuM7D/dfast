@@ -68,7 +68,9 @@ class InAppSheetTest {
         assertTrue("cleanup must start before super.onDestroy()", body.indexOf("InAppSheet.end(") < body.indexOf("super.onDestroy()"))
         assertTrue(share.contains("InAppSheet.begin()") && share.contains("InAppSheet.rowCreated("))
         val home = src("ui/home/HomeFragment.kt")
-        assertTrue(home.contains("InAppSheet.active") && home.contains("InAppSheet.recover("))
+        // Home draws no result list any more, so the sheet no longer has to hide one; it still recovers a row
+        // left behind by a killed sheet
+        assertTrue("home still recovers a row left by a killed sheet", home.contains("InAppSheet.recover("))
     }
 
     private fun allMainSources(): List<File> {
