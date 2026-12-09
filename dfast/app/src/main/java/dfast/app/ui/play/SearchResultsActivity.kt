@@ -1029,6 +1029,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             for (k in listOf("videos", "shorts", "livestreams", "albums", "playlists")) {
                 info.tabs.firstOrNull { it.contentFilters.firstOrNull() == k }?.let { chanTabs.add(ChanTab(k, it)) }
             }
+            // A Topic channel (an artist's auto-generated channel) has no videos, shorts or playlists tab: its one tab is
+            // home, which still carries the album shelf. Keep it as a source Home can render from.
+            if (chanTabs.none { it.homeSource }) {
+                info.tabs.firstOrNull { it.contentFilters.firstOrNull() == "home" }?.let { chanTabs.add(ChanTab("topic", it)) }
+            }
             buildChannelFrame(info)
             selectChanTab(0)
             probeShows(info, my)
@@ -1075,6 +1080,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val row = chanPills ?: return
         row.removeAllViews()
         chanTabs.forEachIndexed { i, t ->
+            if (t.key == "topic") return@forEachIndexed
             val on = i == chanSel
             row.addView(TextView(this).apply {
                 text = chanLabel(t.key); textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -1094,7 +1100,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val t = chanTabs[i]
         chanTabs.forEach { it.rendered = 0; it.rowOpen = null }
         if (t.isHome) {
-            chanTabs.filter { it.homeSource }.forEach { if (!it.loaded) loadChanPage(it) }
+            chanTabs.filter { it.homeSource || it.key == "topic" }.forEach { if (!it.loaded) loadChanPage(it) }
             renderChanHome()
         } else {
             if (t.key == "videos" || t.key == "livestreams") { t.sortChips?.let { body.addView(sortRow(t)) } ?: probeSort(t) }
@@ -1301,9 +1307,20 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val body = chanBody ?: return
         body.removeAllViews()
         var any = false
+        // A Topic channel: the extractor's home tab carries its album shelf, shown here as the service shows it.
+        chanTabs.firstOrNull { it.key == "topic" }?.let { t ->
+            if (t.streams.isNotEmpty()) {
+                any = true; body.addView(chanSectionTitle("videos"))
+                for (i in 0 until minOf(10, t.streams.size)) body.addView(videoRow(t.streams[i], t.queue, i))
+            }
+            if (t.playlists.isNotEmpty()) {
+                any = true; body.addView(chanSectionTitle("albums"))
+                for (p in t.playlists) body.addView(playlistRow(p))
+            }
+        }
         // A channel whose tabs hold nothing (a Topic channel: one shelf of albums) shows that shelf here.
         val topic = chanHomeParsed
-        if (topic != null && chanTabs.none { it.homeSource }) {
+        if (!any && topic != null && chanTabs.none { it.homeSource }) {
             var anyTopic = false
             if (topic.streams.isNotEmpty()) {
                 anyTopic = true; body.addView(chanSectionTitle("videos"))
@@ -1331,7 +1348,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             any = true; body.addView(chanSectionTitle("playlists"))
             for (i in 0 until minOf(3, t.playlists.size)) body.addView(playlistRow(t.playlists[i]))
         }
-        val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed } || chanHomeProbing
+        val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed } || chanHomeProbing ||
+            chanTabs.any { it.key == "topic" && (it.loading || !it.loaded) && !it.failed }
         if (pending) body.addView(statusLine("…"))
         else if (!any) body.addView(statusLine(getString(R.string.o_no_results)))
     }
