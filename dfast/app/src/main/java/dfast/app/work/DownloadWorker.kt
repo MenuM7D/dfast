@@ -357,6 +357,7 @@ class DownloadWorker(
                                 }
 
                                 //move files manually if external provider
+                                var moveError: Exception? = null
                                 try {
                                     val otherPaths = withContext(Dispatchers.IO) {
                                         FileUtil.moveFile(
@@ -398,6 +399,7 @@ class DownloadWorker(
 
                                 } catch (e: Exception) {
                                     e.printStackTrace()
+                                    moveError = e
                                     if (e.message?.isNotBlank() == true) {
                                         handler.postDelayed({
                                             Toast.makeText(
@@ -425,6 +427,37 @@ class DownloadWorker(
                                     }
                                 }.distinct().toMutableList()
                                 finalPaths.sortBy { p -> File(p).lastModified() }
+
+                                // media still in the cache with nothing at the destination means the move failed (folder gone, permission
+                                // lost). This names the folder and the cause, so it is decided here, before the offline check below, and it
+                                // wins over it; lostOffline stays as the fallback for when nothing is left in the cache at all.
+                                if (dfast.app.util.DownloadOutcome.moveFailed(finalPaths, tempFileDir, nonMediaExtensions)) {
+                                    val message = "Could not move the downloaded file to ${FileUtil.formatPath(downloadLocation)}. It was kept in the app cache." +
+                                        (moveError?.message?.takeIf { it.isNotBlank() }?.let { " $it" } ?: "")
+                                    Log.e(TAG, message, moveError)
+                                    if (logDownloads) {
+                                        logRepo.update(message, logItem.id)
+                                    } else {
+                                        logString.append("$message\n")
+                                        logItem.content = logString.toString()
+                                        downloadItem.logID = logRepo.insert(logItem)
+                                    }
+                                    FileUtil.deleteConfigFiles(request)
+                                    downloadItem.status = DownloadRepository.Status.Error.toString()
+                                    dao.update(downloadItem)
+                                    withContext(Dispatchers.Main) {
+                                        notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
+                                    }
+                                    notificationUtil.createDownloadErrored(
+                                        downloadItem.id,
+                                        downloadItem.title.ifEmpty { downloadItem.url },
+                                        message,
+                                        downloadItem.logID,
+                                        resources
+                                    )
+                                    WorkerEventBus.post(WorkerProgress(100, message, downloadItem.id, downloadItem.logID))
+                                    return@runBlocking
+                                }
 
                                 FileUtil.scanMedia(finalPaths, context)
 

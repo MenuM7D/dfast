@@ -41,4 +41,27 @@ class DownloadOutcomeTest {
         assertTrue(s.contains("DownloadOutcome.mediaLeftInCache(tempFileDir, nonMediaExtensions)"))
         assertTrue(s.contains("priorityItemIDs.retainAll("))
     }
+
+    @Test fun aMoveThatLeftTheMediaInTheCacheIsAFailure() {
+        val d = dir(); File(d, "a.mp4").writeText("x")
+        assertTrue(DownloadOutcome.moveFailed(listOf(), d, non))
+        assertFalse(DownloadOutcome.moveFailed(listOf("/storage/a.mp4"), d, non))
+    }
+    @Test fun configPartialsChatsAndZeroLengthFilesAreNotAMoveFailure() {
+        val d = dir()
+        File(d, "config.txt").writeText("x"); File(d, "a.part-Frag1").writeText("x")
+        File(d, "b.live_chat").writeText("x"); File(d, "c.ytdl").writeText("x")
+        File(d, "d.description").writeText("x"); File(d, "empty.mp4").writeText("")
+        assertFalse(DownloadOutcome.moveFailed(listOf(), d, non))
+        File(d, "real.mp4").writeText("x")
+        assertTrue(DownloadOutcome.moveFailed(listOf(), d, non))
+    }
+    @Test fun theMoveFailureIsDecidedBeforeTheOfflineFallback() {
+        val s = File(main, "work/DownloadWorker.kt").readText()
+        val move = s.indexOf("DownloadOutcome.moveFailed(finalPaths, tempFileDir, nonMediaExtensions)")
+        val lost = s.indexOf("val lostOffline =")
+        assertTrue("the move failure must be decided before the offline fallback", move in 1 until lost)
+        assertTrue(s.contains("var moveError: Exception? = null"))
+        assertTrue(s.contains("moveError = e"))
+    }
 }
