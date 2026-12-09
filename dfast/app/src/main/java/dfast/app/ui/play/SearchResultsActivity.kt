@@ -411,9 +411,9 @@ class SearchResultsActivity : AppCompatActivity() {
             // the response itself (status, size, is the shelf even in it) or the parsing of it
             val mUrl = svc.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
             runCatching {
-                val r = NewPipe.getDownloader().get(mUrl, emptyMap())
-                val body = r.responseBody() ?: ""
-                android.util.Log.d("DFastMusic", "http code=${r.responseCode()} bytes=${body.length} shelf=${body.contains("musicShelfRenderer")} initial=${body.contains("initialData")} consent=${body.contains("consent")} signin=${body.contains("Sign in")}")
+                val r = NewPipe.getDownloader().get(mUrl, emptyMap<String, List<String>>())
+                val body = r.responseBody ?: ""
+                android.util.Log.d("DFastMusic", "http code=${r.responseCode} bytes=${body.length} shelf=${body.contains("musicShelfRenderer")} initial=${body.contains("initialData")} consent=${body.contains("consent")} signin=${body.contains("Sign in")}")
             }.onFailure { android.util.Log.d("DFastMusic", "http failed ${it.javaClass.simpleName}: ${it.message}") }
             SearchInfo.getInfo(svc, mUrl)
         } else if (engine == "scsearch") {
