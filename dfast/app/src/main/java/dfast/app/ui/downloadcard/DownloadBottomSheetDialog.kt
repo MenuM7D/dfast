@@ -725,7 +725,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
-    private fun wordmark(tv: TextView) {
+    private fun wordmark(v: android.view.View) {
+        val tv = v as? TextView ?: return // the sheet header draws the artwork, not the text
         val sp = android.text.SpannableString("DFast")
         sp.setSpan(android.text.style.ForegroundColorSpan(0xFF8E7CFF.toInt()), 0, 1, 0)
         tv.text = sp
@@ -928,7 +929,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val full = view.findViewById<View>(R.id.full_content)
         val back = view.findViewById<View>(R.id.full_back)
         wordmark(view.findViewById(R.id.full_wordmark))
-        wordmark(view.findViewById(R.id.qk_wordmark))
+        wordmark(view.findViewById<android.view.View>(R.id.qk_wordmark))
         val isUrl = Patterns.WEB_URL.matcher(result.url).matches()
         quickActive = currentDownloadItem == null && type != DownloadType.command && isUrl && !disableUpdateData
         if (!quickActive) {
