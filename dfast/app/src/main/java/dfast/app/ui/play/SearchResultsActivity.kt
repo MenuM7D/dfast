@@ -534,9 +534,9 @@ class SearchResultsActivity : AppCompatActivity() {
         dfast.app.util.PlayQueue.playNow(this@SearchResultsActivity, ref)
     }
 
-    private fun moreBtn(ref: MediaRef, url: String) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_more, 22, OrbitColors.inkSoft(this), 8) { rowMenu(ref, url) }
+    private fun moreBtn(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_more, 22, OrbitColors.inkSoft(this), 8) { rowMenu(ref, url, onPlayAll) }
 
-    private fun rowMenu(ref: MediaRef, url: String) = dfast.app.util.PlayQueue.menu(this, ref) { sendToDownload(url, ref) }
+    private fun rowMenu(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.PlayQueue.menu(this, ref, { sendToDownload(url, ref) }, onPlayAll)
 
     private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
@@ -562,10 +562,18 @@ class SearchResultsActivity : AppCompatActivity() {
             row.setOnClickListener { if (!selected.add(s.url)) selected.remove(s.url); paint(); updateSel() }
             return row
         }
+        // inside an opened playlist the menu can start the whole list from this song; a plain search list keeps the
+        // menu it had, because there is no list behind it to queue
+        val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
+            {
+                val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+            }
+        } else null
         row.addView(headBtn(queue[i]))
         row.addView(dlButton(s.url, queue[i]))
-        row.addView(moreBtn(queue[i], s.url))
-        row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
+        row.addView(moreBtn(queue[i], s.url, playAll))
+        row.setOnLongClickListener { rowMenu(queue[i], s.url, playAll); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
             // a playlist keeps the WHOLE list with the opened song inside it: the player continues from that playlist (next, end of song, previous).
@@ -645,10 +653,18 @@ class SearchResultsActivity : AppCompatActivity() {
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         val dur = fmtDur(s.duration)
         if (dur.isNotEmpty()) row.addView(TextView(this).apply { text = dur; textSize = 11.5f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
+        // inside an opened playlist the menu can start the whole list from this song; a plain search list keeps the
+        // menu it had, because there is no list behind it to queue
+        val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
+            {
+                val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+            }
+        } else null
         row.addView(headBtn(queue[i]))
         row.addView(dlButton(s.url, queue[i]))
-        row.addView(moreBtn(queue[i], s.url))
-        row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
+        row.addView(moreBtn(queue[i], s.url, playAll))
+        row.setOnLongClickListener { rowMenu(queue[i], s.url, playAll); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
             // the whole list, not only what follows: this is what the removed row play disc used to pass, so its removal loses nothing
@@ -665,8 +681,14 @@ class SearchResultsActivity : AppCompatActivity() {
         row.addView(texts(s.name, queue[i].author, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         val d = fmtDur(s.duration)
         if (d.isNotEmpty()) row.addView(TextView(this).apply { text = d; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
-        row.addView(moreBtn(queue[i], s.url))
-        row.setOnLongClickListener { rowMenu(queue[i], s.url); true }
+        val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
+            {
+                val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+            }
+        } else null
+        row.addView(moreBtn(queue[i], s.url, playAll))
+        row.setOnLongClickListener { rowMenu(queue[i], s.url, playAll); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
             startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
