@@ -114,8 +114,8 @@ class LightThemeTextGateTest {
             chip.contains("<item name=\"android:textColor\">?attr/orbitInk</item>"))
         assertTrue("the chip fill must follow the theme, not a fixed white glass",
             chip.contains("<item name=\"chipBackgroundColor\">?attr/orbitGlass</item>"))
-        assertTrue("the chip icon must follow the theme",
-            chip.contains("<item name=\"chipIconTint\">?attr/orbitInk</item>"))
+        assertTrue("the chip icon must follow the theme (dfastIcon is the app's theme-driven icon colour)",
+            chip.contains("<item name=\"chipIconTint\">?attr/dfastIcon</item>"))
         val pill = s.substringAfter("<style name=\"DFastQueuePill\"").substringBefore("</style>")
         assertTrue("the queue pill label must follow the theme",
             pill.contains("<item name=\"android:textColor\">?attr/orbitInk</item>"))
