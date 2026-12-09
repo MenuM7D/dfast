@@ -1,0 +1,23 @@
+name: CI scratch cleanup
+
+# Deletes the ci-scratch-x86_64 pre-release and its tag. Runs only when this file
+# changes (or by manual dispatch). Nothing else in the repo is touched.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/ci-scratch-cleanup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete scratch pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release delete ci-scratch-x86_64 --yes --cleanup-tag || echo "already gone"
