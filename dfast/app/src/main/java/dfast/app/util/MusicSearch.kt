@@ -1,0 +1,91 @@
+package dfast.app.util
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One playable row of a YouTube Music search. */
+data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String)
+
+/**
+ * The Music tab's search, read from InnerTube's music/search.
+ *
+ * The response carries its rows as musicResponsiveListItemRenderer inside itemSectionRenderer, and musicShelfRenderer is
+ * absent even in the InnerTube response, which is why the extractor's own music search answers every query with
+ * nothing. Search only: channels, playlists and related keep their own paths.
+ *
+ * A body that carries items but parses to no rows is a parser failure, not "no matches". [isParserFailure] tells the
+ * two apart so the caller can log it and take the retry path instead of drawing an empty list.
+ */
+object MusicSearch {
+    const val CLIENT = "WEB_REMIX"
+    const val CLIENT_VERSION = "1.20250120.01.00"
+
+    fun requestBody(query: String, language: String): JSONObject = JSONObject()
+        .put(
+            "context",
+            JSONObject().put(
+                "client",
+                JSONObject()
+                    .put("clientName", CLIENT)
+                    .put("clientVersion", CLIENT_VERSION)
+                    .put("hl", language.ifEmpty { "en" })
+                    .put("gl", "US")
+            )
+        )
+        .put("query", query)
+
+    /** every row container the body carries, playable or not: this is what separates "no matches" from "shape changed" */
+    fun itemCount(root: JSONObject): Int = renderers(root).size
+
+    fun isParserFailure(root: JSONObject): Boolean = itemCount(root) > 0 && parse(root).isEmpty()
+
+    fun parse(root: JSONObject): List<MusicRow> = renderers(root).mapNotNull { row(it) }
+
+    private fun renderers(root: JSONObject): List<JSONObject> {
+        val out = ArrayList<JSONObject>()
+        fun walk(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    val keys = o.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        if (k == "musicResponsiveListItemRenderer") out.add(o.getJSONObject(k)) else walk(o.opt(k))
+                    }
+                }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(root)
+        return out
+    }
+
+    private val durRe = Regex("""^\d{1,2}(:\d{2}){1,2}$""")
+    private val noiseRe = Regex("""(views|monthly audience|songs)$""", RegexOption.IGNORE_CASE)
+
+    private fun row(it: JSONObject): MusicRow? {
+        val cols = it.optJSONArray("flexColumns") ?: return null
+        if (cols.length() == 0) return null
+        val titleRun = runs(cols.optJSONObject(0))?.firstOrNull() ?: return null
+        val title = titleRun.optString("text").trim()
+        val videoId = titleRun.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
+            .ifEmpty { it.optJSONObject("playlistItemData")?.optString("videoId").orEmpty() }
+        // a playlist, an artist or an album is not a row this list can play
+        if (title.isEmpty() || videoId.length != 11) return null
+        val parts = (if (cols.length() > 1) runs(cols.optJSONObject(1)).orEmpty() else emptyList())
+            .map { it.optString("text").trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("•") }
+        val duration = parts.firstOrNull { durRe.matches(it) }.orEmpty()
+        // the first part is the kind ("Song", "Video"); the next one that is neither a time nor a count is the artist
+        val artist = parts.drop(1).firstOrNull { !durRe.matches(it) && !noiseRe.containsMatchIn(it) }.orEmpty()
+        val thumbs = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
+            ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+        val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
+        return MusicRow(title, videoId, artist, duration, thumb)
+    }
+
+    private fun runs(col: JSONObject?): List<JSONObject>? {
+        val t = col?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text") ?: return null
+        val arr = t.optJSONArray("runs") ?: return null
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+    }
+}
