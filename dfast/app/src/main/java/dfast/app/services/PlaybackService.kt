@@ -205,6 +205,8 @@ class PlaybackService : MediaSessionService() {
             val wanted = p != null && p.mediaItemCount > 0 && p.playWhenReady && p.playbackState != Player.STATE_ENDED
             if (wanted && round < 8) { armStartNet(round + 1); return@postDelayed }
             if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
+                // says which decision tore the player down: a start the listener asked for must never reach here
+                android.util.Log.d("DFastPlay", "start net: stopping (state=${p?.playbackState} pwr=${p?.playWhenReady} items=${p?.mediaItemCount} round=$round)")
                 stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
             }
         }, 20000)

@@ -363,8 +363,9 @@ class PlayerActivity : AppCompatActivity() {
             if (wdIdle++ < 2) { handler.postDelayed(watchdog, 4_000); return@Runnable }
             if (!idleReprepared) {
                 idleReprepared = true
-                android.util.Log.d("DFastStartup", "watchdog: idle with the song loaded, preparing it again")
-                runCatching { p.prepare(); p.play() }
+                stalledAt = p.currentPosition // where it died, so the song continues instead of starting over
+                android.util.Log.d("DFastStartup", "watchdog: idle with the song loaded, preparing it again at ${stalledAt}ms")
+                runCatching { p.seekTo(p.currentMediaItemIndex, stalledAt); p.prepare(); p.play() }
                 handler.postDelayed(watchdog, 4_000)
                 return@Runnable
             }
