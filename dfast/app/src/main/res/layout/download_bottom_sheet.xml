@@ -27,8 +27,8 @@
                 android:adjustViewBounds="true"
                 android:scaleType="fitCenter"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/wm_sheet_a"
-                android:tint="?attr/orbitInk" />
+                android:src="@drawable/ic_wordmark_sheet_a"
+                android:tint="?attr/dfastIcon" />
 
             <View
                 android:layout_width="0dp"
