@@ -132,7 +132,15 @@ class SearchResultsActivity : AppCompatActivity() {
                 if (q.isNotEmpty()) {
                     query = q; load()
                     val app = applicationContext
-                    lifecycleScope.launch(Dispatchers.IO) { runCatching { dfast.app.database.DBManager.getInstance(app).searchHistoryDao.insert(dfast.app.database.models.SearchHistoryItem(0, q)) } }
+                    // through the repository, like the home panel: a direct insert adds a second row for a query that
+                    // is already in history, and the panel's distinct() would only hide the duplicate
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        runCatching {
+                            dfast.app.database.repository.SearchHistoryRepository(
+                                dfast.app.database.DBManager.getInstance(app).searchHistoryDao
+                            ).insert(q)
+                        }
+                    }
                 }
                 true
             }
