@@ -194,11 +194,18 @@ object HomeFeed {
             val key = "m|$params"
             skeleton()
             owner.lifecycleScope.launch {
-                val page = mCache[key]?.takeIf { it.shelves.isNotEmpty() } ?: withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) }.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList())) }
+                val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) } }
+                val page = mCache[key]?.takeIf { it.shelves.isNotEmpty() } ?: res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
+                val devMode = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
                 if (page.shelves.isEmpty()) {
                     if (params.isEmpty()) {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
                         body.removeAllViews()
+                        if (devMode) body.addView(TextView(ctx).apply { // developer mode: did the call throw, or did it return a page with nothing in it
+                            text = "music: " + (res.exceptionOrNull()?.let { "threw " + it.javaClass.simpleName + ": " + it.message } ?: "shelves ${page.shelves.size}, chips ${page.chips.size}")
+                            textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
+                            setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
+                        })
                         body.addView(TextView(ctx).apply {
                             text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
