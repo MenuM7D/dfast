@@ -26,4 +26,31 @@ class PastedLinkTest {
         assertTrue(fn.contains("getFromYTDL( theURL"))
         assertTrue(!fn.contains("getFromYTDL( inputQuery"))
     }
+
+    /** A list= that only appears inside another parameter's value is not the playlist parameter. */
+    @Test fun listInsideAnotherParameterValueIsKept() {
+        assertEquals(
+            "https://www.youtube.com/watch?v=abc&next=/watch%3Flist%3DPLxyz",
+            PastedLink.withoutPlaylist("https://www.youtube.com/watch?v=abc&next=/watch%3Flist%3DPLxyz")
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=abc&x=list=1",
+            PastedLink.withoutPlaylist("https://www.youtube.com/watch?v=abc&x=list=1")
+        )
+    }
+
+    /**
+     * The strip is only safe because a pure playlist URL is routed to the playlist path, not to the
+     * video path. A watch URL that carries &list= is not a playlist URL, so it stays a video.
+     */
+    @Test fun aPurePlaylistUrlRoutesToThePlaylistAndAWatchUrlStaysAVideo() {
+        val root = File("src/main").let { if (it.exists()) it else File("app/src/main") }
+        val s = File(root, "java/dfast/app/database/repository/ResultRepository.kt").readText()
+        val routing = s.substringAfter("private fun getQueryType").substringBefore("return type")
+        assertTrue(routing.contains("inputQuery.contains(\"playlist?list=\")"))
+        assertTrue(routing.contains("SourceType.YOUTUBE_PLAYLIST"))
+        assertTrue(routing.contains("SourceType.YOUTUBE_VIDEO"))
+        // no bare list= route: that would send a watch link with &list= to the playlist path again
+        assertTrue(!routing.contains("contains(\"list=\")"))
+    }
 }
