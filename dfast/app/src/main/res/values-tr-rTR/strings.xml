@@ -724,6 +724,7 @@
     <string name="o_tab_search">Ara</string>
     <string name="o_tab_music">Müzik</string>
     <string name="o_charts">Listeler</string>
+    <string name="o_sc_feed_off">SoundCloud listeleri şu anda kullanılamıyor. İndirmek için bir parça bağlantısını arama çubuğuna yapıştırın.</string>
     <string name="o_tab_subs">Abonelikler</string>
     <string name="o_tab_more">Daha fazla</string>
     <string name="o_platforms_hint">Kullandığın siteleri aç. Nasıl başlanacağını görmek için birine dokun.</string>

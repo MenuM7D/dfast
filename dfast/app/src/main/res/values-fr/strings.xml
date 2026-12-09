@@ -730,6 +730,7 @@
     <string name="o_tab_search">Recherche</string>
     <string name="o_tab_music">Musique</string>
     <string name="o_charts">Classements</string>
+    <string name="o_sc_feed_off">Les classements SoundCloud ne sont pas disponibles pour le moment. Collez le lien d'un titre dans la barre de recherche pour le télécharger.</string>
     <string name="o_tab_subs">Abonnements</string>
     <string name="o_tab_more">Plus</string>
     <string name="o_platforms_hint">Activez les sites que vous utilisez. Touchez-en un pour voir comment commencer.</string>

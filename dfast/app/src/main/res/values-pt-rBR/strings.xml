@@ -772,6 +772,7 @@
     <string name="o_tab_search">Pesquisar</string>
     <string name="o_tab_music">Música</string>
     <string name="o_charts">Paradas</string>
+    <string name="o_sc_feed_off">As paradas do SoundCloud não estão disponíveis agora. Cole o link de uma faixa na barra de pesquisa para baixá-la.</string>
     <string name="o_tab_subs">Inscrições</string>
     <string name="o_tab_more">Mais</string>
     <string name="o_platforms_hint">Ative os sites que você usa. Toque em um para ver como começar.</string>

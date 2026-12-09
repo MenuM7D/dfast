@@ -809,6 +809,7 @@
     <string name="o_tab_search">Cerca</string>
     <string name="o_tab_music">Musica</string>
     <string name="o_charts">Classifiche</string>
+    <string name="o_sc_feed_off">Le classifiche di SoundCloud non sono disponibili ora. Incolla il link di un brano nella barra di ricerca per scaricarlo.</string>
     <string name="o_tab_subs">Iscrizioni</string>
     <string name="o_tab_more">Altro</string>
     <string name="o_platforms_hint">Attiva i siti che usi. Tocca un sito per vedere come iniziare.</string>

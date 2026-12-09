@@ -635,6 +635,7 @@
     <string name="o_tab_search">搜尋</string>
     <string name="o_tab_music">音樂</string>
     <string name="o_charts">排行榜</string>
+    <string name="o_sc_feed_off">SoundCloud 排行榜目前無法使用。請將曲目連結貼到搜尋列以下載。</string>
     <string name="o_tab_subs">訂閱</string>
     <string name="o_tab_more">更多</string>
     <string name="o_platforms_hint">開啟你常用的網站。點一下其中一個查看使用方式。</string>

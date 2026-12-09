@@ -846,6 +846,7 @@
     <string name="o_tab_search">Пошук</string>
     <string name="o_tab_music">Музика</string>
     <string name="o_charts">Чарти</string>
+    <string name="o_sc_feed_off">Чарти SoundCloud зараз недоступні. Вставте посилання на трек у рядок пошуку, щоб завантажити його.</string>
     <string name="o_tab_subs">Підписки</string>
     <string name="o_tab_more">Ще</string>
     <string name="o_platforms_hint">Увімкніть сайти, якими користуєтеся. Торкніться сайту, щоб побачити, як почати.</string>

@@ -585,6 +585,7 @@
     <string name="o_tab_search">Zoeken</string>
     <string name="o_tab_music">Muziek</string>
     <string name="o_charts">Hitlijsten</string>
+    <string name="o_sc_feed_off">SoundCloud-hitlijsten zijn nu niet beschikbaar. Plak een link naar een nummer in de zoekbalk om het te downloaden.</string>
     <string name="o_tab_subs">Abonnementen</string>
     <string name="o_tab_more">Meer</string>
     <string name="o_platforms_hint">Zet de sites aan die je gebruikt. Tik op een site voor uitleg.</string>

@@ -650,6 +650,7 @@
     <string name="o_tab_search">Tìm kiếm</string>
     <string name="o_tab_music">Nhạc</string>
     <string name="o_charts">Bảng xếp hạng</string>
+    <string name="o_sc_feed_off">Bảng xếp hạng SoundCloud hiện không khả dụng. Dán liên kết bài hát vào thanh tìm kiếm để tải xuống.</string>
     <string name="o_tab_subs">Đăng ký</string>
     <string name="o_tab_more">Thêm</string>
     <string name="o_platforms_hint">Bật các trang bạn dùng. Chạm vào một trang để xem cách bắt đầu.</string>

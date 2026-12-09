@@ -154,8 +154,9 @@ object HomeFeed {
                 val rows = withContext(Dispatchers.IO) { runCatching { dfast.app.util.SoundCloudCharts.fetch(20) }.getOrNull() }
                 body.removeAllViews()
                 if (rows.isNullOrEmpty()) {
+                    // never tell the user to sign in from a page that has no sign-in: say what failed and name the action that works
                     body.addView(TextView(ctx).apply {
-                        text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f
+                        text = ctx.getString(R.string.o_sc_feed_off); gravity = Gravity.CENTER; textSize = 13f
                         setTextColor(OrbitColors.inkSoft(ctx)); setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
                     })
                     body.addView(TextView(ctx).apply {

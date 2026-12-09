@@ -625,6 +625,7 @@
     <string name="o_tab_search">खोजें</string>
     <string name="o_tab_music">संगीत</string>
     <string name="o_charts">चार्ट</string>
+    <string name="o_sc_feed_off">SoundCloud चार्ट अभी उपलब्ध नहीं हैं। डाउनलोड करने के लिए ट्रैक का लिंक सर्च बार में पेस्ट करें।</string>
     <string name="o_tab_subs">सब्सक्रिप्शन</string>
     <string name="o_tab_more">और</string>
     <string name="o_platforms_hint">जिन साइटों का उपयोग करते हैं उन्हें चालू करें। शुरू करने का तरीका देखने के लिए किसी पर टैप करें।</string>

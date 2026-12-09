@@ -658,6 +658,7 @@
     <string name="o_tab_search">Szukaj</string>
     <string name="o_tab_music">Muzyka</string>
     <string name="o_charts">Listy przebojów</string>
+    <string name="o_sc_feed_off">Listy SoundCloud są teraz niedostępne. Wklej link do utworu w pasku wyszukiwania, aby go pobrać.</string>
     <string name="o_tab_subs">Subskrypcje</string>
     <string name="o_tab_more">Więcej</string>
     <string name="o_platforms_hint">Włącz serwisy, z których korzystasz. Dotknij jednego, aby zobaczyć, jak zacząć.</string>

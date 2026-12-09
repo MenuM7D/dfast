@@ -761,6 +761,7 @@
     <string name="o_tab_search">Buscar</string>
     <string name="o_tab_music">Música</string>
     <string name="o_charts">Listas</string>
+    <string name="o_sc_feed_off">Las listas de SoundCloud no están disponibles ahora. Pega el enlace de una pista en la barra de búsqueda para descargarla.</string>
     <string name="o_tab_subs">Suscripciones</string>
     <string name="o_tab_more">Más</string>
     <string name="o_platforms_hint">Activa los sitios que uses. Toca uno para ver cómo empezar.</string>

@@ -648,6 +648,7 @@
     <string name="o_tab_search">検索</string>
     <string name="o_tab_music">音楽</string>
     <string name="o_charts">チャート</string>
+    <string name="o_sc_feed_off">SoundCloudのチャートは現在利用できません。ダウンロードするには、検索バーにトラックのリンクを貼り付けてください。</string>
     <string name="o_tab_subs">登録チャンネル</string>
     <string name="o_tab_more">その他</string>
     <string name="o_platforms_hint">使うサイトをオンにします。タップすると使い方を表示します。</string>
