@@ -146,7 +146,25 @@ class SearchResultsActivity : AppCompatActivity() {
             }
         }
         bar.addView(queryBox, LinearLayout.LayoutParams(0, dp(48), 1f))
-        bar.addView(dfast.app.util.OIcons.view(this, R.drawable.ic_o_close, 18, OrbitColors.inkSoft(this), 8) { queryBox.setText(""); queryBox.requestFocus() }.apply {
+        bar.addView(dfast.app.util.OIcons.view(this, R.drawable.ic_o_close, 18, OrbitColors.inkSoft(this), 8) {
+            // The X has to leave him able to type straight away. Clearing the text and asking for focus was not enough:
+            // this window had the keyboard dismissed by the submit, and focus alone does not bring it back.
+            queryBox.setText("")
+            queryBox.requestFocus()
+            window.setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                    android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+            )
+            val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            listOf(120L, 350L).forEach { delay ->
+                queryBox.postDelayed({
+                    if (queryBox.hasFocus() && queryBox.isShown) {
+                        imm?.showSoftInput(queryBox, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    }
+                    android.util.Log.d("DFastSearch", "results X ime ask at " + delay + " focus=" + queryBox.hasFocus() + " shown=" + queryBox.isShown)
+                }, delay)
+            }
+        }.apply {
             visibility = if (channelUrl == null && playlistUrl == null) View.VISIBLE else View.GONE
         })
         // the platform indicator sits inside the field on the right: the current platform's own mark and a caret,
