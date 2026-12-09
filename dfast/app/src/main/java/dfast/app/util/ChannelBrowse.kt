@@ -152,13 +152,16 @@ object ChannelBrowse {
         return if (l != null && po != null && o != null) listOf(l, po, o) else null
     }
 
+    @Volatile var dbg: String = ""
+
     private fun post(body: JSONObject): JSONObject? = try {
         val ctx = JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260101.00.00").put("hl", "en").put("gl", "US"))
         body.put("context", ctx)
         val h = mapOf("Content-Type" to listOf("application/json"), "Origin" to listOf("https://www.youtube.com"))
         val r = NewPipe.getDownloader().post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", h, body.toString().toByteArray(Charsets.UTF_8))
+        dbg = dbg + " post=" + r.responseCode() + "/" + r.responseBody().length
         if (r.responseCode() == 200) JSONObject(r.responseBody()) else null
-    } catch (e: Exception) { null }
+    } catch (e: Exception) { dbg = dbg + " postErr=" + e.javaClass.simpleName; null }
 
     /** First page of a tab. The caller must use English text (hl=en) so the chip labels match. */
     fun tab(channelId: String, params: String, author: String = ""): Parsed? =
@@ -201,6 +204,9 @@ object ChannelBrowse {
         val html = if (r.responseCode() == 200) r.responseBody() else ""
         val i = html.indexOf("ytInitialData")
         val j = if (i >= 0) html.indexOf('{', i) else -1
-        if (j < 0) null else jsonAt(html, j)?.let { parse(JSONObject(it), author) }
-    } catch (e: Exception) { null }
+        dbg = dbg + " page=" + r.responseCode() + "/" + html.length + "/" + i + "/" + j
+        val js = if (j < 0) null else jsonAt(html, j)
+        dbg = dbg + " js=" + (js?.length ?: -1)
+        if (js == null) null else parse(JSONObject(js), author)
+    } catch (e: Exception) { dbg = dbg + " pageErr=" + e.javaClass.simpleName + ":" + (e.message ?: "").take(30); null }
 }

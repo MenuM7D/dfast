@@ -1355,7 +1355,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed } || chanHomeProbing ||
             chanTabs.any { it.key == "topic" && (it.loading || !it.loaded) && !it.failed }
         if (pending) body.addView(statusLine("…"))
-        else if (!any) body.addView(statusLine(getString(R.string.o_no_results)))
+        else if (!any) body.addView(statusLine(getString(R.string.o_no_results) + "\n[dbg tabs=" + (chanInfo?.tabs?.size ?: -1) + " a=" + (chanHomeParsed?.let { it.streams.size.toString() + "/" + it.albums.size } ?: "null") + " b=" + dfast.app.util.ChannelBrowse.dbg + "]"))
     }
 
     companion object {
