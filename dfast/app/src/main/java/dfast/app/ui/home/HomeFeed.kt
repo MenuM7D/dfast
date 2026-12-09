@@ -167,7 +167,7 @@ object HomeFeed {
                     return@launch
                 }
                 body.addView(TextView(ctx).apply {
-                    text = "Charts"; setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                    text = ctx.getString(R.string.o_charts); setTextColor(OrbitColors.ink(ctx)); textSize = 19f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
                 })

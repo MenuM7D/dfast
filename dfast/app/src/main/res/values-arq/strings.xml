@@ -722,6 +722,7 @@
     <string name="o_shelf_history">من سجل مشاهدتك</string>
     <string name="o_tab_search">بحث</string>
     <string name="o_tab_music">الموسيقى</string>
+    <string name="o_charts">قوائم الأكثر رواجًا</string>
     <string name="o_tab_subs">الاشتراكات</string>
     <string name="o_tab_more">المزيد</string>
     <string name="o_platforms_hint">فعّل المواقع التي تستخدمها. اضغط على موقع لمعرفة كيف تبدأ.</string>

@@ -824,6 +824,7 @@
     <string name="o_shelf_history">From your history</string>
     <string name="o_tab_search">Search</string>
     <string name="o_tab_music">Music</string>
+    <string name="o_charts">Charts</string>
     <string name="o_tab_subs">Subscriptions</string>
     <string name="o_tab_more">More</string>
     <string name="o_platforms_hint">Turn on the sites you use. Tap one for how to start.</string>
