@@ -187,6 +187,7 @@ class PlaybackService : MediaSessionService() {
         // screen's own retry (a fresh link at 25 s) is the only thing that can save it - and this check used to stop
         // the service under it at 20 s, leaving the screen dead at 0:00 with a play button that did nothing. The net
         // now re-checks twice (20 s, 40 s, 60 s) while a start is in flight, then applies the same rule as before.
+        startNetGen++ // a newer start owns the net: checks armed by an older start must not judge this one
         armStartNet(0)
     }
 
@@ -197,13 +198,15 @@ class PlaybackService : MediaSessionService() {
      * re-checks) instead of releasing it under the screen and leaving a play button with nothing behind it.
      * Only a player nobody wants to hear - paused, stopped, or finished - is torn down.
      */
-    private fun armStartNet(round: Int) {
+    private var startNetGen = 0
+    private fun armStartNet(round: Int, gen: Int = startNetGen) {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (gen != startNetGen) return@postDelayed
             val p = player
             val inFlight = p != null && p.mediaItemCount > 0 && !p.isPlaying && p.playbackState != Player.STATE_ENDED
-            if (inFlight && round < 2) { armStartNet(round + 1); return@postDelayed }
+            if (inFlight && round < 2) { armStartNet(round + 1, gen); return@postDelayed }
             val wanted = p != null && p.mediaItemCount > 0 && p.playWhenReady && p.playbackState != Player.STATE_ENDED
-            if (wanted && round < 8) { armStartNet(round + 1); return@postDelayed }
+            if (wanted && round < 8) { armStartNet(round + 1, gen); return@postDelayed }
             if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
                 // says which decision tore the player down: a start the listener asked for must never reach here
                 android.util.Log.d("DFastPlay", "start net: stopping (state=${p?.playbackState} pwr=${p?.playWhenReady} items=${p?.mediaItemCount} round=$round)")
