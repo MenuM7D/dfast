@@ -214,7 +214,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         fun buildFeed() {
             feedScroll?.removeAllViews()
             feedScroll?.addView(HomeTabs.build(requireContext(), viewLifecycleOwner) { topic ->
-                searchView?.setText(topic); searchView?.let { initSearch(it) }
+                // a topic opens on our results page like any other search, not on the old home list
+                searchView?.setText(topic); submitTyped()
             })
         }
         buildFeed()
@@ -789,6 +790,26 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 }
             }
             startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed))
+            searchView!!.hide()
+        } else if (typed.isNotEmpty() && !typed.contains("\n") && (queriesChipGroup?.childCount ?: 0) == 0 &&
+            (Patterns.WEB_URL.matcher(typed).matches() || typed.startsWith("http"))) {
+            // a pasted link opens on our results page as one row. With quick download on it still goes straight to
+            // the download sheet, exactly as it did before, so nothing about that flow changes for him.
+            val quick = sharedPreferences!!.getBoolean("quick_download", false) ||
+                sharedPreferences!!.getString("preferred_download_type", "video") == "command"
+            if (quick) {
+                val type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
+                lifecycleScope.launch(Dispatchers.IO) {
+                    if (sharedPreferences!!.getBoolean("download_card", true)) {
+                        withContext(Dispatchers.Main) { showSingleDownloadSheet(resultItem = downloadViewModel.createEmptyResultItem(typed), type = type) }
+                    } else {
+                        val downloadItem = downloadViewModel.createDownloadItemFromResult(result = downloadViewModel.createEmptyResultItem(typed), givenType = type)
+                        downloadViewModel.queueDownloads(listOf(downloadItem))
+                    }
+                }
+            } else {
+                startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed))
+            }
             searchView!!.hide()
         } else {
             initSearch(searchView!!)

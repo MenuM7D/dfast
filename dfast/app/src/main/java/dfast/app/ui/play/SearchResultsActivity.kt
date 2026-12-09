@@ -349,6 +349,19 @@ class SearchResultsActivity : AppCompatActivity() {
         // each platform is searched by its own extractor service, the way its own app searches
         val serviceId = if (engine == "scsearch") ServiceList.SoundCloud.serviceId else ServiceList.YouTube.serviceId
         val svc = NewPipe.getService(serviceId)
+        // a pasted link opens here as one row, the same row a search result gets. This page is now the only
+        // results screen in the app; the old home list that used to show a pasted link is gone.
+        val direct = query.trim()
+        if (playlistUrl == null && channelUrl == null && (android.util.Patterns.WEB_URL.matcher(direct).matches() || direct.startsWith("http"))) {
+            return runCatching {
+                val si = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(direct)
+                listOf(StreamInfoItem(ServiceList.YouTube.serviceId, si.url, si.name, si.streamType).also {
+                    it.uploaderName = si.uploaderName
+                    it.duration = si.duration
+                    it.thumbnails = si.thumbnails
+                })
+            }.getOrDefault(emptyList())
+        }
         playlistUrl?.let { pu ->
             val anon = runCatching {
                 val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu)
