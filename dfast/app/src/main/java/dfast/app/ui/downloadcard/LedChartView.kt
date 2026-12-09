@@ -20,11 +20,13 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
     private val accent = 0xFF8E7CFF.toInt()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    // The page ink is dark on a light page and white on a dark one, so a DARK ink means the light theme. This test was
+    // inverted (> 0.5): the light theme took the dark-theme palette, which is white text on the light card.
     // Option A: the chart follows the theme. A dark theme keeps the exact LED palette it has today; a light
     // theme draws the same chart from the theme ink at low alpha, so columns, size labels and tags are readable
     // on the near-white card instead of white on white.
     private val lightTheme: Boolean by lazy {
-        androidx.core.graphics.ColorUtils.calculateLuminance(dfast.app.util.OrbitColors.ink(ctx)) > 0.5
+        androidx.core.graphics.ColorUtils.calculateLuminance(dfast.app.util.OrbitColors.ink(ctx)) < 0.5
     }
     private fun a(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
     private val ink get() = dfast.app.util.OrbitColors.ink(ctx)
@@ -32,7 +34,7 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
     private val cellOn get() = if (lightTheme) a(ink, 0x5C) else 0xFF5A5878.toInt()
     private val sizeSel get() = if (lightTheme) ink else 0xFFFFFFFF.toInt()
     private val sizeOff get() = if (lightTheme) a(ink, 0x99) else 0x99FFFFFF.toInt()
-    private val labelSel get() = accent
+    private val labelSel get() = if (lightTheme) dfast.app.util.OrbitColors.accentText(ctx) else accent
     private val labelOff get() = if (lightTheme) a(ink, 0xB3) else 0xB3FFFFFF.toInt()
     private val tagBgSel get() = 0x558E7CFF
     private val tagBgOff get() = if (lightTheme) a(ink, 0x14) else 0x22FFFFFF
@@ -67,9 +69,9 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
 
     override fun onDraw(canvas: Canvas) {
         if (cols.isEmpty()) return
-        val topText = d(22f)
+        val topText = d(28f)
         val hasTags = cols.any { it.tag.isNotEmpty() }
-        val bottomText = if (hasTags) d(52f) else d(26f)
+        val bottomText = if (hasTags) d(56f) else d(26f)
         val area = height - topText - bottomText
         val cellH = area / cells
         val gap = d(3f)
@@ -95,7 +97,8 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
             paint.isFakeBoldText = sel
             paint.textSize = d(if (sel) 13f else 11f)
             paint.color = if (sel) sizeSel else sizeOff
-            canvas.drawText(col.sizeText, x, topText + area - lit * cellH - d(6f).coerceAtLeast(0f) + 0f, paint)
+            // every size sits in one row above the columns, never on a cell: over the dark unlit cells it was cramped and, in the light theme, unreadable
+            canvas.drawText(col.sizeText, x, topText - d(10f), paint)
             paint.textSize = d(if (sel) 14f else 12f)
             paint.color = if (sel) labelSel else labelOff
             canvas.drawText(col.label, x, if (hasTags) topText + area + d(20f) else height - d(6f), paint)
