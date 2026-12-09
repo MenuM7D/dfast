@@ -1320,6 +1320,10 @@ class PlayerActivity : AppCompatActivity() {
     private suspend fun startPlayback() {
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
         if (stage > 0) StartupTrace.mark("reason", lastReason)
+        runCatching {
+            val who = Throwable().stackTrace.drop(1).take(4).joinToString(" <-") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+            android.util.Log.d("DFastPwr", "startPlayback stage=$stage reason=$lastReason caller=$who")
+        }
         // the previous song must not keep playing under the new song's picture and title
         PlaybackService.player?.pause()
         failBox.post { hideFailure() }
