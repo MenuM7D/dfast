@@ -62,15 +62,6 @@ class PlaybackService : MediaSessionService() {
             }
         })
         player = p
-        // TEMP DIAGNOSTIC (2026-12-09): a start that plays and then goes back to paused at 0:00 with the media item
-        // and its duration still in place leaves no trace anywhere - no retry, no release, nothing in the log. Log
-        // every playWhenReady change with its caller so the next starts say who paused it.
-        p.addListener(object : androidx.media3.common.Player.Listener {
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                val who = Throwable().stackTrace.drop(1).take(5).joinToString(" <-") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
-                android.util.Log.d("DFastPwr", "pwr=$playWhenReady reason=$reason state=${p.playbackState} pos=${p.currentPosition} playing=${p.isPlaying} caller=$who")
-            }
-        })
         dfast.app.util.PlayQueue.stateListeners.add(cardRefresh)
         dfast.app.util.PlayQueue.attach(applicationContext, p)
         dfast.app.util.QueueStore.track(applicationContext, p)

@@ -332,17 +332,31 @@ class PlayerActivity : AppCompatActivity() {
     private var lastReason = ""
     private var wdBuffered = 0L
     private var wdRounds = 0
+    /** where the song was when the stream died, so a re-resolved stream continues instead of starting over */
+    private var stalledAt = 0L
     private val watchdog: Runnable = Runnable {
         val p = PlaybackService.player
-        if (p != null && isMine(p.currentMediaItem) && !p.isPlaying && p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_ENDED) {
-            // a slow start that is still filling its buffer is not a failure: wait while the buffer keeps growing (at most 6 x 10 s extra)
-            val b = p.totalBufferedDuration
-            if (p.playbackState == androidx.media3.common.Player.STATE_BUFFERING && b > wdBuffered && wdRounds < 6) {
-                wdBuffered = b; wdRounds++
-                android.util.Log.d("DFastStartup", "watchdog: still buffering (${b}ms), waiting")
-                handler.postDelayed(watchdog, 10_000)
-            } else giveUp("no-progress")
+        if (p == null || !isMine(p.currentMediaItem)) return@Runnable
+        if (p.isPlaying || !p.playWhenReady || p.playbackState == androidx.media3.common.Player.STATE_ENDED) return@Runnable
+        // still resolving (no stream handed to the player yet): not a stall, just give the lookup time
+        if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) {
+            if (wdRounds++ < 8) handler.postDelayed(watchdog, 4_000)
+            return@Runnable
         }
+        // the judgement is whether BYTES ARRIVE, not whether the position moved: a slow connection that is still
+        // filling is left alone, a link that stopped delivering is re-resolved now instead of after 25 seconds
+        val b = p.totalBufferedDuration
+        if (b > wdBuffered) {
+            wdBuffered = b
+            if (wdRounds++ < 6) {
+                android.util.Log.d("DFastStartup", "watchdog: still filling (${b}ms), waiting")
+                handler.postDelayed(watchdog, 4_000)
+            }
+            return@Runnable
+        }
+        stalledAt = p.currentPosition
+        android.util.Log.d("DFastStartup", "watchdog: no bytes at ${stalledAt}ms, re-resolving")
+        giveUp("no-bytes")
     }
 
     /** Nothing played and nothing is filling: start once more from a fresh lookup; only if that was already done, say it failed. */
@@ -462,7 +476,9 @@ class PlayerActivity : AppCompatActivity() {
     private fun watchHealth(p: androidx.media3.common.Player) {
         if (healthOn !== p) { healthOn?.removeListener(healthListener); p.addListener(healthListener); healthOn = p }
         wdBuffered = 0L; wdRounds = 0
-        handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 25_000)
+        // first look after 8 s: a dead link shows itself as "nothing arriving" long before 25 s, and the whole point
+        // is that a listener sees seconds of freeze instead of half a minute
+        handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 8_000)
     }
 
     private fun showFailure() {
@@ -682,6 +698,8 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun retryPlayback(reason: String = "manual") {
         if (qChosen != 0) { qChosen = 0; activePlayer?.let { seekOnReady = it.currentPosition }; Toast.makeText(this, getString(R.string.o_load_fail), Toast.LENGTH_SHORT).show() } // chosen quality failed: back to Auto
+        // a stream that died mid-song comes back where it stopped, never from the beginning
+        if (stalledAt > 2_000) { seekOnReady = stalledAt; stalledAt = 0L }
         hideFailure(); loadFailed = false; following = false
         StreamResolver.forget(openedUrl)
         stage = (stage + 1).coerceAtMost(2); lastReason = reason
@@ -1320,10 +1338,6 @@ class PlayerActivity : AppCompatActivity() {
     private suspend fun startPlayback() {
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
         if (stage > 0) StartupTrace.mark("reason", lastReason)
-        runCatching {
-            val who = Throwable().stackTrace.drop(1).take(4).joinToString(" <-") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
-            android.util.Log.d("DFastPwr", "startPlayback stage=$stage reason=$lastReason caller=$who")
-        }
         // the previous song must not keep playing under the new song's picture and title
         PlaybackService.player?.pause()
         failBox.post { hideFailure() }
