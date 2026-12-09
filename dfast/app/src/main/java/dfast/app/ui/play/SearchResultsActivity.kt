@@ -409,13 +409,14 @@ class SearchResultsActivity : AppCompatActivity() {
         val res = if (engine == "ytsearchmusic") {
             // the music engine is the one that answers nothing, so this one line says which layer is at fault:
             // the response itself (status, size, is the shelf even in it) or the parsing of it
-            val mUrl = svc.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
+            val mQh = svc.searchQHFactory.fromQuery(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
+            val mUrl = svc.searchQHFactory.getUrl(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
             runCatching {
                 val r = NewPipe.getDownloader().get(mUrl, emptyMap<String, List<String>>())
                 val body = r.responseBody ?: ""
                 android.util.Log.d("DFastMusic", "http code=${r.responseCode} bytes=${body.length} shelf=${body.contains("musicShelfRenderer")} initial=${body.contains("initialData")} consent=${body.contains("consent")} signin=${body.contains("Sign in")}")
             }.onFailure { android.util.Log.d("DFastMusic", "http failed ${it.javaClass.simpleName}: ${it.message}") }
-            SearchInfo.getInfo(svc, mUrl)
+            SearchInfo.getInfo(svc, mQh)
         } else if (engine == "scsearch") {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, emptyList(), ""))
         } else {
