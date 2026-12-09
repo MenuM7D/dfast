@@ -12,3 +12,11 @@ build:
                     - touch local.properties
                     - ./gradlew assembleGithubDebug -PdfastAbis=x86_64
                 output_path: app/build/outputs/apk/github/debug/*x86_64*.apk
+        test:
+            android:
+                app_id: 1efcd96d-8bdb-4d89-8181-4bae68cdbb36
+                build_commands:
+                    - touch local.properties
+                    - ./gradlew testGithubDebugUnitTest -PdfastAbis=x86_64
+                    - ./gradlew assembleGithubDebug -PdfastAbis=x86_64
+                output_path: app/build/outputs/apk/github/debug/*x86_64*.apk
