@@ -22,6 +22,8 @@ import dfast.app.util.OrbitColors
 object HomeTabs {
     private var selected = "search"
     fun select(tab: String) { selected = tab }
+    /** the tab he is on, so a search started from it can use that platform */
+    val active: String get() = selected
 
     // the three platforms search offers; the rest are gone from search and from this list
     private val platforms = listOf("YouTube" to true, "YouTube Music" to true, "SoundCloud" to true)

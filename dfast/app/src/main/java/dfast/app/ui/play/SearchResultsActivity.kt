@@ -1298,9 +1298,13 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     }
 
     companion object {
-        fun intent(c: Context, q: String) = Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
-            .putExtra("engine", androidx.preference.PreferenceManager.getDefaultSharedPreferences(c).getString("search_engine", "ytsearch"))
-            .putExtra("audio", dfast.app.util.SearchEngines.isMusicPlatform(c))
+        /** [engine] lets a search follow the tab he is on; without it this behaves exactly as before. */
+        fun intent(c: Context, q: String, engine: String? = null): Intent {
+            val eng = engine ?: androidx.preference.PreferenceManager.getDefaultSharedPreferences(c).getString("search_engine", "ytsearch")
+            return Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
+                .putExtra("engine", eng)
+                .putExtra("audio", dfast.app.util.SearchEngines.isMusicPlatform(eng))
+        }
         fun playlistIntent(c: Context, url: String, name: String, audio: Boolean = false) =
             Intent(c, SearchResultsActivity::class.java).putExtra("playlist_url", url).putExtra("channel_name", name).putExtra("audio", audio)
         fun channelIntent(c: Context, url: String, name: String) =

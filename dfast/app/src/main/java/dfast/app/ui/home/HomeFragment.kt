@@ -525,7 +525,7 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
 
     private fun submitTyped() {
         val typed = searchView!!.editText.text.toString().trim()
-        val engine = sharedPreferences?.getString("search_engine", "ytsearch")
+        val engine = dfast.app.util.TabSearch.engineFor(HomeTabs.active, sharedPreferences?.getString("search_engine", "ytsearch"))
         if (typed.isNotEmpty() && !typed.contains("\n") && !Patterns.WEB_URL.matcher(typed).matches() && !typed.startsWith("http") &&
             (queriesChipGroup?.childCount ?: 0) == 0 &&
             (engine == null || engine == "ytsearch" || engine == "ytsearchmusic" || engine == "scsearch")) {
@@ -539,7 +539,7 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
                     ).insert(typed)
                 }
             }
-            startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed))
+            startActivity(dfast.app.ui.play.SearchResultsActivity.intent(requireContext(), typed, engine))
             searchView!!.hide()
         } else if (typed.isNotEmpty() && !typed.contains("\n") && (queriesChipGroup?.childCount ?: 0) == 0 &&
             (Patterns.WEB_URL.matcher(typed).matches() || typed.startsWith("http"))) {

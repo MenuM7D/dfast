@@ -19,7 +19,10 @@ object SearchEngines {
 
     /** YouTube Music and SoundCloud are music platforms: their search results play as audio only. */
     fun isMusicPlatform(c: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(c).getString("search_engine", DEFAULT) in setOf("ytsearchmusic", "scsearch")
+        isMusicPlatform(PreferenceManager.getDefaultSharedPreferences(c).getString("search_engine", DEFAULT))
+
+    /** The same rule for an engine chosen by the tab rather than by the saved setting. */
+    fun isMusicPlatform(engine: String?): Boolean = engine in setOf("ytsearchmusic", "scsearch")
 
     fun sanitize(c: Context) {
         val p = PreferenceManager.getDefaultSharedPreferences(c)
