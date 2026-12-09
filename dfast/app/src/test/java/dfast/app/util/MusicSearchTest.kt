@@ -80,4 +80,24 @@ class MusicSearchTest {
         assertTrue("and it offers the retry", s.contains("setOnClickListener { load() }"))
         assertFalse("the extractor's own music search is gone from the path", s.contains("MUSIC_SONGS)"))
     }
+
+    @Test fun aMusicRowCarriesAPlayCountAndNoLength() {
+        assertEquals("266K plays", 266_000L, MusicSearch.playsCount("266K plays"))
+        assertEquals("2.5K plays", 2_500L, MusicSearch.playsCount("2.5K plays"))
+        assertEquals("1.2M views", 1_200_000L, MusicSearch.playsCount("1.2M views"))
+        assertEquals("an artist name is not a count", 0L, MusicSearch.playsCount("Lofi Girl"))
+        val rows = MusicSearch.parse(fixture())
+        assertEquals("nine of the ten playable rows carry a play count", 9, rows.count { it.plays > 0 })
+        assertEquals(499_000L, rows.first { it.title.startsWith("3 Hours of Chill Lofi") }.plays)
+        // the same body carries no length anywhere: a length filter would drop every music row
+        assertTrue("a music search row has no duration", rows.all { it.duration.isEmpty() })
+    }
+
+    @Test fun theMusicListIsNotPutThroughTheLengthFilter() {
+        val main = File("src/main").let { if (it.exists()) it else File("app/src/main") }
+        val s = File(main, "java/dfast/app/ui/play/SearchResultsActivity.kt").readText()
+        assertTrue("a music search row has no length, so the length filter that keeps YouTube rows must not run on it",
+            s.contains("if (engine == \"ytsearchmusic\") items.filterIsInstance<StreamInfoItem>()"))
+        assertTrue("the play count the row carries is shown as its count", s.contains("it.viewCount = r.plays"))
+    }
 }

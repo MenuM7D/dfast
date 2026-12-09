@@ -3,8 +3,8 @@ package dfast.app.util
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One playable row of a YouTube Music search. */
-data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String)
+/** One playable row of a YouTube Music search. plays is 0 when the row carried no count. */
+data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String, val plays: Long = 0)
 
 /**
  * The Music tab's search, read from InnerTube's music/search.
@@ -75,6 +75,15 @@ object MusicSearch {
 
     private val durRe = Regex("""^\d{1,2}(:\d{2}){1,2}$""")
     private val noiseRe = Regex("""(views|monthly audience|songs)$""", RegexOption.IGNORE_CASE)
+    private val playsRe = Regex("""^([\d.,]+)\s*([KMB])?\s+(plays|views)$""", RegexOption.IGNORE_CASE)
+
+    /** "266K plays" -> 266000, "2.5K plays" -> 2500, "1.2M views" -> 1200000, anything else -> 0. */
+    fun playsCount(text: String): Long {
+        val m = playsRe.find(text.trim()) ?: return 0
+        val n = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return 0
+        val mul = when (m.groupValues[2].uppercase()) { "K" -> 1_000.0; "M" -> 1_000_000.0; "B" -> 1_000_000_000.0; else -> 1.0 }
+        return (n * mul).toLong()
+    }
 
     private fun row(it: JSONObject): MusicRow? {
         val cols = it.optJSONArray("flexColumns") ?: return null
@@ -86,16 +95,19 @@ object MusicSearch {
         val videoId = titleRun.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
         // a playlist, an artist or an album is not a row this list can play
         if (title.isEmpty() || videoId.length != 11) return null
-        val parts = (if (cols.length() > 1) runs(cols.optJSONObject(1)).orEmpty() else emptyList())
+        // the row's other columns: kind, artist, and either a length or a play count. A search row answers with plays,
+        // never a length, so duration stays empty here and the play count is what the row can show.
+        val parts = (1 until cols.length()).flatMap { i -> runs(cols.optJSONObject(i)).orEmpty() }
             .map { it.optString("text").trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("•") }
+            .filter { it.isNotEmpty() && !it.startsWith("•") && it != "," && it != "&" }
         val duration = parts.firstOrNull { durRe.matches(it) }.orEmpty()
+        val plays = playsCount(parts.firstOrNull { playsRe.matches(it) }.orEmpty())
         // the first part is the kind ("Song", "Video"); the next one that is neither a time nor a count is the artist
         val artist = parts.drop(1).firstOrNull { !durRe.matches(it) && !noiseRe.containsMatchIn(it) }.orEmpty()
         val thumbs = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
             ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
         val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
-        return MusicRow(title, videoId, artist, duration, thumb)
+        return MusicRow(title, videoId, artist, duration, thumb, plays)
     }
 
     private fun runs(col: JSONObject?): List<JSONObject>? {

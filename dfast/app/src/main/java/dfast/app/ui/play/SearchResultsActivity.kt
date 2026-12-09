@@ -419,6 +419,7 @@ class SearchResultsActivity : AppCompatActivity() {
             StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                 it.uploaderName = r.artist
                 it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
+                it.viewCount = r.plays
                 if (r.thumb.isNotEmpty()) runCatching { it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(r.thumb, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM)) }
             }
         }
@@ -456,7 +457,10 @@ class SearchResultsActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         val isLive = { it: StreamInfoItem -> it.streamType == org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM || it.streamType == org.schabi.newpipe.extractor.stream.StreamType.AUDIO_LIVE_STREAM }
         val upMs = { it: StreamInfoItem -> runCatching { it.uploadDate?.offsetDateTime()?.toInstant()?.toEpochMilli() }.getOrNull() }
-        var streams = items.filterIsInstance<StreamInfoItem>().filter {
+        // A Music search row carries no length at all: WEB_REMIX answers with a play count, not a duration. The length
+        // filter that keeps YouTube rows (duration > 0) would therefore drop every music row and leave the page blank.
+        var streams = if (engine == "ytsearchmusic") items.filterIsInstance<StreamInfoItem>()
+        else items.filterIsInstance<StreamInfoItem>().filter {
             if (channelUrl != null || playlistUrl != null) true else dfast.app.util.SearchFilter.keep(kind, it.duration, isLive(it), upMs(it), now)
         }
         if (kind == dfast.app.util.SearchFilter.Kind.RECENT) streams = streams.sortedByDescending { upMs(it) ?: 0L }
