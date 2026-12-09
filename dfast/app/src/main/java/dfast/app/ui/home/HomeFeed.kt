@@ -94,13 +94,8 @@ object HomeFeed {
         // shelves
         val recents = PlayStore.recents(ctx).map { ResultItem(0, it.url, it.title, it.author, it.duration, it.thumb, "youtube", "", emptyList(), "", null) }
         if (mode == "yt") shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_trending), "trending") { trendingItems(ctx) }
-        if (mode == "music") {
-            if (true)
-                musicShelves(ctx, owner, root) { shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_music), "g_music", 0) { dfast.app.util.YtAccountApi.musicHome(ctx).also { dfast.app.util.ArtistText.cleanAll(it) } } }
-            else shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_music), "music") { NewPipeUtil(ctx).search("new music hits").getOrNull() ?: arrayListOf() }
-            shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_mixes), "mixes") { NewPipeUtil(ctx).search("song mix playlist").getOrNull() ?: arrayListOf() }
-            shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_new_releases), "newrel") { NewPipeUtil(ctx).search("new songs this week").getOrNull() ?: arrayListOf() }
-        }
+        // Music tab: Music's own home only. No YouTube searches wearing Music shelf titles; when Music returns nothing the tab says so and offers Retry (MusicTabStateGuardTest).
+        if (mode == "music") musicShelves(ctx, owner, root)
         if (mode == "subs" && dfast.app.util.GoogleAccount.isSignedIn(ctx)) {
             val ck = dfast.app.util.GoogleAccount.shelfCookiesPath(ctx)
             feedList(ctx, owner, root, "g_subsfeed") {
@@ -140,7 +135,7 @@ object HomeFeed {
     private val mCache = HashMap<String, dfast.app.util.YtAccountApi.MPage>()
 
     /** YouTube Music style home: mood chips, then shelves (song shelves as 4-row pages, playlist shelves as cards). Works signed out. */
-    private fun musicShelves(ctx: Context, owner: LifecycleOwner, root: LinearLayout, fallback: () -> Unit) {
+    private fun musicShelves(ctx: Context, owner: LifecycleOwner, root: LinearLayout) {
         val d = ctx.resources.displayMetrics.density
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; tag = 0 }
         root.addView(box, minOf(1, root.childCount))
@@ -201,7 +196,19 @@ object HomeFeed {
             owner.lifecycleScope.launch {
                 val page = mCache[key]?.takeIf { it.shelves.isNotEmpty() } ?: withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) }.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList())) }
                 if (page.shelves.isEmpty()) {
-                    if (params.isEmpty()) { root.removeView(box); fallback() } else { body.removeAllViews(); body.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0) }) }
+                    if (params.isEmpty()) {
+                        // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
+                        body.removeAllViews()
+                        body.addView(TextView(ctx).apply {
+                            text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
+                            setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
+                        })
+                        body.addView(TextView(ctx).apply {
+                            text = ctx.getString(R.string.retry); textSize = 14f; gravity = Gravity.CENTER; setTextColor(OrbitColors.accentText(ctx))
+                            setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
+                            setOnClickListener { mCache.clear(); load("") }
+                        })
+                    } else { body.removeAllViews(); body.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0) }) }
                     return@launch
                 }
                 mCache[key] = page
