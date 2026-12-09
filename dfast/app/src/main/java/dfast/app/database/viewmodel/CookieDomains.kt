@@ -7,6 +7,9 @@ import dfast.app.ui.more.cookies.WebViewActivity
  * a.b.example.co.uk into co.uk and would hand one .co.uk site's cookies to an unrelated
  * .co.uk site. Only strip a label when the host has exactly three of them, so
  * music.youtube.com becomes youtube.com while a.b.example.co.uk keeps its own host.
+ * The tradeoff: a four-label host keeps its own host instead of a parent domain. That costs
+ * nothing for youtube.com, music.youtube.com or m.soundcloud.com, and it is the safe side to
+ * be wrong on, because the other side hands cookies to an unrelated site.
  */
 internal fun parentDomainOf(host: String): String {
     val labels = host.split('.').filter { it.isNotBlank() }
