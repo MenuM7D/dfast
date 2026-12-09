@@ -34,6 +34,10 @@ object PlatformIndicator {
         else -> R.drawable.ic_brand_youtube
     }
 
+    /** The YouTube Music glyph is a ring drawn in the middle half of its viewport, so at the same size it reads about
+     *  half as big as the YouTube and SoundCloud marks. Scaling the view (not the shared drawable) evens the three. */
+    fun evenMark(img: ImageView, value: String) { val k = if (value == YTM) 1.7f else 1f; img.scaleX = k; img.scaleY = k }
+
     /** The platform's name as the app already spells it, from the same array the chips and settings read. */
     fun label(c: Context, value: String): String {
         val names = c.resources.getStringArray(R.array.search_engines)
@@ -63,6 +67,7 @@ object PlatformIndicator {
             // the brand glyphs ship white, which disappears inside the light pill. They follow the page ink through the
             // image tint, the same way the platform chips tinted theirs, so one theme drives every mark on the screen.
             setImageTintList(android.content.res.ColorStateList.valueOf(OrbitColors.ink(c)))
+            evenMark(this, value)
         }, LinearLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()))
         val caret = OIcons.view(c, R.drawable.ic_o_chevron, 12, OrbitColors.inkSoft(c), 0) {}
         caret.rotation = 90f
@@ -76,6 +81,7 @@ object PlatformIndicator {
         (v.getChildAt(0) as? ImageView)?.let {
             it.setImageResource(markRes(value))
             it.setImageTintList(android.content.res.ColorStateList.valueOf(OrbitColors.ink(v.context)))
+            evenMark(it, value)
         }
     }
 
@@ -113,6 +119,7 @@ object PlatformIndicator {
             row.addView(ImageView(c).apply {
                 setImageResource(markRes(value))
                 setImageTintList(android.content.res.ColorStateList.valueOf(OrbitColors.ink(c)))
+                evenMark(this, value)
             }, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
             row.addView(TextView(c).apply {
                 text = label(c, value)
