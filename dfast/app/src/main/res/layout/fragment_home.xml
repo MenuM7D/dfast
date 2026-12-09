@@ -17,27 +17,7 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <HorizontalScrollView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="12dp"
-                android:scrollbars="none">
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/providers"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    app:chipSpacingVertical="-10dp"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-
-            </HorizontalScrollView>
-
-            <View
-                android:id="@+id/chipGroupDivider"
-                style="@style/Widget.DFast.Divider"
-                android:layout_marginStart="0dp" />
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/queries_constraint"

@@ -50,6 +50,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dfast.app.MainActivity
 import dfast.app.R
+import dfast.app.ui.common.PlatformIndicator
 import dfast.app.database.enums.DownloadType
 import dfast.app.database.models.ResultItem
 import dfast.app.database.models.SearchSuggestionItem
@@ -119,8 +120,8 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
     private var syncOrbRef: (() -> Unit)? = null
     private var searchBar: SearchBar? = null
     private var searchView: SearchView? = null
-    private var providersChipGroup: ChipGroup? = null
-    private var chipGroupDivider: View? = null
+    /** the platform indicator inside the search field, on the right: the current platform's mark and a caret */
+    private var platformIndicator: LinearLayout? = null
     private var queriesChipGroup: ChipGroup? = null
     private var searchSuggestionsRecyclerView: RecyclerView? = null
     private var historyHeader: View? = null
@@ -161,6 +162,19 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         //initViews
         searchBar = view.findViewById(R.id.search_bar)
         searchView = view.findViewById(R.id.search_view)
+        // The platform indicator lives inside the search field on the right: the current platform's own mark and a
+        // caret, the menu opening anchored under it. It replaces the row of platform chips that used to sit under
+        // the bar, so Browse sites now sits directly under the field.
+        platformIndicator = PlatformIndicator.view(requireContext(), PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch") { showPlatformMenu() }
+        (searchBar?.parent as? ConstraintLayout)?.let { parent ->
+            val d = resources.displayMetrics.density
+            val lp = ConstraintLayout.LayoutParams(-2, (40 * d).toInt())
+            lp.endToEnd = R.id.search_bar
+            lp.topToTop = R.id.search_bar
+            lp.bottomToBottom = R.id.search_bar
+            lp.marginEnd = (10 * d).toInt()
+            parent.addView(platformIndicator, lp)
+        }
         appBarLayout = view.findViewById(R.id.home_appbarlayout)
         materialToolbar = view.findViewById(R.id.home_toolbar)
         materialToolbar?.let { tb ->
@@ -348,114 +362,25 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         }
     }
 
+    /** The platform menu: anchored under the indicator, the current platform marked. A pick is saved as the app's
+     *  search platform, the same preference the settings screen and the results bar read. */
+    private fun showPlatformMenu() {
+        val v = platformIndicator ?: return
+        PlatformIndicator.showMenu(v, v.tag as? String ?: "ytsearch") { value ->
+            PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putString("search_engine", value).apply()
+            PlatformIndicator.refresh(v, value)
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun initMenu() {
         val queriesConstraint = requireView().findViewById<ConstraintLayout>(R.id.queries_constraint)
         val queriesInitStartBtn = queriesConstraint.findViewById<MaterialButton>(R.id.init_search_query)
         val isRightToLeft = resources.getBoolean(R.bool.is_right_to_left)
 
-        providersChipGroup = searchView!!.findViewById(R.id.providers)
-        // The platform row stays where the layout puts it, at the top of the panel. Everything below it - browse
-        // sites, trending - is a footer item of the suggestions list, so it scrolls with the rows instead of
-        // being pushed off the screen by a long history.
-        searchHomeBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-        searchSuggestionsRecyclerView?.let { list ->
-            val footer = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
-                override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
-                    val box = searchHomeBox ?: LinearLayout(parent.context)
-                    (box.parent as? android.view.ViewGroup)?.removeView(box)
-                    return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(box) {}
-                }
-                override fun getItemCount() = 1
-                override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) = Unit
-            }
-            list.adapter = androidx.recyclerview.widget.ConcatAdapter(searchSuggestionsAdapter, footer)
-        }
-        dfast.app.util.SearchEngines.sanitize(requireContext())
-        val providers = resources.getStringArray(R.array.search_engines)
-        val providersValues = resources.getStringArray(R.array.search_engines_values).toMutableList()
+        // The panel's top is now the suggestions list: the platform row that used to sit above it is gone, so
+        // Browse sites (a footer item of that list) sits directly under the search field.
 
-        for(i in providersValues.indices){
-            val provider = providers[i]
-            val providerValue = providersValues[i]
-            val tmp = layoutinflater!!.inflate(R.layout.filter_chip, providersChipGroup, false) as Chip
-            tmp.text = provider
-            tmp.id = i
-            tmp.tag = providersValues[i]
-            // one chip look on both rows, and the checked chip keeps the accent fill in both themes: the fill, the
-            // border, the label and the brand mark all follow the chip's own checked state, so a pick repaints itself
-            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            val accentFill = android.content.res.ColorStateList(states, intArrayOf(
-                0xFF9D86FF.toInt(), dfast.app.util.OrbitColors.glass2(requireContext())))
-            val border = android.content.res.ColorStateList(states, intArrayOf(
-                0xFF9D86FF.toInt(), dfast.app.util.OrbitColors.stroke(requireContext())))
-            val label = android.content.res.ColorStateList(states, intArrayOf(
-                0xFF14102E.toInt(), dfast.app.util.OrbitColors.ink(requireContext())))
-            tmp.chipBackgroundColor = accentFill
-            tmp.chipStrokeWidth = 1f * resources.displayMetrics.density
-            tmp.chipStrokeColor = border
-            tmp.setTextColor(label)
-            tmp.chipIconTint = label
-            tmp.checkedIconTint = label
-            // each platform carries its own brand mark beside the name
-            val glyph = when (providerValue) {
-                "ytsearch" -> "youtube"
-                "ytsearchmusic" -> "youtubemusic"
-                "scsearch" -> "soundcloud"
-                else -> ""
-            }
-            if (glyph.isNotEmpty()) {
-                val res = resources.getIdentifier("ic_brand_$glyph", "drawable", requireContext().packageName)
-                if (res != 0) {
-                    // The mark is tinted on the drawable itself: the Chip's icon tints did not survive the
-                    // checked-icon swap, so a selected chip kept the drawable's own white fill and drew a white
-                    // mark on the accent pill while the label beside it was #14102E.
-                    fun brandMark(): android.graphics.drawable.Drawable? =
-                        androidx.core.content.ContextCompat.getDrawable(requireContext(), res)?.mutate()?.let { d ->
-                            androidx.core.graphics.drawable.DrawableCompat.wrap(d).also { w ->
-                                androidx.core.graphics.drawable.DrawableCompat.setTintList(w, label)
-                            }
-                        }
-                    tmp.chipIcon = brandMark()
-                    tmp.isChipIconVisible = true
-                    tmp.chipIconSize = 16f * resources.displayMetrics.density
-                    // A checkable chip swaps in a tick when it is selected. Keep the platform's own mark instead,
-                    // so the selected chip is the same logo tinted for the selected state in either theme.
-                    tmp.checkedIcon = brandMark()
-                    // belt and braces: the same state list on the chip's own tints, so the mark is the accent ink
-                    // whether the Chip applies its tint list or the drawable keeps its own
-                    tmp.chipIconTint = label
-                    tmp.checkedIconTint = label
-                }
-            }
-
-            tmp.setOnClickListener {
-                val editor = sharedPreferences?.edit()
-                editor?.putString("search_engine", providerValue)
-                editor?.apply()
-
-            }
-
-            providersChipGroup?.addView(tmp)
-        }
-
-        // A Chip resolves a state-list icon tint against the icon drawable's own state, which never carries
-        // state_checked, so a selected chip kept drawing its brand mark in the plain ink colour - white on the
-        // accent pill in dark. Paint the marks from the chip's own checked state instead: on every check change
-        // and once after the row is built.
-        fun paintChipMarks() {
-            val group = providersChipGroup ?: return
-            for (i in 0 until group.childCount) {
-                val c = group.getChildAt(i) as? Chip ?: continue
-                val col = if (c.isChecked) 0xFF14102E.toInt() else dfast.app.util.OrbitColors.ink(requireContext())
-                c.chipIconTint = android.content.res.ColorStateList.valueOf(col)
-                c.checkedIconTint = android.content.res.ColorStateList.valueOf(col)
-            }
-        }
-        providersChipGroup?.setOnCheckedStateChangeListener { _, _ -> paintChipMarks() }
-        providersChipGroup?.post { paintChipMarks() }
-
-        chipGroupDivider = requireView().findViewById(R.id.chipGroupDivider)
 
         // Recent searches are rows in the suggestions list, with their label and trash pinned above the list
         // so the header cannot scroll away from them.
@@ -499,24 +424,9 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
                     android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                         android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 )
-                val currentProvider = sharedPreferences?.getString("search_engine", "ytsearch")
-                providersChipGroup?.children?.forEach {
-                    val tmp = providersChipGroup?.findViewById<Chip>(it.id)
-                    if (tmp?.tag?.equals(currentProvider) == true) {
-                        tmp.isChecked = true
-                        return@forEach
-                    }
-                }
-                // the mark, the label and the fill are state lists set when each chip is built, so a pick repaints
-                // the whole chip and nothing here has to re-tint it
-
-                if (Patterns.WEB_URL.matcher(searchBar!!.text.toString()).matches() && searchBar!!.text.isNotBlank()){
-                    providersChipGroup?.visibility = GONE
-                    chipGroupDivider?.visibility = GONE
-                }else{
-                    providersChipGroup?.visibility = VISIBLE
-                    chipGroupDivider?.visibility = VISIBLE
-                }
+                // the indicator follows the platform the app is set to, including one picked in the results bar
+                val currentProvider = PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch"
+                platformIndicator?.let { PlatformIndicator.refresh(it, currentProvider) }
 
                 updateSearchViewItems(searchView!!.editText.text.toString())
                 refreshSearchHome()
@@ -856,13 +766,6 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
 
             searchSuggestionsAdapter?.submitList(combinedList)
 
-            if (Patterns.WEB_URL.matcher(searchView!!.editText.text).matches()){
-                providersChipGroup?.visibility = GONE
-                chipGroupDivider?.visibility = GONE
-            }else{
-                providersChipGroup?.visibility = VISIBLE
-                chipGroupDivider?.visibility = VISIBLE
-            }
         }
 
     }
