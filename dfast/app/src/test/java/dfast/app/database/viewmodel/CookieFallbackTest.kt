@@ -48,7 +48,7 @@ class CookieFallbackTest {
 
     // the parser below stands in for Android's Uri: it only finds a host when a scheme is present
     private fun schemeOnlyHost(u: String): String? =
-        if (u.contains("://")) u.substringAfter("://").ifBlank { null } else null
+        if (u.contains("://")) u.substringAfter("://").substringBefore('/').ifBlank { null } else null
 
     @Test fun aBareHostIsRetriedWithASchemeInsteadOfFailing() {
         val seen = mutableListOf<String>()

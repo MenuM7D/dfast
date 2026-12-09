@@ -1,21 +1,27 @@
-<!-- whatsnew-for: 1.0.5.3-beta -->
+<!-- whatsnew-for: 1.0.5.4-beta -->
 <!-- whatsnew:ar -->
-- البحث يعرض الآن ثلاث منصّات فقط: يوتيوب، ويوتيوب ميوزك، وساوند كلاود، وأُزيلت بقيّة المنصّات من شاشة البحث ومن إعداد محرّك البحث الافتراضي.
-- عند اختيار يوتيوب ميوزك أو ساوند كلاود، يُفتح أيّ نتيجة من نتائج البحث في وضع الصوت فقط كما في تبويب الموسيقى، ويبقى يوتيوب على الفيديو.
-- أسماء المواقع في صفّ "تصفح المواقع" صارت في وسط كلّ أيقونة تحتها، بلا خروج على الأيقونة المجاورة ولا قصّ.
-- صفّ المنصّات انتقل إلى أعلى شاشة البحث فوق عمليات البحث الأخيرة، وكلّ منصّة صار معها شعارها إلى جانب الاسم.
-- البحث على يوتيوب ميوزك وساوند كلاود يجري بمحرّك كلّ منصّة نفسها، وتظهر النتائج في شاشة النتائج بغلاف مربّع.
-- شريحة البحث على جوجل في شاشة النتائج صارت تحمل اسمها مكتوبًا، ويظهر بلغة التطبيق في كل اللغات المدعومة.
-- تحسينات في الوضع الفاتح على شاشة الرئيسية وشاشة النتائج.
-- مشكلة معروفة: قد تظهر صفحة نتائج البحث أغمق قليلًا من بقيّة الشاشات في الوضع الفاتح، والعمل جارٍ على إصلاحها.
+- شريط التبويبات السفلي صار يعتمد على العلامات وحدها، واسم التبويب المفتوح يظهر تحتها، بمسافات موزّنة على العرض الكامل.
+- تبويب الموسيقى يعرض محتواه الحقيقي: رفّ "استمع مرة أخرى" من سجلّ الصوت الخاص بك، ورقائق المزاج تبقى ظاهرة حتى لو تعذّر تحميل أيّ رفّ.
+- تبويب ساوند كلاود فيه رفّ مخططات خاص به من ساوند كلاود نفسها، وحالته الفارغة تسمّي سبب التعذّر والإجراء الذي يعمل بدلًا من دعوتك إلى تسجيل الدخول.
+- البحث يتبع التبويب: يوتيوب يبحث في يوتيوب، والموسيقى في يوتيوب ميوزك، وساوند كلاود في ساوند كلاود، وبقيّة التبويبات تحتفظ بالمنصّة المحفوظة.
+- صفّ المنصّات انتقل إلى أعلى شاشة البحث، وكلّ منصّة معها شعارها الحقيقي بألوانه.
+- شعار التطبيق الجديد في أعلى بطاقة التنزيل السريعة وفي أعلى الورقة الكاملة.
+- الخطّ المائل صار خطًّا حقيقيًّا بدل الميل المصطنع، فلا يُقصّ طرف الحرف.
+- إصلاح: تصدير ملفات تعريف الارتباط يقبل نطاقًا مكتوبًا بلا https، ولا يفشل عليه.
+- إصلاحات في الوضع الفاتح: بطاقة التنزيل المتعدّد، ومخطّط الجودة، ورقاقة التبويب.
+- حدّ من الخدمة: بعض مقاطع مخططات ساوند كلاود محميّة بحقوق رقمية ولا يمكن تنزيلها، والتطبيق يعلن فشلها بوضوح ولا يترك ملفًّا ناقصًا.
+- سطر الكلمات المتفاعل ونقطة الغناء مبنيّان، ويُحكَم عليهما على هاتفك مع مقطع يعمل، لأن المحاكي بلا ساعة صوت.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Search now offers three platforms only: YouTube, YouTube Music and SoundCloud. Every other platform is gone from the search screen and from the default search engine setting.
-- With YouTube Music or SoundCloud selected, any result from the search results opens in audio mode, as it does from the Music tab; YouTube still opens video.
-- The site names under the icons in the browse-sites row are now centred under their own icon, with nothing running into the next tile and nothing cut off.
-- The platform row moved to the top of the search screen, above recent searches, and each platform now carries its own mark beside its name.
-- Searching YouTube Music or SoundCloud now runs on that platform's own search engine and shows its results in the results screen with square artwork.
-- The Google search chip on the results screen now carries its label, shown in the app's language in every supported language.
-- Light-theme improvements on the home screen and the results screen.
-- Known issue: the search results screen can appear slightly darker than the rest of the app in light theme. A fix is in progress.
+- The bottom tab bar now uses the marks alone, with the open tab's label under it and the spacing evened out across the full width.
+- The Music tab shows real content again: a Listen again shelf from your own audio history, and the mood chips stay put even when no shelf loads.
+- The SoundCloud tab has its own charts shelf from SoundCloud, and its empty state names the reason and the action that works instead of sending you to a sign-in page.
+- Search follows the tab: YouTube searches YouTube, Music searches YouTube Music, SoundCloud searches SoundCloud, and the other tabs keep the platform you saved.
+- The platform row moved to the top of the search screen, and each platform carries its real brand mark in its own colours.
+- The new app wordmark sits at the top of the quick download card and the full sheet.
+- The italic face is a real font now rather than a synthetic slant, so the letter's edge is no longer trimmed.
+- Fix: exporting cookies accepts a domain typed without https instead of failing on it.
+- Light-theme fixes: the multiple-download card, the quality chart and the tab chip.
+- Service limit: some SoundCloud chart tracks are DRM protected and cannot be downloaded. The app reports the failure plainly and leaves no half-written file.
+- The interactive lyrics line fill and the singing dot are built, and can only be judged on your phone with a track playing, since the emulator has no audio clock.
 <!-- /whatsnew -->
