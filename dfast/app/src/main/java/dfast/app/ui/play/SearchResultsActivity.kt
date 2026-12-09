@@ -161,7 +161,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             suggestQuery = ""
             closeSuggest()
             val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-            imm?.hideSoftInputFromWindow(windowToken, 0)
+            imm?.hideSoftInputFromWindow(queryBox.windowToken, 0)
             queryBox.clearFocus()
             root.requestFocus()
             android.util.Log.d("DFastSearch", "results X idle hasFocus=" + queryBox.hasFocus())
@@ -258,7 +258,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             itemAnimator = null
             setPadding(0, dp(6), 0, dp(24))
             visibility = View.GONE
-            setBackgroundColor(OrbitColors.get(this@SearchResultsActivity, com.google.android.material.R.attr.colorSurface, 0xFF14121E.toInt()))
+            setBackgroundResource(R.drawable.bg_orbit)
         }
         content.addView(suggestRecycler, FrameLayout.LayoutParams(-1, -1))
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
