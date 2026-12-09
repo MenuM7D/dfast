@@ -33,4 +33,18 @@ class ForegroundWindowTest {
         // every start of the service runs through onStartCommand, and the paths that need it reach ensureForeground
         assertTrue(service.contains("ensureForeground()"))
     }
+
+    /**
+     * A start that is still in flight must not be torn down by the net. A stalled stream never reaches ready and
+     * never errors, so the player screen's own retry (a fresh link at 25 s) is the only thing that can save it; the
+     * net used to stop the service at 20 s and leave the screen dead at 0:00 with a play button that did nothing.
+     */
+    @Test fun theStartNetGivesARetryRoomBeforeItStopsTheService() {
+        val net = service.indexOf("private fun armStartNet(")
+        assertTrue("the net is a bounded re-check", net >= 0)
+        assertTrue("every start arms it", service.contains("armStartNet(0)"))
+        val body = service.substring(net)
+        assertTrue("a start in flight is re-checked, not stopped", body.contains("inFlight && round < 2"))
+        assertTrue("the re-check reaches past the player's 25 s retry", body.contains("armStartNet(round + 1)"))
+    }
 }

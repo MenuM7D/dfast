@@ -182,9 +182,20 @@ class PlaybackService : MediaSessionService() {
         if ((player?.mediaItemCount ?: 0) > 0) {
             runCatching { postCard() }.onFailure { android.util.Log.w("DFastPlay", "card after foreground failed: $it") }
         }
-        // if nothing starts playing (error, no focus), do not leave the service hanging
+        // if nothing starts playing (error, no focus), do not leave the service hanging. A start that is still in
+        // flight is not "nothing": a stream that stalls never reaches ready and never errors either, so the player
+        // screen's own retry (a fresh link at 25 s) is the only thing that can save it - and this check used to stop
+        // the service under it at 20 s, leaving the screen dead at 0:00 with a play button that did nothing. The net
+        // now re-checks twice (20 s, 40 s, 60 s) while a start is in flight, then applies the same rule as before.
+        armStartNet(0)
+    }
+
+    /** The start net, bounded: two re-checks for a start that is still in flight, then the original decision. */
+    private fun armStartNet(round: Int) {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             val p = player
+            val inFlight = p != null && p.mediaItemCount > 0 && !p.isPlaying && p.playbackState != Player.STATE_ENDED
+            if (inFlight && round < 2) { armStartNet(round + 1); return@postDelayed }
             if ((p == null || p.playbackState == Player.STATE_IDLE) && !dfast.app.util.PlayChain.navigating()) {
                 stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
             }
