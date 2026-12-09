@@ -13,7 +13,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.preference.PreferenceManager
-import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import dfast.app.R
 import dfast.app.util.GoogleAccount
@@ -74,19 +73,15 @@ object HomeTabs {
         }
         tabs.forEach { (k, label) ->
             val pill = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val mark = ImageView(ctx).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                val res = when (k) {
-                    "yt" -> R.drawable.ic_brand_youtube_color
-                    "music" -> R.drawable.ic_brand_youtubemusic_color
-                    "sc" -> R.drawable.ic_brand_soundcloud_color
-                    "subs" -> R.drawable.ti_rss
-                    "more" -> R.drawable.ti_dots
-                    else -> R.drawable.ti_search
-                }
-                setImageDrawable(ContextCompat.getDrawable(ctx, res))
-                // the brand marks keep their own colours; the plain glyphs take the ink colour
-                if (k != "yt" && k != "music" && k != "sc") setColorFilter(OrbitColors.ink(ctx))
+            // the brand marks keep their own colours; the plain glyphs are drawn through OIcons so the
+            // repo's one-icon-colour rule holds (no code-side tint of our own)
+            val mark: ImageView = when (k) {
+                "yt" -> ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageResource(R.drawable.ic_brand_youtube_color) }
+                "music" -> ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageResource(R.drawable.ic_brand_youtubemusic_color) }
+                "sc" -> ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER; setImageResource(R.drawable.ic_brand_soundcloud_color) }
+                "subs" -> dfast.app.util.OIcons.view(ctx, R.drawable.ti_rss, 18, OrbitColors.ink(ctx), 0)
+                "more" -> dfast.app.util.OIcons.view(ctx, R.drawable.ti_dots, 18, OrbitColors.ink(ctx), 0)
+                else -> dfast.app.util.OIcons.view(ctx, R.drawable.ti_search, 18, OrbitColors.ink(ctx), 0)
             }
             val tv = TextView(ctx).apply {
                 text = label; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
