@@ -1231,7 +1231,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val id = info.id ?: return
         chanHomeProbing = true
         lifecycleScope.launch {
-            val p = withContext(Dispatchers.IO) { runCatching { dfast.app.util.ChannelBrowse.channelHome(id, info.name ?: "") }.getOrNull() }
+            val p = withContext(Dispatchers.IO) {
+                val a = runCatching { dfast.app.util.ChannelBrowse.channelHome(id, info.name ?: "") }.getOrNull()
+                if (a != null && (a.streams.isNotEmpty() || a.albums.isNotEmpty())) a
+                else runCatching { dfast.app.util.ChannelBrowse.channelPage(info.url ?: channelUrl ?: ("https://www.youtube.com/channel/" + id), info.name ?: "") }.getOrNull()
+            }
             if (my != job) return@launch
             chanHomeProbing = false
             if (p != null && (p.streams.isNotEmpty() || p.albums.isNotEmpty())) chanHomeParsed = p
@@ -1351,7 +1355,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed } || chanHomeProbing ||
             chanTabs.any { it.key == "topic" && (it.loading || !it.loaded) && !it.failed }
         if (pending) body.addView(statusLine("…"))
-        else if (!any) body.addView(statusLine(getString(R.string.o_no_results) + "\n[dbg tabs=" + (chanInfo?.tabs?.size ?: -1) + " id=" + (chanInfo?.id ?: "null") + " f=" + (chanInfo?.tabs?.joinToString(",") { it.contentFilters.firstOrNull() ?: "?" } ?: "") + " topic=" + (chanTabs.firstOrNull { it.key == "topic" }?.let { "s" + it.streams.size + "p" + it.playlists.size + (if (it.failed) "F" else "") + (if (it.loaded) "L" else "-") } ?: "none") + " browse=" + (chanHomeParsed?.let { "s" + it.streams.size + "a" + it.albums.size } ?: "null") + " code=" + dfast.app.util.ChannelBrowse.dbgCode + " len=" + dfast.app.util.ChannelBrowse.dbgLen + " err=" + (dfast.app.util.ChannelBrowse.dbgErr ?: "-") + "]"))
+        else if (!any) body.addView(statusLine(getString(R.string.o_no_results)))
     }
 
     companion object {

@@ -152,20 +152,13 @@ object ChannelBrowse {
         return if (l != null && po != null && o != null) listOf(l, po, o) else null
     }
 
-    @Volatile var dbgLen = -1
-    @Volatile var dbgErr: String? = null
-    @Volatile var dbgCode = -1
-
     private fun post(body: JSONObject): JSONObject? = try {
         val ctx = JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260101.00.00").put("hl", "en").put("gl", "US"))
         body.put("context", ctx)
         val h = mapOf("Content-Type" to listOf("application/json"), "Origin" to listOf("https://www.youtube.com"))
         val r = NewPipe.getDownloader().post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", h, body.toString().toByteArray(Charsets.UTF_8))
-        dbgCode = r.responseCode()
-        val raw = r.responseBody()
-        dbgLen = raw.length
-        if (r.responseCode() == 200) JSONObject(raw) else null
-    } catch (e: Exception) { dbgErr = e.javaClass.simpleName + ":" + (e.message ?: "").take(40); null }
+        if (r.responseCode() == 200) JSONObject(r.responseBody()) else null
+    } catch (e: Exception) { null }
 
     /** First page of a tab. The caller must use English text (hl=en) so the chip labels match. */
     fun tab(channelId: String, params: String, author: String = ""): Parsed? =
@@ -177,4 +170,37 @@ object ChannelBrowse {
     /** The channel's own home page, for a channel whose extractor tabs hold nothing to show. */
     fun channelHome(channelId: String, author: String = ""): Parsed? =
         post(JSONObject().put("browseId", channelId))?.let { parse(it, author) }
+
+    /** The first complete JSON object starting at [start], or null. */
+    private fun jsonAt(html: String, start: Int): String? {
+        var depth = 0
+        var inStr = false
+        var esc = false
+        for (k in start until html.length) {
+            val c = html[k]
+            if (inStr) {
+                if (esc) esc = false else if (c == '\\') esc = true else if (c == '"') inStr = false
+                continue
+            }
+            when (c) {
+                '"' -> inStr = true
+                '{' -> depth++
+                '}' -> { depth--; if (depth == 0) return html.substring(start, k + 1) }
+            }
+        }
+        return null
+    }
+
+    /**
+     * The channel page as YouTube serves it, for a channel whose extractor tabs are empty: the shelf data sits in the
+     * page's own ytInitialData. Never throws; anything unexpected gives null.
+     */
+    fun channelPage(url: String, author: String = ""): Parsed? = try {
+        val headers = mapOf("Accept-Language" to listOf("en-US,en;q=0.9"), "User-Agent" to listOf("Mozilla/5.0"))
+        val r = NewPipe.getDownloader().get(url, headers)
+        val html = if (r.responseCode() == 200) r.responseBody() else ""
+        val i = html.indexOf("ytInitialData")
+        val j = if (i >= 0) html.indexOf('{', i) else -1
+        if (j < 0) null else jsonAt(html, j)?.let { parse(JSONObject(it), author) }
+    } catch (e: Exception) { null }
 }
