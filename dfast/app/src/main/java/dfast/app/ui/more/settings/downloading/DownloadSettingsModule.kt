@@ -261,14 +261,14 @@ object DownloadSettingsModule : SettingModule {
                     summary = if (value.isNullOrBlank()) {
                         s
                     }else {
-                        "${s}\n[${entries[entryValues.indexOf(value)]}]"
+                        "${s}\n[${entries.getOrElse(entryValues.indexOf(value)) { "" }}]"
                     }
                     isEnabled = !preferences.getBoolean("remember_download_type", false)
                     setOnPreferenceChangeListener { _, newValue ->
                         summary = if ((newValue as String?).isNullOrBlank()) {
                             s
                         }else {
-                            "${s}\n[${entries[entryValues.indexOf(newValue)]}]"
+                            "${s}\n[${entries.getOrElse(entryValues.indexOf(newValue)) { "" }}]"
                         }
                         host.refreshUI()
                         true

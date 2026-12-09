@@ -332,11 +332,11 @@ object GeneralSettingsModule : SettingModule {
             "hide_thumbnails" -> {
                 (pref as MultiSelectListPreference).apply {
                     values.filter { it.isNotBlank() }.apply {
-                        summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                        summary = joinToString(", ") { entries.getOrElse(entryValues.indexOf(it)) { "" } }
                     }
                     setOnPreferenceChangeListener { _, newValues ->
                         (newValues as Set<*>).map { it as String }.filter { it.isNotBlank() }.apply {
-                            summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                            summary = joinToString(", ") { entries.getOrElse(entryValues.indexOf(it)) { "" } }
                         }
                         host.refreshUI()
                         true
@@ -346,11 +346,11 @@ object GeneralSettingsModule : SettingModule {
             "modify_download_card" -> {
                 (pref as MultiSelectListPreference).apply {
                     values.filter { it.isNotBlank() }.apply {
-                        summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                        summary = joinToString(", ") { entries.getOrElse(entryValues.indexOf(it)) { "" } }
                     }
                     setOnPreferenceChangeListener { _, newValues ->
                         (newValues as Set<*>).map { it as String }.filter { it.isNotBlank() }.apply {
-                            summary = joinToString(", ") { entries[entryValues.indexOf(it)] }
+                            summary = joinToString(", ") { entries.getOrElse(entryValues.indexOf(it)) { "" } }
                         }
                         host.refreshUI()
                         true
