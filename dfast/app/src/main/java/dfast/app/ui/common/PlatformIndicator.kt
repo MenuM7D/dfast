@@ -60,9 +60,9 @@ object PlatformIndicator {
         }
         v.addView(ImageView(c).apply {
             setImageResource(markRes(value)); adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER
-            // the brand glyphs are single-path marks, tinted to the page ink the way every other mark in the app is
-            // drawn: untinted they are white and disappear inside the light pill
-            setColorFilter(OrbitColors.ink(c))
+            // the brand glyphs ship white, which disappears inside the light pill. They follow the page ink through the
+            // image tint, the same way the platform chips tinted theirs, so one theme drives every mark on the screen.
+            setImageTintList(android.content.res.ColorStateList.valueOf(OrbitColors.ink(c)))
         }, LinearLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()))
         val caret = OIcons.view(c, R.drawable.ic_o_chevron, 12, OrbitColors.inkSoft(c), 0) {}
         caret.rotation = 90f
@@ -73,7 +73,10 @@ object PlatformIndicator {
     fun refresh(v: LinearLayout, value: String) {
         v.tag = value
         v.contentDescription = label(v.context, value)
-        (v.getChildAt(0) as? ImageView)?.let { it.setImageResource(markRes(value)); it.setColorFilter(OrbitColors.ink(v.context)) }
+        (v.getChildAt(0) as? ImageView)?.let {
+            it.setImageResource(markRes(value))
+            it.setImageTintList(android.content.res.ColorStateList.valueOf(OrbitColors.ink(v.context)))
+        }
     }
 
     fun showMenu(anchor: View, current: String, onPick: (String) -> Unit) {
@@ -107,7 +110,10 @@ object PlatformIndicator {
                 }
                 setOnClickListener { pop.dismiss(); if (!on) onPick(value) }
             }
-            row.addView(ImageView(c).apply { setImageResource(markRes(value)); setColorFilter(OrbitColors.ink(c)) }, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
+            row.addView(ImageView(c).apply {
+                setImageResource(markRes(value))
+                setImageTintList(android.content.res.ColorStateList.valueOf(OrbitColors.ink(c)))
+            }, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
             row.addView(TextView(c).apply {
                 text = label(c, value)
                 textSize = 14f
