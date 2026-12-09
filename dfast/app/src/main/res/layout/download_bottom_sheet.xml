@@ -19,15 +19,32 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <!-- the wordmark: the logo's own letterforms, the D in the brand purple untinted, the rest on the theme ink -->
+            <FrameLayout
                 android:id="@+id/qk_wordmark"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layoutDirection="ltr"
-                android:paddingEnd="4dp"
-                android:text="DFast"
-                android:textSize="17sp"
-                android:textStyle="bold|italic" />
+                android:layout_height="16dp"
+                android:layoutDirection="ltr">
+
+                <ImageView
+                    android:id="@+id/qk_wordmark_ink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="16dp"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_wordmark_sheet_d_ink"
+                    android:tint="?attr/dfastIcon" />
+
+                <ImageView
+                    android:id="@+id/qk_wordmark_mark"
+                    android:layout_width="wrap_content"
+                    android:layout_height="16dp"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_wordmark_sheet_d_mark" />
+            </FrameLayout>
 
             <View
                 android:layout_width="0dp"
@@ -210,14 +227,31 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
-            <TextView
+            <FrameLayout
                 android:id="@+id/full_wordmark"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layoutDirection="ltr"
-                android:text="DFast"
-                android:textSize="15sp"
-                android:textStyle="bold|italic" />
+                android:layout_height="14dp"
+                android:layoutDirection="ltr">
+
+                <ImageView
+                    android:id="@+id/full_wordmark_ink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="14dp"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_wordmark_sheet_d_ink"
+                    android:tint="?attr/dfastIcon" />
+
+                <ImageView
+                    android:id="@+id/full_wordmark_mark"
+                    android:layout_width="wrap_content"
+                    android:layout_height="14dp"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_wordmark_sheet_d_mark" />
+            </FrameLayout>
         </LinearLayout>
 
         <dfast.app.ui.downloadcard.DlHeroView

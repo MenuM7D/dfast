@@ -85,7 +85,7 @@ class PlaylistDownloadSheet : BottomSheetDialogFragment() {
         val card = root.findViewById<View>(R.id.quick_card)
         (card as? LinearLayout)?.minimumHeight = (dm.heightPixels * 0.82f).toInt()
         root.post { runCatching { val b = BottomSheetBehavior.from(root.parent as View); b.skipCollapsed = true; b.state = BottomSheetBehavior.STATE_EXPANDED } }
-        listOf(R.id.qk_wordmark).forEach { id -> root.findViewById<TextView>(id)?.let { tv -> val sp = android.text.SpannableString("DFast"); sp.setSpan(android.text.style.ForegroundColorSpan(0xFF8E7CFF.toInt()), 0, 1, 0); tv.text = sp } }
+        listOf(R.id.qk_wordmark).forEach { id -> (root.findViewById<View>(id) as? TextView)?.let { tv -> val sp = android.text.SpannableString("DFast"); sp.setSpan(android.text.style.ForegroundColorSpan(0xFF8E7CFF.toInt()), 0, 1, 0); tv.text = sp } } // no-op now: the header draws the logo artwork
         val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val dl = root.findViewById<TextView>(R.id.qk_download)
         dl.background = SpeedBg(0xFF8E7CFF.toInt(), 0xFF14102E.toInt(), rtl, dm.density)

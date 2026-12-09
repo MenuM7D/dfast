@@ -927,8 +927,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val quickCard = view.findViewById<View>(R.id.quick_card)
         val full = view.findViewById<View>(R.id.full_content)
         val back = view.findViewById<View>(R.id.full_back)
-        wordmark(view.findViewById(R.id.full_wordmark))
-        wordmark(view.findViewById(R.id.qk_wordmark))
+        (view.findViewById<View>(R.id.full_wordmark) as? TextView)?.let { wordmark(it) } // the header draws the logo artwork now, not text
+        (view.findViewById<View>(R.id.qk_wordmark) as? TextView)?.let { wordmark(it) }
         val isUrl = Patterns.WEB_URL.matcher(result.url).matches()
         quickActive = currentDownloadItem == null && type != DownloadType.command && isUrl && !disableUpdateData
         if (!quickActive) {
