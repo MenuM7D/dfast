@@ -145,6 +145,17 @@ object HomeFeed {
         box.addView(chipScroll); box.addView(body)
         val signedIn = dfast.app.util.GoogleAccount.isSignedIn(ctx)
         var selected = ""
+        var recentSongs: List<ResultItem> = emptyList()
+        /** His own history: the one Music shelf that needs no network, so the tab is never empty for no reason. */
+        fun localShelf() {
+            if (recentSongs.isEmpty()) return
+            body.addView(TextView(ctx).apply {
+                text = ctx.getString(R.string.o_recently_played); setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+            })
+            songRows(ctx, body, recentSongs)
+        }
         fun skeleton() {
             body.removeAllViews()
             repeat(4) { i ->
@@ -159,6 +170,7 @@ object HomeFeed {
                 text = ctx.getString(R.string.o_music_signin_note); textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx))
                 setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
             })
+            localShelf()
             val dev = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
             page.shelves.forEach { sh ->
                 if (dev) body.addView(TextView(ctx).apply { // Developer mode: what the parser made of this shelf (to read an empty or missing shelf from a screenshot)
@@ -196,11 +208,21 @@ object HomeFeed {
             owner.lifecycleScope.launch {
                 val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) } }
                 val page = mCache[key]?.takeIf { it.shelves.isNotEmpty() } ?: res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
+                if (recentSongs.isEmpty()) recentSongs = withContext(Dispatchers.IO) { runCatching {
+                    dfast.app.database.DBManager.getInstance(ctx).historyDao.getAllHistoryList()
+                        .filter { it.type == dfast.app.database.enums.DownloadType.audio }
+                        .sortedByDescending { it.time }
+                        .distinctBy { it.url }
+                        .take(12)
+                        .map { h -> ResultItem(id = 0, url = h.url, title = h.title, author = h.author, duration = h.duration,
+                            thumb = h.thumb, website = h.website, playlistTitle = "", formats = emptyList(), urls = "", chapters = null) }
+                }.getOrDefault(emptyList()) }
                 val devMode = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
                 if (page.chips.isNotEmpty()) chipsCache = page.chips
                 if (page.shelves.isEmpty()) {
                     // chips that came back are real navigation, so keep them reachable even when no shelf arrived
                     if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p -> load(p) }
+                    localShelf()
                     if (params.isEmpty()) {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
                         body.removeAllViews()
