@@ -40,6 +40,14 @@ class MusicSearchTest {
         assertFalse("the artist row is not a playable row", rows.any { it.title == "Lofi Girl" && it.videoId.isEmpty() })
     }
 
+    @Test fun aPlaylistRowIsSkippedEvenThoughItCarriesItsFirstSongsId() {
+        val rows = MusicSearch.parse(fixture())
+        // the captured body has three playlist rows, and each one carries playlistItemData with its first song's id:
+        // taking that id would open one song instead of the list the row names
+        assertTrue("no playlist row may become a playable row", rows.none { it.title == "Lofi Loft" })
+        assertEquals("exactly the rows whose title points at one video", 10, rows.size)
+    }
+
     @Test fun itemsWithNothingParsedIsAParserFailureNotNoResults() {
         assertFalse("a body that parses is not a failure", MusicSearch.isParserFailure(fixture()))
         // the same body with the row containers present but their columns gone: items there, nothing parsed

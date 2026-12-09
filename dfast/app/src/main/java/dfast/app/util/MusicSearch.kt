@@ -67,8 +67,9 @@ object MusicSearch {
         if (cols.length() == 0) return null
         val titleRun = runs(cols.optJSONObject(0))?.firstOrNull() ?: return null
         val title = titleRun.optString("text").trim()
+        // only a row that points at one video: a playlist row carries the id of its first song, and playing that would
+        // open the song instead of the list the row names
         val videoId = titleRun.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
-            .ifEmpty { it.optJSONObject("playlistItemData")?.optString("videoId").orEmpty() }
         // a playlist, an artist or an album is not a row this list can play
         if (title.isEmpty() || videoId.length != 11) return null
         val parts = (if (cols.length() > 1) runs(cols.optJSONObject(1)).orEmpty() else emptyList())
