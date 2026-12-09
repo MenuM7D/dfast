@@ -107,6 +107,8 @@
             <Button
                 android:id="@+id/bottomsheet_schedule_button"
                 style="@style/Widget.Material3.Button.IconButton.Filled"
+                app:backgroundTint="?attr/orbitGlass2"
+                app:iconTint="?attr/orbitInk"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
@@ -119,6 +121,8 @@
             <Button
                 android:id="@+id/bottomsheet_download_button"
                 style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                app:backgroundTint="?attr/orbitGlass2"
+                app:iconTint="?attr/orbitInk"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:autoLink="all"
@@ -166,6 +170,8 @@
             <Button
                 android:id="@+id/bottomsheet_ok_button"
                 style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                app:backgroundTint="?attr/orbitGlass2"
+                app:iconTint="?attr/orbitInk"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:autoLink="all"
@@ -235,6 +241,8 @@
                     android:id="@+id/selectRangeBtn"
                     android:visibility="gone"
                     style="@style/Widget.Material3.Button.IconButton"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/select_between"
@@ -247,6 +255,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/selectItemsOpenBtn"
                     style="@style/Widget.Material3.Button.IconButton"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/select"
@@ -258,6 +268,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/sortBtn"
                     style="@style/Widget.Material3.Button.IconButton"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/sort_by"
@@ -270,6 +282,8 @@
                     android:id="@+id/selectItemsMenu"
                     android:visibility="gone"
                     style="@style/Widget.Material3.Button.IconButton"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/settings"
@@ -316,6 +330,8 @@
                 <Button
                     android:id="@+id/adv_led_apply"
                     style="@style/Widget.Material3.Button.TonalButton"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/ok" />

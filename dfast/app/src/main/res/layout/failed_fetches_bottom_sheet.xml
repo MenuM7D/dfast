@@ -40,6 +40,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/delete_all_failed"
             style="@style/Widget.Material3.Button.IconButton.Filled"
+            app:backgroundTint="?attr/orbitGlass2"
+            app:iconTint="?attr/orbitInk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
@@ -50,6 +52,8 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/retry_all"
             style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+            app:backgroundTint="?attr/orbitGlass2"
+            app:iconTint="?attr/orbitInk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:elevation="0dp"

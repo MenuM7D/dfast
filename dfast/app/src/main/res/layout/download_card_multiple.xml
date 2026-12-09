@@ -60,7 +60,7 @@
             android:adjustViewBounds="true"
             android:layout_marginTop="7dp"
             android:layout_marginStart="10dp"
-            android:background="?attr/colorSurfaceVariant"
+            android:background="?attr/orbitGlass"
             android:scaleType="centerCrop"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintDimensionRatio="H,16:9"

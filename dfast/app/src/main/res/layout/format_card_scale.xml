@@ -14,7 +14,7 @@
     app:cardBackgroundColor="?attr/orbitGlass"
     app:cardCornerRadius="22dp"
     app:cardElevation="0dp"
-    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeColor="?attr/orbitStroke"
     app:strokeWidth="1dp">
 
     <LinearLayout

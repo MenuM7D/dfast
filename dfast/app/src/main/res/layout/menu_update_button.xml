@@ -13,9 +13,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:backgroundTint="?attr/colorPrimaryContainer"
+        android:backgroundTint="?attr/orbitGlass2"
         android:text="@string/update"
-        android:textColor="?attr/colorOnPrimaryContainer"
+        android:textColor="?attr/orbitInk"
         app:icon="@drawable/ic_down"
-        app:iconTint="?attr/colorOnPrimaryContainer" />
+        app:iconTint="?attr/orbitInk" />
 </FrameLayout>

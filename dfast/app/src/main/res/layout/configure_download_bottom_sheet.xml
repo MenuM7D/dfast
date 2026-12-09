@@ -48,6 +48,8 @@
             <Button
                 android:id="@+id/bottom_sheet_ok"
                 style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                app:backgroundTint="?attr/orbitGlass2"
+                app:iconTint="?attr/orbitInk"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:autoLink="all"
@@ -102,6 +104,7 @@
             <Button
                 android:id="@+id/bottom_sheet_link"
                 style="@style/Widget.Material3.Button.TextButton.Icon"
+                app:iconTint="?attr/orbitInk"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_margin="10dp"
@@ -117,6 +120,8 @@
             <Button
                 android:id="@+id/bottomsheet_incognito"
                 style="@style/Widget.Material3.Button.IconButton.Filled"
+                app:backgroundTint="?attr/orbitGlass2"
+                app:iconTint="?attr/orbitInk"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_margin="10dp"

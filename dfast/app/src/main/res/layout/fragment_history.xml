@@ -59,7 +59,7 @@
                     android:layout_width="1dp"
                     android:layout_height="24dp"
                     android:layout_marginHorizontal="6dp"
-                    android:background="?attr/colorOutlineVariant" />
+                    android:background="?attr/orbitStroke" />
 
                 <com.google.android.material.chip.ChipGroup
                     android:layout_width="wrap_content"
@@ -80,7 +80,7 @@
                     android:layout_width="1dp"
                     android:layout_height="24dp"
                     android:layout_marginHorizontal="6dp"
-                    android:background="?attr/colorOutlineVariant" />
+                    android:background="?attr/orbitStroke" />
 
                 <com.google.android.material.chip.ChipGroup
                     android:layout_width="wrap_content"

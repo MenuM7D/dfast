@@ -59,6 +59,8 @@
                 <Button
                     android:id="@+id/format_filter"
                     style="@style/Widget.Material3.Button.IconButton.Filled"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:stateListAnimator="@null"
                     android:layout_height="wrap_content"
@@ -70,6 +72,8 @@
                 <Button
                     android:id="@+id/format_refresh"
                     style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:autoLink="all"
@@ -87,6 +91,8 @@
                     android:id="@+id/format_ok"
                     android:visibility="gone"
                     style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
@@ -138,6 +144,8 @@
                 <Button
                     android:id="@+id/fmt_led_ok"
                     style="@style/Widget.Material3.Button"
+                    app:backgroundTint="?attr/orbitGlass2"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -146,6 +154,7 @@
                 <Button
                     android:id="@+id/fmt_led_more"
                     style="@style/Widget.Material3.Button.TextButton"
+                    app:iconTint="?attr/orbitInk"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

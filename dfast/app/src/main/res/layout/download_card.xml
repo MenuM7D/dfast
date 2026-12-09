@@ -15,7 +15,7 @@
     app:cardPreventCornerOverlap="true"
     app:checkedIcon="@null"
     app:rippleColor="?attr/colorPrimary"
-    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeColor="?attr/orbitStroke"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -37,7 +37,7 @@
             android:id="@+id/downloads_image_view"
             android:layout_width="104dp"
             android:layout_height="64dp"
-            android:background="?attr/colorSurfaceVariant"
+            android:background="?attr/orbitGlass"
             android:scaleType="centerCrop"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toEndOf="@id/checkBox"
