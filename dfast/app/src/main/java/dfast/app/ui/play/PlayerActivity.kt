@@ -294,6 +294,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var titleTv: TextView
     private lateinit var metaTv: TextView
     private lateinit var spinner: android.widget.ProgressBar
+    private lateinit var retryLabel: TextView
     /** the page url this screen was opened for; the player item with this id (or the local uri) is "ours" */
     private var openedUrl = ""
     private var expectedLocalUri: String? = null
@@ -339,6 +340,9 @@ class PlayerActivity : AppCompatActivity() {
     private var userPaused = false
     /** where the song was when the stream died, so a re-resolved stream continues instead of starting over */
     private var stalledAt = 0L
+
+    /** the stream stopped delivering and the player is recovering: the screen says so instead of leaving a bare spinner */
+    private var retryingNow = false
     private val watchdog: Runnable = Runnable {
         val p = PlaybackService.player
         if (p == null || !isMine(p.currentMediaItem)) return@Runnable
@@ -380,9 +384,12 @@ class PlayerActivity : AppCompatActivity() {
         val b = p.totalBufferedDuration
         if (b > wdBuffered) {
             wdBuffered = b; wdRounds = 0
+            if (retryingNow) { retryingNow = false; updateSpinner() }
             handler.postDelayed(watchdog, 4_000)
             return@Runnable
         }
+        // nothing is arriving: from here the screen says it is being retried, not just a spinner over 0:00
+        if (wdRounds == 0 && !retryingNow) { retryingNow = true; updateSpinner() }
         if (wdRounds++ < 3) {
             android.util.Log.d("DFastStartup", "watchdog: nothing arriving (buffered ${b}ms), waiting")
             handler.postDelayed(watchdog, 4_000)
@@ -416,7 +423,7 @@ class PlayerActivity : AppCompatActivity() {
             // for streams the queue already retries once with a fresh link; if that fails too, say so
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 10_000); hideFailure(); updateSpinner() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }
         override fun onPlaybackStateChanged(state: Int) {
             val p = PlaybackService.player ?: return
             // a quality switch / re-fetch reloads the stream from 0: ask for the saved position as soon as the new stream is preparing,
@@ -739,6 +746,7 @@ class PlayerActivity : AppCompatActivity() {
         stage = (stage + 1).coerceAtMost(2); lastReason = reason
         if (!forceYtdlp) StreamResolver.markNewPipeBad(openedUrl)
         skipLocal = true; forceYtdlp = true; progressiveMode = stage >= 2; pictureFixed.remove(openedUrl)
+        retryingNow = true
         updateSpinner()
         lifecycleScope.launch { startPlayback() }
     }
@@ -751,19 +759,26 @@ class PlayerActivity : AppCompatActivity() {
         // video mode: the loading ring sits in the dock in place of the play icon (never over a control); audio view keeps the old one
         if (::dock.isInitialized) dock.loading = busy && !audioOnly
         if (::spinner.isInitialized) spinner.visibility = if (busy && audioOnly) View.VISIBLE else View.GONE
+        // one short label with the spinner, so twelve seconds of a still screen is not a freeze
+        if (::retryLabel.isInitialized) retryLabel.visibility = if (busy && retryingNow && !loadFailed) View.VISIBLE else View.GONE
     }
 
     private fun placeSpinner() {
         if (!::spinner.isInitialized) return
         val lp = spinner.layoutParams as android.widget.FrameLayout.LayoutParams
-        if (fullscreen && !audioOnly) { lp.gravity = Gravity.CENTER; lp.topMargin = 0 }
-        else {
+        val labelLp = if (::retryLabel.isInitialized) retryLabel.layoutParams as android.widget.FrameLayout.LayoutParams else null
+        if (fullscreen && !audioOnly) {
+            lp.gravity = Gravity.CENTER; lp.topMargin = 0
+            labelLp?.let { it.gravity = Gravity.CENTER; it.topMargin = dp(50) }
+        } else {
             val h = inlineH()
             val frameH = if (audioOnly) (resources.displayMetrics.widthPixels * 1.2f).toInt() else h
             val cy = if (audioOnly) frameH * 0.26f else frameH / 2f
             lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; lp.topMargin = (cy - dp(22)).toInt()
+            labelLp?.let { it.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; it.topMargin = (cy + dp(26)).toInt() }
         }
         spinner.requestLayout()
+        if (::retryLabel.isInitialized) retryLabel.requestLayout()
     }
 
     /** Title, artist, disc photo and the fav / download target follow the item the player is on (queue advance, notification next). */
@@ -1177,6 +1192,17 @@ class PlayerActivity : AppCompatActivity() {
             indeterminateTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
         }
         frame.addView(spinner, android.widget.FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        // the label that goes with the spinner: inside the ring, under it, on its own dark pill so it reads over any artwork
+        retryLabel = TextView(this).apply {
+            text = getString(R.string.retrying)
+            textSize = 12f
+            setTextColor(dfast.app.util.OrbitColors.iconOnDark())
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            background = GradientDrawable().apply { cornerRadius = 1000f; setColor(0x99000000.toInt()) }
+            visibility = View.GONE
+        }
+        frame.addView(retryLabel, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         audioBack = ImageButton(this).apply {
             setImageResource(R.drawable.ic_pd_chevron_down); setColorFilter(OrbitColors.iconOnDark())
             background = null; setPadding(dp(10), dp(10), dp(10), dp(10)); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER

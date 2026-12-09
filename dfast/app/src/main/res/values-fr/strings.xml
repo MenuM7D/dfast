@@ -913,4 +913,5 @@
     <string name="empty_hint_failed">Les téléchargements en échec apparaissent ici.</string>
     <string name="o_size_mb">%1$s Mo</string>
     <string name="o_size_gb">%1$s Go</string>
+    <string name="retrying">Nouvelle tentative</string>
 </resources>

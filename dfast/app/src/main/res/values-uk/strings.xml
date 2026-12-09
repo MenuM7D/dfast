@@ -1033,4 +1033,5 @@
     <string name="empty_hint_failed">Невдалі завантаження з\'являться тут.</string>
     <string name="o_size_mb">%1$s МБ</string>
     <string name="o_size_gb">%1$s ГБ</string>
+    <string name="retrying">Повторна спроба</string>
 </resources>

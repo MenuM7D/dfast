@@ -1045,4 +1045,5 @@
     <string name="o_size_gb">%1$s غيغابايت</string>
     <string name="o_clear_history_title">مسح سجل البحث؟</string>
     <string name="o_clear_history_body">سيُحذف كل ما بحثت عنه على هذا الجهاز. لا يمكن التراجع.</string>
+    <string name="retrying">جارٍ إعادة المحاولة</string>
 </resources>

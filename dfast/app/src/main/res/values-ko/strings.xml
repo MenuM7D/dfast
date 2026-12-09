@@ -987,4 +987,5 @@
     <string name="empty_hint_failed">실패한 다운로드는 여기에 표시됩니다.</string>
     <string name="o_size_mb">%1$s MB</string>
     <string name="o_size_gb">%1$s GB</string>
+    <string name="retrying">다시 시도 중</string>
 </resources>

@@ -944,4 +944,5 @@
     <string name="empty_hint_failed">Las descargas que fallen aparecen aquí.</string>
     <string name="o_size_mb">%1$s MB</string>
     <string name="o_size_gb">%1$s GB</string>
+    <string name="retrying">Reintentando</string>
 </resources>

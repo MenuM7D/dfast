@@ -990,4 +990,5 @@
     <string name="empty_hint_failed">I download non riusciti compaiono qui.</string>
     <string name="o_size_mb">%1$s MB</string>
     <string name="o_size_gb">%1$s GB</string>
+    <string name="retrying">Nuovo tentativo</string>
 </resources>
