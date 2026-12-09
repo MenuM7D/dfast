@@ -27,7 +27,7 @@
                 android:adjustViewBounds="true"
                 android:scaleType="fitCenter"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/wm_sheet_a"
+                android:src="@drawable/wm_sheet_b"
                 android:tint="?attr/orbitInk" />
 
             <View
