@@ -1180,6 +1180,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             metadataCommands.addOption("--parse-metadata", """%(${useArtistTags}uploader,channel,creator|)l:^(?P<uploader>.*?)(?:(?= - Topic)|$)""")
             // youtube can list the same artist more than once, drop repeats from the joined list (quick downloads have no fetched author to fix it)
             metadataCommands.addOption("--replace-in-metadata", "artist,uploader", """(?:^|(?<=, ))([^,]+), (?=(?:.*, )?\1(?:,|$))""", "")
+            // build the artist tag from the uploader even when there is no fetched author to set it (upstream 8849dee6); metadata only
+            metadataCommands.addOption("--parse-metadata", "%(uploader)s:%(artist)s")
 
             if (downloadItem.author.isNotBlank()){
                 metadataCommands.addOption("--replace-in-metadata", "uploader", """^.*$""", downloadItem.author.replace("""\""", """\\"""))
