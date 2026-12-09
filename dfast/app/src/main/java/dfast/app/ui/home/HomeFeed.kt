@@ -197,7 +197,10 @@ object HomeFeed {
                 val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) } }
                 val page = mCache[key]?.takeIf { it.shelves.isNotEmpty() } ?: res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
                 val devMode = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
+                if (page.chips.isNotEmpty()) chipsCache = page.chips
                 if (page.shelves.isEmpty()) {
+                    // chips that came back are real navigation, so keep them reachable even when no shelf arrived
+                    if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p -> load(p) }
                     if (params.isEmpty()) {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
                         body.removeAllViews()
@@ -219,7 +222,6 @@ object HomeFeed {
                     return@launch
                 }
                 mCache[key] = page
-                if (params.isEmpty() && page.chips.isNotEmpty()) chipsCache = page.chips
                 buildChips(chipsCache) { p -> load(p) }
                 render(page, true)
             }
