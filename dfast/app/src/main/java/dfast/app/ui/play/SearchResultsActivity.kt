@@ -413,8 +413,8 @@ class SearchResultsActivity : AppCompatActivity() {
             val mUrl = svc.searchQHFactory.getUrl(query, listOf(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS), "")
             runCatching {
                 val r = NewPipe.getDownloader().get(mUrl, emptyMap<String, List<String>>())
-                val body = r.responseBody ?: ""
-                android.util.Log.d("DFastMusic", "http code=${r.responseCode} bytes=${body.length} shelf=${body.contains("musicShelfRenderer")} initial=${body.contains("initialData")} consent=${body.contains("consent")} signin=${body.contains("Sign in")}")
+                val body = r.responseBody() ?: ""
+                android.util.Log.d("DFastMusic", "http code=${r.responseCode()} bytes=${body.length} shelf=${body.contains("musicShelfRenderer")} initial=${body.contains("initialData")} consent=${body.contains("consent")} signin=${body.contains("Sign in")}")
             }.onFailure { android.util.Log.d("DFastMusic", "http failed ${it.javaClass.simpleName}: ${it.message}") }
             SearchInfo.getInfo(svc, mQh)
         } else if (engine == "scsearch") {
