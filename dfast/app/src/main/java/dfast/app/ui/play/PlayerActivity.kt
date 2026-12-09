@@ -1376,6 +1376,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private suspend fun startPlayback() {
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
+        StartupTrace.engine(ref.url)
         if (stage > 0) StartupTrace.mark("reason", lastReason)
         userPaused = false // a new start is the listener asking to play
         // the previous song must not keep playing under the new song's picture and title
