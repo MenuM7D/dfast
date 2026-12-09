@@ -1,8 +1,8 @@
 {
   "active": 0,
-  "next_index": 1,
-  "org_id": "d6517ca8-306e-4475-9731-da62096c2c2b",
-  "user_email": "mm3877464@gmail.com",
+  "next_index": 2,
+  "org_id": "a4ac5ae2-c5a7-446f-8226-4460a7d3b1b0",
+  "user_email": "revly@pmtland.site",
   "sessions": [
     {
       "auto_git_branch_enabled": true,
@@ -22,27 +22,42 @@
       "started_at": "2026-12-05T16:25:30.349604911+02:00",
       "last_activity": "2026-12-05T16:25:30.349604911+02:00",
       "idle_timeout": 900000000000
-    }
-  ],
-  "ended_sessions": [
+    },
     {
-      "index": 0,
-      "session_id": "0b6b8b22-2c8e-4241-ae9f-1ad9e4a43c77",
-      "workflow_run_id": "7b2cfc86-50c3-4f21-ab01-c81f3e6082f6",
+      "auto_git_branch_enabled": true,
+      "build_id": "286c040b-9659-47ae-a418-042815361efb",
+      "branch_id": "f552d392-64f5-45e4-8ce7-648d4cbf0585",
+      "branch_name": "tabs-identity",
+      "index": 1,
+      "session_id": "46051994-5f9b-49e3-b8a1-f63d5e883cb0",
+      "workflow_run_id": "2fcbbccc-67cf-4ee6-87e2-39c0d3d9a075",
+      "trace_id": "970567fdf0375c1bdda1839a5acf5705",
+      "worker_base_url": "https://cog-own-01a25b7df75870f985277ac1ec19357f.revyl.ai",
+      "viewer_url": "https://app.revyl.ai/sessions/46051994-5f9b-49e3-b8a1-f63d5e883cb0",
+      "whep_url": "https://revyl-realtime-bridge.revyl.workers.dev/play/36c2fd8bc0b6416e",
       "platform": "android",
-      "ended_at": "2026-12-05T14:16:00.838139Z",
-      "reason": "stopped",
-      "idle_timeout_seconds": 900
+      "device_model": "Pixel 7",
+      "os_version": "Android 14",
+      "screen_width": 1080,
+      "screen_height": 2400,
+      "device_ready": true,
+      "started_at": "2026-12-09T17:48:46.808316128+02:00",
+      "last_activity": "2026-12-09T17:48:46.808316128+02:00",
+      "idle_timeout": 600000000000
     }
   ],
   "started_here": [
     {
       "session_id": "8dd3dbbd-d49d-4a65-bbb5-84722dd305cf",
       "workflow_run_id": "605e4e8d-d9ac-4d8e-b5b8-8fa2c961211b"
+    },
+    {
+      "session_id": "46051994-5f9b-49e3-b8a1-f63d5e883cb0",
+      "workflow_run_id": "2fcbbccc-67cf-4ee6-87e2-39c0d3d9a075"
     }
   ],
   "selected": {
-    "session_id": "8dd3dbbd-d49d-4a65-bbb5-84722dd305cf",
-    "workflow_run_id": "605e4e8d-d9ac-4d8e-b5b8-8fa2c961211b"
+    "session_id": "46051994-5f9b-49e3-b8a1-f63d5e883cb0",
+    "workflow_run_id": "2fcbbccc-67cf-4ee6-87e2-39c0d3d9a075"
   }
 }

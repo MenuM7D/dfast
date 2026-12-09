@@ -318,7 +318,11 @@ object HomeFeed {
                 if (it.author.isNotEmpty()) tx.addView(TextView(ctx).apply { text = it.author; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)) })
                 row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_download, 22, OrbitColors.inkSoft(ctx), 6) {
+                    // TEMPORARY DIAGNOSTIC (revert before ship): the shelf swallowed this failure, so say out loud which of the three it is.
+                    android.util.Log.d("DFastDlTap", "tap fired, url=[" + it.url + "]")
                     runCatching { ctx.startActivity(android.content.Intent(ctx, dfast.app.receiver.ShareActivity::class.java).setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra("TYPE", "audio").putExtra("pre_title", it.title).putExtra("pre_author", it.author).putExtra("pre_thumb", it.thumb).putExtra("pre_duration", it.duration).putExtra(android.content.Intent.EXTRA_TEXT, it.url).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        .onSuccess { android.util.Log.d("DFastDlTap", "startActivity returned ok") }
+                        .onFailure { android.util.Log.e("DFastDlTap", "startActivity threw", it) }
                 })
                 row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_chevron, 22, OrbitColors.inkSoft(ctx), 6) { dfast.app.util.PlayQueue.menu(ctx, queue[i]) }.apply { rotation = 90f })
                 row.setOnClickListener { ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i])) }
