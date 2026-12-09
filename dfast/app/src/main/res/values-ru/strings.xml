@@ -1034,4 +1034,5 @@
     <string name="o_size_mb">%1$s МБ</string>
     <string name="o_size_gb">%1$s ГБ</string>
     <string name="retrying">Повторная попытка</string>
+    <string name="loading_stream">Загрузка</string>
 </resources>

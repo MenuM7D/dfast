@@ -343,6 +343,19 @@ class PlayerActivity : AppCompatActivity() {
 
     /** the stream stopped delivering and the player is recovering: the screen says so instead of leaving a bare spinner */
     private var retryingNow = false
+
+    /** byte progress, so "nothing is arriving" can be told apart from a slow load that is still filling */
+    private var lastBufSeen = 0L
+    private var lastBufAt = 0L
+
+    /** one tick a second while the player is on screen: the label appears when bytes stop, not only on player events */
+    private val statusTick = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            if (::spinner.isInitialized && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) updateSpinner()
+            handler.postDelayed(this, 1_000)
+        }
+    }
     private val watchdog: Runnable = Runnable {
         val p = PlaybackService.player
         if (p == null || !isMine(p.currentMediaItem)) return@Runnable
@@ -388,8 +401,7 @@ class PlayerActivity : AppCompatActivity() {
             handler.postDelayed(watchdog, 4_000)
             return@Runnable
         }
-        // nothing is arriving: from here the screen says it is being retried, not just a spinner over 0:00
-        if (wdRounds == 0 && !retryingNow) { retryingNow = true; updateSpinner() }
+        // nothing is arriving is detected by the second tick in updateSpinner, which says it on screen
         if (wdRounds++ < 3) {
             android.util.Log.d("DFastStartup", "watchdog: nothing arriving (buffered ${b}ms), waiting")
             handler.postDelayed(watchdog, 4_000)
@@ -753,14 +765,27 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun updateSpinner() {
         val p = PlaybackService.player
+        val now = System.currentTimeMillis()
         // the picture or sound is really going for OUR item: whatever flags a retry or fallback left behind, the loading state is over
-        if (p != null && p.isPlaying && isMine(p.currentMediaItem)) { following = true; loadFailed = false; hideFailure() }
+        if (p != null && p.isPlaying && isMine(p.currentMediaItem)) { following = true; loadFailed = false; retryingNow = false; hideFailure() }
         val busy = !loadFailed && (qBusy || !following || (p != null && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING))
+        // bytes arriving? a stream that is still filling is not a freeze
+        if (p != null && isMine(p.currentMediaItem)) {
+            val b = p.totalBufferedDuration
+            if (b != lastBufSeen) { lastBufSeen = b; lastBufAt = now }
+        }
+        // the player holds this song, the listener did not pause it, and nothing has arrived for a moment: say so
+        val waiting = !loadFailed && !userPaused && p != null && isMine(p.currentMediaItem) && !p.isPlaying &&
+            lastBufAt > 0 && now - lastBufAt > 1_500
+        val showRing = busy || waiting
         // video mode: the loading ring sits in the dock in place of the play icon (never over a control); audio view keeps the old one
-        if (::dock.isInitialized) dock.loading = busy && !audioOnly
-        if (::spinner.isInitialized) spinner.visibility = if (busy && audioOnly) View.VISIBLE else View.GONE
-        // one short label with the spinner, so twelve seconds of a still screen is not a freeze
-        if (::retryLabel.isInitialized) retryLabel.visibility = if (busy && retryingNow && !loadFailed) View.VISIBLE else View.GONE
+        if (::dock.isInitialized) dock.loading = showRing && !audioOnly
+        if (::spinner.isInitialized) spinner.visibility = if (showRing && audioOnly) View.VISIBLE else View.GONE
+        // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight
+        if (::retryLabel.isInitialized) {
+            retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
+            retryLabel.visibility = if (waiting) View.VISIBLE else View.GONE
+        }
     }
 
     private fun placeSpinner() {
@@ -1324,6 +1349,7 @@ class PlayerActivity : AppCompatActivity() {
         scrollView = ScrollView(this).apply { addView(col); setOnScrollChangeListener { _, _, y, _, oy -> if (y != oy && ::nextCard.isInitialized && nextCard.visibility == View.VISIBLE) cancelNext() } }
         root.addView(scrollView, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        handler.postDelayed(statusTick, 1_000)
         // the lyrics page sits over the whole screen and drives the same player
         val page = LyricsPage(this).apply {
             playerProvider = { activePlayer }
@@ -1401,6 +1427,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private suspend fun startPlayback() {
+        lastBufSeen = 0L; lastBufAt = System.currentTimeMillis() // the clock that tells "nothing is arriving" from a slow load
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
         StartupTrace.engine(ref.url)
         if (stage > 0) StartupTrace.mark("reason", lastReason)
@@ -1721,6 +1748,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(statusTick)
         dfast.app.util.PlayNavHook.unregister(this)
         dfast.app.util.PlayState.shuffle.unlisten(stateListener); dfast.app.util.PlayState.repeat.unlisten(stateListener)
         if (live.none { it.get() != null && it.get() !== this }) dfast.app.util.PlayNavHook.screenFront = false

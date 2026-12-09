@@ -827,4 +827,5 @@
     <string name="o_size_mb">%1$s MB</string>
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Erneuter Versuch</string>
+    <string name="loading_stream">Wird geladen</string>
 </resources>

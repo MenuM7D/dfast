@@ -830,4 +830,5 @@
     <string name="o_size_mb">%1$s MB</string>
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">再試行中</string>
+    <string name="loading_stream">読み込み中</string>
 </resources>

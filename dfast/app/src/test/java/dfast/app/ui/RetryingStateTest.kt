@@ -5,37 +5,52 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The retrying state: when the stream stops delivering, the player shows the spinner AND one short label, so twelve
- * seconds of a still screen cannot read as a freeze. The label has to exist in every locale the app ships and must
- * never be cut off.
+ * The loading and retrying state: whenever the player holds the song, the listener did not pause it, and nothing is
+ * arriving, the ring comes back and one short label says what is happening, so a still screen cannot read as a freeze.
+ * Two labels: "Loading" while the first attempt is still going, "Retrying" once a retry is really in flight.
  */
 class RetryingStateTest {
     private val main = File("src/main").let { if (it.exists()) it else File("app/src/main") }
+    private val player get() = File(main, "java/dfast/app/ui/play/PlayerActivity.kt").readText()
 
-    @Test fun everyLocaleThatHasTheFailureTextAlsoHasTheRetryLabel() {
+    @Test fun everyLocaleHasBothLabels() {
         val locales = File(main, "res").listFiles()!!.filter { it.isDirectory && it.name.startsWith("values") }
             .map { File(it, "strings.xml") }.filter { it.exists() && it.readText().contains("name=\"o_load_fail\"") }
         assertTrue("expected the 28 locales that carry the failure text, found ${locales.size}", locales.size >= 28)
-        val missing = locales.filterNot { it.readText().contains("name=\"retrying\"") }.map { it.parentFile.name }
-        assertTrue("locales without the retry label: $missing", missing.isEmpty())
+        val missingLoading = locales.filterNot { it.readText().contains("name=\"loading_stream\"") }.map { it.parentFile.name }
+        val missingRetry = locales.filterNot { it.readText().contains("name=\"retrying\"") }.map { it.parentFile.name }
+        assertTrue("locales without the loading label: $missingLoading", missingLoading.isEmpty())
+        assertTrue("locales without the retrying label: $missingRetry", missingRetry.isEmpty())
     }
 
-    @Test fun thePlayerShowsTheLabelWithTheSpinnerOnlyWhileARetryIsUnderWay() {
-        val s = File(main, "java/dfast/app/ui/play/PlayerActivity.kt").readText()
-        assertTrue("the label appears with the spinner and only while a retry is really under way",
-            s.contains("retryLabel.visibility = if (busy && retryingNow && !loadFailed) View.VISIBLE else View.GONE"))
-        assertTrue("a stream that is still filling is left alone: no label while bytes are arriving",
-            s.contains("if (wdRounds == 0 && !retryingNow) { retryingNow = true; updateSpinner() }"))
-        assertTrue("the label sits inside the ring, under the spinner",
-            s.contains("it.topMargin = (cy + dp(26)).toInt()"))
-        assertTrue("the label goes away the moment the song plays", s.contains("retryingNow = false; hideFailure(); updateSpinner()"))
+    @Test fun theStateAppearsWhenNothingHasArrivedForAMoment() {
+        val s = player
+        assertTrue("bytes arriving reset the clock", s.contains("if (b != lastBufSeen) { lastBufSeen = b; lastBufAt = now }"))
+        assertTrue("the state starts after about 1.5 s without bytes", s.contains("now - lastBufAt > 1_500"))
+        assertTrue("a song the listener paused is not a load", s.contains("!loadFailed && !userPaused && p != null && isMine(p.currentMediaItem) && !p.isPlaying"))
+        assertTrue("a tick keeps the state honest between player events", s.contains("handler.postDelayed(statusTick, 1_000)"))
+    }
+
+    @Test fun theRingComesBackWithTheLabel() {
+        val s = player
+        assertTrue("the ring shows for this state as well as for a normal start", s.contains("val showRing = busy || waiting"))
+        assertTrue("video mode: the dock ring", s.contains("dock.loading = showRing && !audioOnly"))
+        assertTrue("audio mode: the ring over the disc", s.contains("spinner.visibility = if (showRing && audioOnly) View.VISIBLE else View.GONE"))
+        assertTrue("the label goes with the ring", s.contains("retryLabel.visibility = if (waiting) View.VISIBLE else View.GONE"))
+    }
+
+    @Test fun theLabelSaysLoadingUntilARetryIsReallyInFlight() {
+        assertTrue("the label switches only on a real retry",
+            player.contains("retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)"))
+        val s = player
+        assertTrue("a retry in flight sets the flag", s.contains("retryingNow = true\n        updateSpinner()"))
+        assertTrue("playing clears it", s.contains("retryingNow = false; hideFailure(); updateSpinner()"))
     }
 
     @Test fun theLabelIsNeverTruncated() {
-        val s = File(main, "java/dfast/app/ui/play/PlayerActivity.kt").readText()
-        val block = s.substringAfter("retryLabel = TextView(this)").substringBefore("frame.addView(retryLabel")
-        assertTrue("the retry label is created in the player", block.isNotEmpty())
-        assertTrue("the retry label must not be limited to one line or cut with an ellipsis",
+        val block = player.substringAfter("retryLabel = TextView(this)").substringBefore("frame.addView(retryLabel")
+        assertTrue("the label is created in the player", block.isNotEmpty())
+        assertTrue("the label must not be limited to one line or cut with an ellipsis",
             !block.contains("max" + "Lines") && !block.contains("ellipsize"))
     }
 }

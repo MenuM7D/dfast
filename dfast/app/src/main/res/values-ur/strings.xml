@@ -388,4 +388,5 @@
     <string name="o_size_mb">%1$s ایم بی</string>
     <string name="o_size_gb">%1$s جی بی</string>
     <string name="retrying">دوبارہ کوشش</string>
+    <string name="loading_stream">لوڈ ہو رہا ہے</string>
 </resources>

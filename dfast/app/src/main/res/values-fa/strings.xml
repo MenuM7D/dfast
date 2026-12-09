@@ -691,4 +691,5 @@
     <string name="o_size_mb">%1$s مگابایت</string>
     <string name="o_size_gb">%1$s گیگابایت</string>
     <string name="retrying">تلاش دوباره</string>
+    <string name="loading_stream">در حال بارگذاری</string>
 </resources>
