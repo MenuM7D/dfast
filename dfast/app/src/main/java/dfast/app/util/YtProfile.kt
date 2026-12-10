@@ -15,6 +15,9 @@ import java.security.MessageDigest
  * the same reply the sign-in page reads in the browser. Read-only: one GET with the session cookies.
  */
 object YtProfile {
+    /** The status the last [fetch] got, for the developer card: 0 when nothing was sent. */
+    @Volatile var lastStatus: Int = 0
+
     private fun sha1(s: String): String =
         MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
@@ -65,6 +68,7 @@ object YtProfile {
                 conn.setRequestProperty("Origin", origin); conn.setRequestProperty("X-Origin", origin)
                 conn.setRequestProperty("X-Goog-AuthUser", "0")
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+                lastStatus = conn.responseCode
                 if (conn.responseCode in 200..299) {
                     val j = JSONObject(conn.inputStream.bufferedReader().readText())
                     val name = txt(find(j, "accountName"))

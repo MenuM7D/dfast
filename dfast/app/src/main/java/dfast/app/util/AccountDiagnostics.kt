@@ -121,6 +121,9 @@ object AccountDiagnostics {
             out += "accountName in response" to name.ifBlank { "(none)" }
             out += "accountPhoto in response" to if (photo.isBlank()) "(none)" else photo
         }
+        val prof = try { YtProfile.fetch(c) } catch (e: Exception) { null }
+        out += "profile endpoint HTTP" to (if (YtProfile.lastStatus == 0) "not sent (no auth cookie in file)" else "${YtProfile.lastStatus}")
+        out += "profile name / photo" to if (prof == null) "(none)" else "name: ${prof.first.ifBlank { "(none)" }} | photo: ${prof.second.ifBlank { "(none)" }}"
         val subs = probe(c, "browse", JSONObject().put("browseId", "FEchannels"), "www.youtube.com", WEB, WEB_VER)
         out += "subs request (FEchannels) HTTP" to when (subs.first) {
             0 -> "not sent (no auth cookie in file)"
