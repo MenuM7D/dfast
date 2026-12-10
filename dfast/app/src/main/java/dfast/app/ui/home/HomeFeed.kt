@@ -145,13 +145,28 @@ object HomeFeed {
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(body)
         fun load() {
+            // Last good chart page first. This tab used to keep nothing at all between visits, so every return drew a
+            // lone "..." and waited on the network: the same rule the account shelves follow (docs/FEED_SAFEGUARDS.md).
+            val scKey = "sc_charts"
+            val cached = dfast.app.util.FeedCache.load(ctx, scKey)
             body.removeAllViews()
-            body.addView(TextView(ctx).apply {
-                text = "\u2026"; textSize = 22f; setTextColor(OrbitColors.inkSoft(ctx)); gravity = Gravity.CENTER
-                setPadding(0, (40 * d).toInt(), 0, 0)
-            })
+            if (cached.isNotEmpty()) {
+                body.addView(TextView(ctx).apply {
+                    text = ctx.getString(R.string.o_charts); setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+                })
+                songRows(ctx, body, cached)
+            } else {
+                body.addView(TextView(ctx).apply {
+                    text = "\u2026"; textSize = 22f; setTextColor(OrbitColors.inkSoft(ctx)); gravity = Gravity.CENTER
+                    setPadding(0, (40 * d).toInt(), 0, 0)
+                })
+            }
             owner.lifecycleScope.launch {
                 val rows = withContext(Dispatchers.IO) { runCatching { dfast.app.util.SoundCloudCharts.fetch(20) }.getOrNull() }
+                // a failed refresh with a page already on screen says nothing and keeps the page: an empty tab is worse
+                if (rows.isNullOrEmpty() && cached.isNotEmpty()) return@launch
                 body.removeAllViews()
                 if (rows.isNullOrEmpty()) {
                     // never tell the user to sign in from a page that has no sign-in: say what failed and name the action that works
@@ -167,6 +182,7 @@ object HomeFeed {
                     })
                     return@launch
                 }
+                dfast.app.util.FeedCache.save(ctx, scKey, rows ?: emptyList())
                 body.addView(TextView(ctx).apply {
                     text = ctx.getString(R.string.o_charts); setTextColor(OrbitColors.ink(ctx)); textSize = 19f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -248,10 +264,17 @@ object HomeFeed {
         var chipsCache: List<dfast.app.util.YtAccountApi.MChip> = emptyList()
         fun load(params: String) {
             val key = "m|$params"
-            skeleton()
+            // A page we already hold is drawn in this same frame; the skeleton is only for the first visit to this tab.
+            val held = mCache[key]?.takeIf { it.shelves.isNotEmpty() }
+            if (held == null) skeleton() else {
+                if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p -> load(p) }
+                render(held, false)
+            }
             owner.lifecycleScope.launch {
                 val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) } }
-                val page = mCache[key]?.takeIf { it.shelves.isNotEmpty() } ?: res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
+                val fresh = res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
+                // fresh shelves win and are drawn in place; the held page is a fallback, not a shadow over a newer answer
+                val page = if (fresh.shelves.isNotEmpty()) fresh else (held ?: fresh)
                 if (recentSongs.isEmpty()) recentSongs = withContext(Dispatchers.IO) { runCatching {
                     dfast.app.database.DBManager.getInstance(ctx).historyDao.getAllHistoryList()
                         .filter { it.type == dfast.app.database.enums.DownloadType.audio }
