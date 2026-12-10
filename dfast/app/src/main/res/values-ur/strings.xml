@@ -275,6 +275,8 @@
     <string name="o_save_offline_n">آف لائن محفوظ کریں</string>
     <string name="o_select_all">سب منتخب کریں</string>
     <string name="o_feed_empty">فیڈ لوڈ نہیں ہو سکی۔ کنکشن چیک کریں یا دوبارہ سائن اِن کریں۔</string>
+    <string name="o_music_offline">اس وقت کوئی کنکشن نہیں ہے۔ اپنا نیٹ ورک دیکھیں، پھر دوبارہ کوشش کریں۔</string>
+    <string name="o_music_no_shelves">جواب آیا، مگر اس میں کوئی شیلف نہیں تھی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔</string>
     <string name="o_music_signin_note">اپنے میکس اور سفارشات حاصل کرنے کے لیے سائیڈ مینو کے اکاؤنٹ کارڈ سے گوگل میں سائن اِن کریں۔</string>
     <string name="o_notif_needed">DFast کی اطلاعات کی اجازت دیں تاکہ پلے بیک کنٹرولز ایپ سے باہر نظر آئیں۔</string>
     <string name="dl_download_now">ابھی ڈاؤن لوڈ کریں</string>

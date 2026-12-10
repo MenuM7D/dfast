@@ -798,6 +798,8 @@
     <string name="o_save_offline_n">حفظ بدون إنترنت</string>
     <string name="o_select_all">تحديد الكل</string>
     <string name="o_feed_empty">تعذّر تحميل الخلاصة. تحقق من الاتصال أو سجّل الدخول من صفحة الحساب.</string>
+    <string name="o_music_offline">لا يوجد اتصال الآن. تحقّق من الشبكة ثم أعد المحاولة.</string>
+    <string name="o_music_no_shelves">وصل ردّ يوتيوب ميوزيك، لكنه لم يحمل أي قوائم. أعد المحاولة بعد قليل.</string>
     <string name="welcome_title">حمّل. شغّل. استمتع.</string>
     <string name="welcome_subtitle">احفظ مقاطع الفيديو والموسيقى وشغّلها داخل DFast. تحتاج إلى منح الأذونات مرة واحدة فقط.</string>
     <string name="reorder_queue">إعادة ترتيب قائمة الانتظار</string>

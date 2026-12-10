@@ -896,6 +896,8 @@
     <string name="o_save_offline_n">Save offline</string>
     <string name="o_select_all">Select all</string>
     <string name="o_feed_empty">Could not load your feed. Check your connection or sign in again from the account page.</string>
+    <string name="o_music_offline">No connection right now. Check your network, then try again.</string>
+    <string name="o_music_no_shelves">Music answered, but no shelves came with it. Try again in a moment.</string>
     <string name="o_music_signin_note">Sign in with Google from the account card in the drawer to get your own mixes and recommendations.</string>
     <string name="o_notif_needed">Allow notifications for DFast so the playback controls appear outside the app.</string>
     <string name="dl_download_now">Download now</string>

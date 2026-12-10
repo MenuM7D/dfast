@@ -578,6 +578,8 @@
     <string name="o_save_offline_n">ذخیره آفلاین</string>
     <string name="o_select_all">انتخاب همه</string>
     <string name="o_feed_empty">بارگذاری فید ممکن نشد. اتصال را بررسی کنید یا دوباره وارد شوید.</string>
+    <string name="o_music_offline">اکنون اتصالی نیست. شبکه را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="o_music_no_shelves">پاسخ رسید اما هیچ قفسه‌ای نداشت. کمی بعد دوباره تلاش کنید.</string>
     <string name="o_music_signin_note">برای دریافت میکس‌ها و پیشنهادهای شخصی خود، از کارت حساب در منوی کناری با گوگل وارد شوید.</string>
     <string name="o_notif_needed">اعلان‌های DFast را مجاز کنید تا کنترل‌های پخش بیرون از برنامه نمایش داده شوند.</string>
     <string name="dl_download_now">اکنون دانلود کن</string>

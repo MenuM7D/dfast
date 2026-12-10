@@ -731,6 +731,8 @@
     <string name="o_save_offline_n">Zapisz offline</string>
     <string name="o_select_all">Zaznacz wszystko</string>
     <string name="o_feed_empty">Nie udało się wczytać kanału. Sprawdź połączenie lub zaloguj się ponownie.</string>
+    <string name="o_music_offline">Brak połączenia. Sprawdź sieć i spróbuj ponownie.</string>
+    <string name="o_music_no_shelves">Odpowiedź przyszła, ale bez półek. Spróbuj ponownie za chwilę.</string>
     <string name="o_music_signin_note">Zaloguj się przez Google z karty konta w menu bocznym, aby zobaczyć własne miksy i rekomendacje.</string>
     <string name="o_notif_needed">Zezwól na powiadomienia DFast, aby elementy sterowania odtwarzaniem były widoczne poza aplikacją.</string>
     <string name="dl_download_now">Pobierz teraz</string>

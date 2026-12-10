@@ -843,6 +843,8 @@
     <string name="o_save_offline_n">Guardar offline</string>
     <string name="o_select_all">Selecionar tudo</string>
     <string name="o_feed_empty">Não foi possível carregar o seu feed. Verifique a ligação ou inicie sessão novamente.</string>
+    <string name="o_music_offline">Sem conexão agora. Verifique sua rede e tente de novo.</string>
+    <string name="o_music_no_shelves">O Music respondeu, mas sem estantes. Tente de novo em instantes.</string>
     <string name="o_music_signin_note">Entre com o Google pelo cartão de conta no menu lateral para ver seus mixes e recomendações.</string>
     <string name="o_notif_needed">Permita as notificações do DFast para os controles de reprodução aparecerem fora do app.</string>
     <string name="dl_download_now">Baixar agora</string>

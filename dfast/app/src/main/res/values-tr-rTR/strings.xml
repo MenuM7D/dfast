@@ -795,6 +795,8 @@
     <string name="o_save_offline_n">Çevrimdışı kaydet</string>
     <string name="o_select_all">Tümünü seç</string>
     <string name="o_feed_empty">Akış yüklenemedi. Bağlantını kontrol et veya yeniden giriş yap.</string>
+    <string name="o_music_offline">Şu anda bağlantı yok. Ağınızı kontrol edip tekrar deneyin.</string>
+    <string name="o_music_no_shelves">Yanıt geldi ama içinde raf yoktu. Birazdan tekrar deneyin.</string>
     <string name="o_music_signin_note">Kendi mikslerinizi ve önerilerinizi görmek için yan menüdeki hesap kartından Google ile giriş yapın.</string>
     <string name="o_notif_needed">Oynatma denetimlerinin uygulama dışında görünmesi için DFast bildirimlerine izin verin.</string>
     <string name="dl_download_now">Şimdi indir</string>
