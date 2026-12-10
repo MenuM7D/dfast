@@ -118,7 +118,9 @@ class GoogleAccountActivity : AppCompatActivity() {
         top.addView(av, LinearLayout.LayoutParams(dp(72), dp(72)))
         val nm = GoogleAccount.accountName(this)
         if (nm.isBlank()) lifecycleScope.launch {
-            val ch = withContext(Dispatchers.IO) { GoogleAccount.ensureAccount(this@GoogleAccountActivity) }
+            val ch = withContext(Dispatchers.IO) {
+                dfast.app.util.YtProfile.save(this@GoogleAccountActivity) || GoogleAccount.ensureAccount(this@GoogleAccountActivity)
+            }
             if (ch) recreate()
         }
         top.addView(text(if (nm.isNotBlank()) nm else getString(R.string.o_signed_in), 18f, true).apply { setPadding(0, dp(10), 0, 0) })
@@ -231,6 +233,8 @@ class GoogleAccountActivity : AppCompatActivity() {
                         if (!done) { done = true
                         lifecycleScope.launch(Dispatchers.IO) {
                         val ok = runCatching { GoogleAccount.saveSession(this@GoogleAccountActivity, vm) }.isSuccess
+                        // the name and the photo come from the account switcher reply, not from the menu: read them now, while the session is fresh
+                        if (ok) runCatching { dfast.app.util.YtProfile.save(this@GoogleAccountActivity) }
                         withContext(Dispatchers.Main) {
                             web?.destroy(); web = null
                             Toast.makeText(this@GoogleAccountActivity, getString(if (ok) R.string.o_signed_in else R.string.o_sign_in_failed), Toast.LENGTH_SHORT).show()
