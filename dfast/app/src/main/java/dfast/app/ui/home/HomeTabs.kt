@@ -71,21 +71,37 @@ object HomeTabs {
         }
         fun swap() { content.removeAllViews(); content.addView(page()) }
         fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
-        // OPTION C, lift. The outgoing page shrinks slightly and fades, the incoming one settles in from
-        // a touch larger than life, so the content feels like a card being replaced in place. Weight
-        // without direction: no side is implied, which is honest for tabs that are not ordered on screen.
+        /** RECORDING ONLY: steps a value from 0 to 1 on the main looper. Unlike ViewPropertyAnimator this ignores the
+         *  system animation scale, which is off on the capture emulators, so the motion can be seen in a clip. */
+        fun run(dur: Long, step: (Float) -> Unit, done: () -> Unit) {
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            val t0 = android.os.SystemClock.uptimeMillis()
+            val frame = 16L
+            val tick = object : Runnable {
+                override fun run() {
+                    val t = ((android.os.SystemClock.uptimeMillis() - t0).toFloat() / dur).coerceIn(0f, 1f)
+                    step(t)
+                    if (t < 1f) h.postDelayed(this, frame) else done()
+                }
+            }
+            h.post(tick)
+        }
+
+        // OPTION C, lift, one third speed for the recording: out 360 ms, in 600 ms.
         fun show() {
             val old = if (content.childCount > 0) content.getChildAt(0) else null
-            if (old == null || !still()) { swap(); paint(); return }
-            val ease = android.view.animation.DecelerateInterpolator()
-            old.animate().scaleX(0.96f).scaleY(0.96f).alpha(0f).setDuration(360).setInterpolator(ease).withEndAction {
+            if (old == null) { swap(); paint(); return }
+            run(360L, { t ->
+                val s2 = 1f - 0.04f * t
+                old.scaleX = s2; old.scaleY = s2; old.alpha = 1f - t
+            }, {
                 swap()
                 val fresh = content.getChildAt(0)
-                fresh.scaleX = 1.04f
-                fresh.scaleY = 1.04f
-                fresh.alpha = 0f
-                fresh.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(600).setInterpolator(ease).start()
-            }.start()
+                run(600L, { t ->
+                    val s2 = 1.04f - 0.04f * t
+                    fresh.scaleX = s2; fresh.scaleY = s2; fresh.alpha = t
+                }, { })
+            })
             paint()
         }
         tabs.forEach { (k, label) ->
