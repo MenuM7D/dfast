@@ -61,16 +61,28 @@ object HomeTabs {
                 pill.requestLayout()
             }
         }
+        fun page(): View = when (selected) {
+            "search" -> searchPage(ctx)
+            "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
+            "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
+            "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
+            "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
+            else -> morePage(ctx)
+        }
+        fun swap() { content.removeAllViews(); content.addView(page()) }
+        fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+        // OPTION A, cross-fade. The page that is leaving fades out over 90 ms and the page that is
+        // arriving fades in over 150 ms, so the switch reads as a soft blink rather than a cut. No
+        // movement, no direction, nothing to notice twice; the cheapest of the three and the calmest.
         fun show() {
-            content.removeAllViews()
-            content.addView(when (selected) {
-                "search" -> searchPage(ctx)
-                "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
-                "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
-                "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
-                "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
-                else -> morePage(ctx)
-            })
+            val old = if (content.childCount > 0) content.getChildAt(0) else null
+            if (old == null || !still()) { swap(); paint(); return }
+            old.animate().alpha(0f).setDuration(90).withEndAction {
+                swap()
+                val fresh = content.getChildAt(0)
+                fresh.alpha = 0f
+                fresh.animate().alpha(1f).setDuration(150).start()
+            }.start()
             paint()
         }
         tabs.forEach { (k, label) ->
