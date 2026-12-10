@@ -641,10 +641,22 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      */
     private fun renderMusicShelf(queue: List<MediaRef>) {
         val shelf = musicShelf ?: return
-        var pi = 0
-        shelf.card?.let { c -> list.addView(musicCardBlock(c, shelf.cardRows, queue, pi)) }
-        pi += shelf.cardRows.count { it.kind == dfast.app.util.MusicKind.PLAYABLE }
-        for (item in shelf.items) {
+        list.addView(musicStylePills())
+        val cardPlayable = shelf.cardRows.count { it.kind == dfast.app.util.MusicKind.PLAYABLE }
+        val rows = when (musicCardStyle) {
+            1 -> shelf.cardRows + shelf.items            // B: the card is one row, its rows join the list
+            2 -> shelf.cardRows.drop(1) + shelf.items    // C: only the card's first row stays inside it
+            else -> shelf.items                          // A: the card keeps all its rows
+        }
+        var pi = when (musicCardStyle) { 1 -> 0; 2 -> minOf(1, cardPlayable); else -> cardPlayable }
+        shelf.card?.let { c ->
+            when (musicCardStyle) {
+                1 -> list.addView(musicCardAsRow(c))
+                2 -> list.addView(musicCardBlock(c, shelf.cardRows.take(1), queue, 0))
+                else -> list.addView(musicCardBlock(c, shelf.cardRows, queue, 0))
+            }
+        }
+        for (item in rows) {
             if (item.kind == dfast.app.util.MusicKind.PLAYABLE) {
                 lastStreams.getOrNull(pi)?.let { st -> list.addView(videoRow(st, queue, pi)) }
                 pi++
@@ -653,6 +665,33 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
         }
         if (queue.isNotEmpty()) list.addView(musicPlayBar(queue))
+    }
+
+    /**
+     * TEMP for the row-layout pick: A, B, C. The three differ only in the card, the rows under it are the same rows in
+     * the same order. Remove this and the field once he picks one.
+     */
+    private fun musicStylePills(): View {
+        val row = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); gravity = Gravity.CENTER_VERTICAL }
+        listOf("A", "B", "C").forEachIndexed { i, label ->
+            val on = musicCardStyle == i
+            row.addView(TextView(this).apply {
+                text = label; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(context))
+                setPadding(dp(16), dp(7), dp(16), dp(7))
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)) }
+                setOnClickListener { musicCardStyle = i; render(lastItems) }
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        }
+        return row
+    }
+
+    /** B: the top-result card as one wide row, the same height as every other row, with no controls of its own. */
+    private fun musicCardAsRow(card: dfast.app.util.MusicItem): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
+        row.addView(image(card.thumb, 64, 64, false), LinearLayout.LayoutParams(dp(64), dp(64)))
+        row.addView(texts(card.title, card.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        return row
     }
 
     /** The top-result card: the cover and the two lines the service gives it, then the rows the card itself holds. */
@@ -1068,6 +1107,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanHomeParsed: dfast.app.util.ChannelBrowse.Parsed? = null
     /** the Music search as the service structures it: the top-result card, then its own list in its own order */
     private var musicShelf: dfast.app.util.MusicShelf? = null
+    /** TEMP: 0 = A, 1 = B, 2 = C, for the row-layout pick; goes away once he chooses */
+    private var musicCardStyle = 0
     private var chanHomeProbing = false
 
     private fun chanLabel(key: String) = getString(when (key) {
