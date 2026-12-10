@@ -91,7 +91,7 @@ object HomeTabs {
             }
             pill.addView(mark, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
             pill.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = (8 * d).toInt() })
-            pill.setOnClickListener { selected = k; show() }
+            pill.setOnClickListener { select(k); show() }
             pills[k] = Triple(pill, mark, tv)
             strip.addView(pill, LinearLayout.LayoutParams(-2, (34 * d).toInt()).apply { marginEnd = (8 * d).toInt() })
         }
