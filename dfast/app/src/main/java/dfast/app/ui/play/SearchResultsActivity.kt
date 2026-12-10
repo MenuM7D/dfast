@@ -540,7 +540,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language)
             ?: throw IllegalStateException("music search: the request failed")
         val carried = dfast.app.util.MusicSearch.itemCount(body)
-        val rows = dfast.app.util.MusicSearch.parse(body)
+        val shelf = runCatching { dfast.app.util.MusicSearch.shelf(body) }.getOrNull()
+        musicShelf = shelf
+        // the card's own rows come first in the response and are repeated in the list below it, so the rows are built
+        // in the order the page will draw them: the card's rows, then the list without them
+        val ordered: List<dfast.app.util.MusicItem>? = shelf?.let { sh -> (sh.cardRows + sh.items) }
+        val rows = if (ordered != null && ordered.any { it.kind == dfast.app.util.MusicKind.PLAYABLE })
+            ordered.filter { it.kind == dfast.app.util.MusicKind.PLAYABLE }
+                .map { dfast.app.util.MusicRow(it.title, it.id, it.subtitle.substringBefore("\u00B7").trim(), it.duration, it.thumb, it.plays) }
+        else dfast.app.util.MusicSearch.parse(body)
         if (rows.isEmpty() && carried > 0) {
             android.util.Log.e("DFastMusic", "parser failure q=$q items=$carried parsed=0")
             throw IllegalStateException("music search: parser failure, items=$carried parsed=0")
@@ -600,6 +608,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         lastItems = items; lastStreams = streams
         if (musicSource) android.util.Log.d("DFastMusic", "render chip=$chip items=${items.size} streams=${streams.size} dur=${items.filterIsInstance<StreamInfoItem>().take(6).map { it.duration }}")
         val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }
+        if (engine == "ytsearchmusic" && musicShelf != null && channelUrl == null && playlistUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) {
+            renderMusicShelf(queue)
+            return
+        }
         when (chip) {
             "playlists" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }
             "channels" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
@@ -620,6 +632,68 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 }
             }
         }
+    }
+
+    /**
+     * A Music search drawn as the service gives it: the top-result card is its own block, and every row under it keeps
+     * the service's order and is drawn as the kind it really is, so a playlist or an artist row is never shown as a
+     * song and never silently dropped. Playable rows reuse the row every other list uses.
+     */
+    private fun renderMusicShelf(queue: List<MediaRef>) {
+        val shelf = musicShelf ?: return
+        var pi = 0
+        shelf.card?.let { c -> list.addView(musicCardBlock(c, shelf.cardRows, queue, pi)) }
+        pi += shelf.cardRows.count { it.kind == dfast.app.util.MusicKind.PLAYABLE }
+        for (item in shelf.items) {
+            if (item.kind == dfast.app.util.MusicKind.PLAYABLE) {
+                lastStreams.getOrNull(pi)?.let { st -> list.addView(videoRow(st, queue, pi)) }
+                pi++
+            } else {
+                list.addView(musicKindRow(item))
+            }
+        }
+        if (queue.isNotEmpty()) list.addView(musicPlayBar(queue))
+    }
+
+    /** The top-result card: the cover and the two lines the service gives it, then the rows the card itself holds. */
+    private fun musicCardBlock(card: dfast.app.util.MusicItem, rows: List<dfast.app.util.MusicItem>, queue: List<MediaRef>, firstIndex: Int): View {
+        val block = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(10), dp(14), dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(OrbitColors.glass2(this@SearchResultsActivity)) }
+        }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        top.addView(image(card.thumb, 72, 72, false), LinearLayout.LayoutParams(dp(72), dp(72)))
+        top.addView(texts(card.title, card.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        block.addView(top, LinearLayout.LayoutParams(-1, -2))
+        var i = firstIndex
+        for (r in rows) {
+            if (r.kind != dfast.app.util.MusicKind.PLAYABLE) continue
+            lastStreams.getOrNull(i)?.let { st -> block.addView(videoRow(st, queue, i)) }
+            i++
+        }
+        return block
+    }
+
+    /** A row the app cannot play as a song: an artist, an album or a playlist, drawn as what it is and opened as what it is. */
+    private fun musicKindRow(item: dfast.app.util.MusicItem): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        val circular = item.kind == dfast.app.util.MusicKind.ARTIST
+        row.addView(image(item.thumb, 56, 56, circular), LinearLayout.LayoutParams(dp(56), dp(56)))
+        row.addView(texts(item.title, item.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        val open: (() -> Unit)? = when {
+            item.kind == dfast.app.util.MusicKind.ARTIST && item.id.length == 24 ->
+                { startActivity(channelIntent(this, "https://www.youtube.com/channel/" + item.id, item.title)) }
+            (item.kind == dfast.app.util.MusicKind.PLAYLIST || item.kind == dfast.app.util.MusicKind.ALBUM) && item.id.startsWith("VL") ->
+                { startActivity(playlistIntent(this, "https://www.youtube.com/playlist?list=" + item.id.removePrefix("VL"), item.title, audioOrigin)) }
+            else -> null
+        }
+        // a row with no page to open stays visible and stays honest: no chevron, no dead hit area
+        if (open != null) {
+            row.addView(dfast.app.util.OIcons.view(this, R.drawable.ic_o_chevron, 20, OrbitColors.inkSoft(this), 0) { open() })
+            row.setOnClickListener { open() }
+            dfast.app.util.Press.card(row)
+        }
+        return row
     }
 
     /** Play-all for a plain music search: the whole list as the queue, with shuffle beside it when there is more than one song. */
@@ -988,6 +1062,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanPills: LinearLayout? = null
     private var chanBody: LinearLayout? = null
     private var chanHomeParsed: dfast.app.util.ChannelBrowse.Parsed? = null
+    /** the Music search as the service structures it: the top-result card, then its own list in its own order */
+    private var musicShelf: dfast.app.util.MusicShelf? = null
     private var chanHomeProbing = false
 
     private fun chanLabel(key: String) = getString(when (key) {
