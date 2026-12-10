@@ -676,9 +676,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     /** A row the app cannot play as a song: an artist, an album or a playlist, drawn as what it is and opened as what it is. */
     private fun musicKindRow(item: dfast.app.util.MusicItem): View {
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        // the same vertical size as a playable row: a row that cannot be played still has to line up with the ones
+        // that can, so the list does not go ragged around it
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
         val circular = item.kind == dfast.app.util.MusicKind.ARTIST
-        row.addView(image(item.thumb, 56, 56, circular), LinearLayout.LayoutParams(dp(56), dp(56)))
+        row.addView(image(item.thumb, 64, 64, circular), LinearLayout.LayoutParams(dp(64), dp(64)))
         row.addView(texts(item.title, item.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         val open: (() -> Unit)? = when {
             item.kind == dfast.app.util.MusicKind.ARTIST && item.id.length == 24 -> fun() {
