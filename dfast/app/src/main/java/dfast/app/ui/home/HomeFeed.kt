@@ -210,10 +210,6 @@ object HomeFeed {
         fun render(page: dfast.app.util.YtAccountApi.MPage, fresh: Boolean) {
             page.shelves.forEach { dfast.app.util.ArtistText.cleanAll(it.songs) } // artist line = name only (no play counts)
             body.removeAllViews()
-            if (!signedIn) body.addView(TextView(ctx).apply {
-                text = ctx.getString(R.string.o_music_signin_note); textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx))
-                setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
-            })
             localShelf()
             val dev = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
             page.shelves.forEach { sh ->
@@ -276,7 +272,7 @@ object HomeFeed {
                             setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
                         })
                         body.addView(TextView(ctx).apply {
-                            text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
+                            text = ctx.getString(R.string.o_no_results); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
                         })
                         body.addView(TextView(ctx).apply {
@@ -284,7 +280,7 @@ object HomeFeed {
                             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
                             setOnClickListener { mCache.clear(); load("") }
                         })
-                    } else { body.removeAllViews(); body.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0) }) }
+                    } else { body.removeAllViews(); body.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_no_results); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0) }) }
                     return@launch
                 }
                 mCache[key] = page
@@ -375,7 +371,7 @@ object HomeFeed {
             val items = cache[key]?.takeIf { it.isNotEmpty() } ?: withContext(Dispatchers.IO) { loadSafe(ctx, key, load) }
             box.removeView(status)
             if (items.isEmpty()) {
-                box.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 14f; setTextColor(OrbitColors.ink(ctx)); setPadding((24 * d).toInt(), (30 * d).toInt(), (24 * d).toInt(), (30 * d).toInt())
+                box.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_no_results); gravity = Gravity.CENTER; textSize = 14f; setTextColor(OrbitColors.ink(ctx)); setPadding((24 * d).toInt(), (30 * d).toInt(), (24 * d).toInt(), (30 * d).toInt())
                     setOnClickListener { root.removeView(box); feedList(ctx, owner, root, key, load) } })
                 return@launch
             }
