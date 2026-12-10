@@ -332,7 +332,7 @@ object PlayQueue {
             chips.addView(c, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (!first) marginStart = dp(10) })
         }
         chip(R.drawable.ic_o_headphones, ctx.getString(R.string.o_play_audio_now), 0xFFFF8A65.toInt(), { playNow(ctx, ref) }, true)
-        if (onDownload != null) chip(R.drawable.ic_o_download, ctx.getString(R.string.o_download), null, onDownload, false)
+        if (onDownload != null) chip(R.drawable.ic_o_download, ctx.getString(R.string.o_download), 0xFF8E7CFF.toInt(), onDownload, false)
         col.addView(chips)
         fun row(icon: Int, label: String, color: Int, a: () -> Unit) {
             val r = android.widget.LinearLayout(ctx).apply { gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(18), dp(10), dp(18), dp(10)) }
