@@ -159,7 +159,10 @@ object MusicSearch {
                     ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
                 val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
                 val first = cardRows.firstOrNull()
-                MusicItem(first?.kind ?: MusicKind.OTHER, t, text(it.optJSONObject("subtitle")), first?.id.orEmpty(), thumb,
+                // the card is a result in its own right: when it carries no rows of its own it still has its own target
+                // (the title run, or the play button), so read it instead of showing a card that cannot be acted on
+                val own = cardTarget(it)
+                MusicItem(first?.kind ?: own.first, t, text(it.optJSONObject("subtitle")), first?.id.orEmpty().ifEmpty { own.second }, thumb,
                     first?.plays ?: 0, first?.duration.orEmpty())
             }
         }
@@ -168,6 +171,29 @@ object MusicSearch {
         val list = renderers(root).mapNotNull { item(it) }
             .filter { it.id.isEmpty() || (it.id !in cardIds && seen.add(it.id)) }
         return MusicShelf(head, cardRows, list)
+    }
+
+    /** The card's own target: its title run first, then its play button. Empty when the card opens nothing. */
+    private fun cardTarget(card: JSONObject): Pair<MusicKind, String> {
+        val eps = ArrayList<JSONObject>()
+        card.optJSONObject("title")?.optJSONArray("runs")?.let { runs ->
+            for (i in 0 until runs.length()) runs.optJSONObject(i)?.optJSONObject("navigationEndpoint")?.let { eps.add(it) }
+        }
+        card.optJSONArray("buttons")?.let { btns ->
+            for (i in 0 until btns.length()) btns.optJSONObject(i)?.optJSONObject("buttonRenderer")?.optJSONObject("command")?.let { eps.add(it) }
+        }
+        card.optJSONObject("navigationEndpoint")?.let { eps.add(it) }
+        for (e in eps) {
+            val v = e.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
+            if (v.length == 11) return MusicKind.PLAYABLE to v
+            val pl = e.optJSONObject("watchPlaylistEndpoint")?.optString("playlistId").orEmpty()
+            if (pl.isNotEmpty()) return MusicKind.PLAYLIST to pl
+            val b = e.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
+            if (b.startsWith("UC") && b.length == 24) return MusicKind.ARTIST to b
+            if (b.startsWith("MPREb")) return MusicKind.ALBUM to b
+            if (b.isNotEmpty()) return MusicKind.PLAYLIST to b
+        }
+        return MusicKind.OTHER to ""
     }
 
     private fun cardRenderer(root: JSONObject): JSONObject? {

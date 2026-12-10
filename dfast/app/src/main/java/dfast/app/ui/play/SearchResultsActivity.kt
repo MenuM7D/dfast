@@ -691,7 +691,39 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
         row.addView(image(card.thumb, 64, 64, false), LinearLayout.LayoutParams(dp(64), dp(64)))
         row.addView(texts(card.title, card.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        cardActions(row, card)
         return row
+    }
+
+    /**
+     * The top-result card is the row the service ranked first, so it carries the same actions a video row carries:
+     * play as audio, download, menu. When the card opens a page instead of playing, it gets a chevron; when it has
+     * no target at all it gets nothing, so it never looks tappable and then does nothing.
+     */
+    private fun cardActions(row: LinearLayout, card: dfast.app.util.MusicItem) {
+        val id = card.id
+        when {
+            card.kind == dfast.app.util.MusicKind.PLAYABLE && id.length == 11 -> {
+                val ref = MediaRef("https://www.youtube.com/watch?v=" + id, card.title, card.subtitle, card.thumb, card.duration, true)
+                row.addView(headBtn(ref))
+                row.addView(dlButton(ref.url, ref))
+                row.addView(moreBtn(ref, ref.url, null))
+                row.setOnClickListener { dfast.app.util.PlayQueue.playNow(this, ref) }
+                dfast.app.util.Press.card(row)
+            }
+            card.kind == dfast.app.util.MusicKind.ARTIST && id.length == 24 -> {
+                val open = { startActivity(channelIntent(this, "https://www.youtube.com/channel/" + id, card.title)) }
+                row.addView(dfast.app.util.OIcons.view(this, R.drawable.ic_o_chevron, 20, OrbitColors.inkSoft(this), 0) { open() })
+                row.setOnClickListener { open() }
+                dfast.app.util.Press.card(row)
+            }
+            (card.kind == dfast.app.util.MusicKind.PLAYLIST || card.kind == dfast.app.util.MusicKind.ALBUM) && id.startsWith("VL") -> {
+                val open = { startActivity(playlistIntent(this, "https://www.youtube.com/playlist?list=" + id.removePrefix("VL"), card.title, audioOrigin)) }
+                row.addView(dfast.app.util.OIcons.view(this, R.drawable.ic_o_chevron, 20, OrbitColors.inkSoft(this), 0) { open() })
+                row.setOnClickListener { open() }
+                dfast.app.util.Press.card(row)
+            }
+        }
     }
 
     /** The top-result card: the cover and the two lines the service gives it, then the rows the card itself holds. */
@@ -703,6 +735,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         top.addView(image(card.thumb, 72, 72, false), LinearLayout.LayoutParams(dp(72), dp(72)))
         top.addView(texts(card.title, card.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        cardActions(top, card)
         block.addView(top, LinearLayout.LayoutParams(-1, -2))
         var i = firstIndex
         for (r in rows) {
