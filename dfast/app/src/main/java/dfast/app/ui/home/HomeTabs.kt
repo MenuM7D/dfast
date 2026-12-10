@@ -92,14 +92,16 @@ object HomeTabs {
             val old = if (content.childCount > 0) content.getChildAt(0) else null
             if (old == null) { swap(); paint(); return }
             run(360L, { t ->
-                val s2 = 1f - 0.04f * t
-                old.scaleX = s2; old.scaleY = s2; old.alpha = 1f - t
+                val e = 1f - (1f - t) * (1f - t)
+                val s2 = 1f - 0.04f * e
+                old.scaleX = s2; old.scaleY = s2; old.alpha = 1f - e
             }, {
                 swap()
                 val fresh = content.getChildAt(0)
                 run(600L, { t ->
-                    val s2 = 1.04f - 0.04f * t
-                    fresh.scaleX = s2; fresh.scaleY = s2; fresh.alpha = t
+                    val e = 1f - (1f - t) * (1f - t)
+                    val s2 = 1.04f - 0.04f * e
+                    fresh.scaleX = s2; fresh.scaleY = s2; fresh.alpha = e
                 }, { })
             })
             paint()
