@@ -267,7 +267,7 @@ object HomeFeed {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
                         body.removeAllViews()
                         if (devMode) body.addView(TextView(ctx).apply { // developer mode: did the call throw, or did it return a page with nothing in it
-                            text = "music: " + (res.exceptionOrNull()?.let { "threw " + it.javaClass.simpleName + ": " + it.message } ?: "shelves ${page.shelves.size}, chips ${page.chips.size} | ${page.diag}")
+                            text = "music: " + (res.exceptionOrNull()?.let { "threw " + it.javaClass.simpleName + ": " + it.message } ?: "shelves ${page.shelves.size}, chips ${page.chips.size}")
                             textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
                         })
