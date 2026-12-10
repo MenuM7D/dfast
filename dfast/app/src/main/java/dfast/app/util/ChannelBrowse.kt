@@ -157,7 +157,7 @@ object ChannelBrowse {
     private fun post(body: JSONObject): JSONObject? = try {
         val ctx = JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260101.00.00").put("hl", "en").put("gl", "US"))
         body.put("context", ctx)
-        val h = mapOf("Content-Type" to listOf("application/json"), "Origin" to listOf("https://www.youtube.com"))
+        val h = mapOf("Content-Type" to listOf("application/json"), "Origin" to listOf("https://www.youtube.com"), "Cookie" to listOf("SOCS=CAI; CONSENT=YES+1"))
         val r = NewPipe.getDownloader().post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", h, body.toString().toByteArray(Charsets.UTF_8))
         dbg = dbg + " post=" + r.responseCode() + "/" + r.responseBody().length
         if (r.responseCode() == 200) JSONObject(r.responseBody()) else null
@@ -199,14 +199,14 @@ object ChannelBrowse {
      * page's own ytInitialData. Never throws; anything unexpected gives null.
      */
     fun channelPage(url: String, author: String = ""): Parsed? = try {
-        val headers = mapOf("Accept-Language" to listOf("en-US,en;q=0.9"), "User-Agent" to listOf("Mozilla/5.0"))
+        val headers = mapOf("Accept-Language" to listOf("en-US,en;q=0.9"), "User-Agent" to listOf("Mozilla/5.0"), "Cookie" to listOf("SOCS=CAI; CONSENT=YES+1"))
         val r = NewPipe.getDownloader().get(url, headers)
         val html = if (r.responseCode() == 200) r.responseBody() else ""
         val i = html.indexOf("ytInitialData")
         val j = if (i >= 0) html.indexOf('{', i) else -1
         dbg = dbg + " page=" + r.responseCode() + "/" + html.length + "/" + i + "/" + j
         val js = if (j < 0) null else jsonAt(html, j)
-        dbg = dbg + " js=" + (js?.length ?: -1)
+        dbg = dbg + " js=" + (js?.length ?: -1) + " head=" + (js?.take(90)?.replace("\n", " ") ?: "-")
         if (js == null) null else parse(JSONObject(js), author)
     } catch (e: Exception) { dbg = dbg + " pageErr=" + e.javaClass.simpleName + ":" + (e.message ?: "").take(30); null }
 }
