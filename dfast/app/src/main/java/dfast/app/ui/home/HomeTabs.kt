@@ -78,13 +78,13 @@ object HomeTabs {
             val old = if (content.childCount > 0) content.getChildAt(0) else null
             if (old == null || !still()) { swap(); paint(); return }
             val ease = android.view.animation.DecelerateInterpolator()
-            old.animate().scaleX(0.96f).scaleY(0.96f).alpha(0f).setDuration(120).setInterpolator(ease).withEndAction {
+            old.animate().scaleX(0.96f).scaleY(0.96f).alpha(0f).setDuration(360).setInterpolator(ease).withEndAction {
                 swap()
                 val fresh = content.getChildAt(0)
                 fresh.scaleX = 1.04f
                 fresh.scaleY = 1.04f
                 fresh.alpha = 0f
-                fresh.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200).setInterpolator(ease).start()
+                fresh.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(600).setInterpolator(ease).start()
             }.start()
             paint()
         }
