@@ -165,7 +165,10 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         // The platform indicator lives inside the search field on the right: the current platform's own mark and a
         // caret, the menu opening anchored under it. It replaces the row of platform chips that used to sit under
         // the bar, so Browse sites now sits directly under the field.
-        platformIndicator = PlatformIndicator.view(requireContext(), PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch") { showPlatformMenu() }
+        // The mark shows the tab he is actually on, not the last platform he picked by hand: standing on the
+        // SoundCloud tab the bar used to keep YouTube's mark until he opened the platform menu himself.
+        platformIndicator = PlatformIndicator.view(requireContext(), dfast.app.util.TabSearch.engineFor(HomeTabs.active, PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch")) { showPlatformMenu() }
+        followTabPlatform()
         (searchBar?.parent as? ConstraintLayout)?.let { parent ->
             val d = resources.displayMetrics.density
             val lp = ConstraintLayout.LayoutParams(-2, (40 * d).toInt())
@@ -364,11 +367,29 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
 
     /** The platform menu: anchored under the indicator, the current platform marked. A pick is saved as the app's
      *  search platform, the same preference the settings screen and the results bar read. */
+    /**
+     * The mark follows the tab he stands on: a platform tab shows its own platform, and the tabs that are not a
+     * platform (Search, Subscriptions, More) keep whatever he picked by hand, so the menu stays the override.
+     */
+    private fun followTabPlatform() {
+        HomeTabs.onSelect = { tab ->
+            val saved = PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch")
+            platformIndicator?.let { PlatformIndicator.refresh(it, dfast.app.util.TabSearch.engineFor(tab, saved)) }
+        }
+    }
+
+    override fun onDestroyView() {
+        // the hook lives on the HomeTabs object, so it must not outlive this view
+        HomeTabs.onSelect = null
+        super.onDestroyView()
+    }
+
     private fun showPlatformMenu() {
         val v = platformIndicator ?: return
         PlatformIndicator.showMenu(v, v.tag as? String ?: "ytsearch") { value ->
             PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putString("search_engine", value).apply()
-            PlatformIndicator.refresh(v, value)
+            // the pick is remembered for the tabs that are not a platform; on a platform tab the tab itself decides
+            PlatformIndicator.refresh(v, dfast.app.util.TabSearch.engineFor(HomeTabs.active, value))
         }
     }
 
@@ -440,7 +461,8 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
                         android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 )
                 // the indicator follows the platform the app is set to, including one picked in the results bar
-                val currentProvider = PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch"
+                // the panel's mark shows what a search from this tab will actually use, not the stored override
+                val currentProvider = dfast.app.util.TabSearch.engineFor(HomeTabs.active, PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch")
                 platformIndicator?.let { PlatformIndicator.refresh(it, currentProvider) }
 
                 updateSearchViewItems(searchView!!.editText.text.toString())

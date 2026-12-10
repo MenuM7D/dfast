@@ -24,7 +24,9 @@ object HomeTabs {
     /** the tab that was open before the current one, so the slide knows which way to go */
     private var lastShown = "search"
     private val order = listOf("search", "yt", "music", "sc", "subs", "more")
-    fun select(tab: String) { selected = tab }
+    /** told which tab is now open, so the search bar's platform mark can follow it */
+    var onSelect: ((String) -> Unit)? = null
+    fun select(tab: String) { selected = tab; onSelect?.invoke(tab) }
     /** the tab he is on, so a search started from it can use that platform */
     val active: String get() = selected
 
@@ -190,7 +192,7 @@ object HomeTabs {
             }
             pill.addView(mark, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
             pill.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = (8 * d).toInt() })
-            pill.setOnClickListener { selected = k; show() }
+            pill.setOnClickListener { select(k); show() }
             pill.setOnTouchListener { v, e ->
                 if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) pressSpring(v)
                 false
