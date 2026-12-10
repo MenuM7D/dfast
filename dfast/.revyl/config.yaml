@@ -7,14 +7,14 @@ build:
     profiles:
         development:
             android:
-                app_id: 1efcd96d-8bdb-4d89-8181-4bae68cdbb36
+                app_id: 42e061dc-e7d5-43d0-8847-3d342bd0c69e
                 build_commands:
                     - touch local.properties
                     - ./gradlew assembleGithubDebug -PdfastAbis=x86_64
                 output_path: app/build/outputs/apk/github/debug/*x86_64*.apk
         test:
             android:
-                app_id: 1efcd96d-8bdb-4d89-8181-4bae68cdbb36
+                app_id: 42e061dc-e7d5-43d0-8847-3d342bd0c69e
                 build_commands:
                     - touch local.properties
                     - rm -rf app/build/test-results app/build/reports/tests
