@@ -51,12 +51,12 @@ object YtProfile {
         val f = GoogleAccount.sessionFile(c)
         if (!f.exists()) null else {
             val ck = HashMap<String, String>()
-            f.readLines().forEach { raw ->
-                val line = raw.removePrefix("#HttpOnly_")
-                if (line.isBlank() || line.startsWith("#")) return@forEach
-                val p = line.split("\t")
-                if (p.size >= 7 && (p[0].contains("youtube.com") || p[0].contains("google.com"))) ck[p[5]] = p[6]
-            }
+            val rows = f.readLines().map { it.removePrefix("#HttpOnly_") }.filter { it.isNotBlank() && !it.startsWith("#") }
+                .map { it.split("\t") }.filter { it.size >= 7 && (it[0].contains("youtube.com") || it[0].contains("google.com")) }
+            // The file holds the youtube.com cookies and then the accounts.google.com ones. Where a name is in both, the
+            // youtube.com value is the one YouTube accepts, so it is applied last.
+            rows.filter { !it[0].contains("youtube.com") }.forEach { ck[it[5]] = it[6] }
+            rows.filter { it[0].contains("youtube.com") }.forEach { ck[it[5]] = it[6] }
             val sapisid = ck["SAPISID"] ?: ck["__Secure-3PAPISID"]
             if (sapisid == null) null else {
                 val origin = "https://www.youtube.com"

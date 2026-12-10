@@ -190,6 +190,14 @@ object AccountDiagnostics {
         out += variant(c, "V2 WebView cookies, one hash", webCookie, "one", DESKTOP_UA)
         out += variant(c, "V3 WebView cookies, three hashes", webCookie, "three", DESKTOP_UA)
         out += variant(c, "V4 WebView cookies, no Authorization", webCookie, "none", DESKTOP_UA)
+        val ytFirst = run {
+            val m = LinkedHashMap<String, String>()
+            val lines = if (f.exists()) f.readLines().map { it.removePrefix("#HttpOnly_") }.filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split("\t") }.filter { it.size >= 7 } else emptyList()
+            lines.filter { it[0].contains("google.com") && !it[0].contains("youtube.com") }.forEach { m[it[5]] = it[6] }
+            lines.filter { it[0].contains("youtube.com") }.forEach { m[it[5]] = it[6] }
+            m.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        }
+        out += variant(c, "V6 file cookies, youtube.com value wins, one hash", ytFirst, "one", DESKTOP_UA)
         out += variant(c, "V5 WebView cookies, three hashes, WebView UA", webCookie, "three", webUa)
         return out
     }
