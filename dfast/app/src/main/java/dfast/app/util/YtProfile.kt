@@ -41,7 +41,7 @@ object YtProfile {
 
     private fun lastThumb(o: JSONObject?): String {
         val th = o?.optJSONArray("thumbnails") ?: return ""
-        var u = th.optJSONObject(th.size() - 1)?.optString("url").orEmpty()
+        var u = th.optJSONObject(th.length() - 1)?.optString("url").orEmpty()
         if (u.startsWith("//")) u = "https:$u"
         return u
     }

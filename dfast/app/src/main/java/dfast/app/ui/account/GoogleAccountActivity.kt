@@ -117,9 +117,12 @@ class GoogleAccountActivity : AppCompatActivity() {
         if (photo.isNotBlank()) runCatching { com.squareup.picasso.Picasso.get().load(photo).into(av) }
         top.addView(av, LinearLayout.LayoutParams(dp(72), dp(72)))
         val nm = GoogleAccount.accountName(this)
-        if (nm.isBlank()) lifecycleScope.launch {
+        // the stored name and photo draw at once; this refresh keeps them current (a picture link can go stale) and
+        // falls back to the old menu path only when there is still no name
+        lifecycleScope.launch {
             val ch = withContext(Dispatchers.IO) {
-                dfast.app.util.YtProfile.save(this@GoogleAccountActivity) || GoogleAccount.ensureAccount(this@GoogleAccountActivity)
+                val saved = runCatching { dfast.app.util.YtProfile.save(this@GoogleAccountActivity) }.getOrDefault(false)
+                saved || (nm.isBlank() && GoogleAccount.ensureAccount(this@GoogleAccountActivity))
             }
             if (ch) recreate()
         }
