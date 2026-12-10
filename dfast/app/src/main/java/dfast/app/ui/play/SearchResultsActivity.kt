@@ -608,14 +608,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         lastItems = items; lastStreams = streams
         if (musicSource) android.util.Log.d("DFastMusic", "render chip=$chip items=${items.size} streams=${streams.size} dur=${items.filterIsInstance<StreamInfoItem>().take(6).map { it.duration }}")
         val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }
-        if (engine == "ytsearchmusic" && musicShelf != null && channelUrl == null && playlistUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) {
-            renderMusicShelf(queue)
-            return
-        }
         when (chip) {
             "playlists" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }
             "channels" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
             else -> {
+                if (engine == "ytsearchmusic" && musicShelf != null && channelUrl == null && playlistUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) {
+                    renderMusicShelf(queue)
+                    return
+                }
                 if (channelUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) items.filterIsInstance<ChannelInfoItem>().firstOrNull()?.let { list.addView(channelCard(it)) }
                 if (streams.isEmpty() && kind != dfast.app.util.SearchFilter.Kind.ALL) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
                 if (playlistUrl != null) { list.addView(playlistHeader(queue)); list.addView(playlistBar()) }
