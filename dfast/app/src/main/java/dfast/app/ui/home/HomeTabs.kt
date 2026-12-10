@@ -77,11 +77,11 @@ object HomeTabs {
         fun show() {
             val old = if (content.childCount > 0) content.getChildAt(0) else null
             if (old == null || !still()) { swap(); paint(); return }
-            old.animate().alpha(0f).setDuration(90).withEndAction {
+            old.animate().alpha(0f).setDuration(270).withEndAction {
                 swap()
                 val fresh = content.getChildAt(0)
                 fresh.alpha = 0f
-                fresh.animate().alpha(1f).setDuration(150).start()
+                fresh.animate().alpha(1f).setDuration(450).start()
             }.start()
             paint()
         }
