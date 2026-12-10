@@ -812,4 +812,5 @@
     <string name="o_size_gb">%1$s जीबी</string>
     <string name="retrying">फिर से कोशिश</string>
     <string name="loading_stream">लोड हो रहा है</string>
+    <string name="o_channel_artist_no_tab">यह YouTube संगीत कलाकार चैनल है। इसके गाने संगीत टैब में हैं।</string>
 </resources>

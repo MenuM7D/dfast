@@ -1002,4 +1002,5 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">正在重试</string>
     <string name="loading_stream">正在加载</string>
+    <string name="o_channel_artist_no_tab">这是 YouTube 音乐艺人频道。歌曲在“音乐”标签页中。</string>
 </resources>

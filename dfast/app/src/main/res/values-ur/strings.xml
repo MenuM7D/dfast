@@ -391,4 +391,5 @@
     <string name="o_size_gb">%1$s جی بی</string>
     <string name="retrying">دوبارہ کوشش</string>
     <string name="loading_stream">لوڈ ہو رہا ہے</string>
+    <string name="o_channel_artist_no_tab">یہ یوٹیوب میوزک آرٹسٹ چینل ہے۔ اس کے گانے موسیقی ٹیب میں ہیں۔</string>
 </resources>

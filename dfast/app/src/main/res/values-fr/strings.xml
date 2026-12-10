@@ -917,4 +917,5 @@
     <string name="o_size_gb">%1$s Go</string>
     <string name="retrying">Nouvelle tentative</string>
     <string name="loading_stream">Chargement</string>
+    <string name="o_channel_artist_no_tab">Ceci est une chaîne d\'artiste musical YouTube. Ses chansons sont dans l\'onglet Musique.</string>
 </resources>

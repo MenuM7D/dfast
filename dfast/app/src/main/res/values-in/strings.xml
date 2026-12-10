@@ -1002,4 +1002,5 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Mencoba lagi</string>
     <string name="loading_stream">Memuat</string>
+    <string name="o_channel_artist_no_tab">Ini kanal artis musik YouTube. Lagu-lagunya ada di tab Musik.</string>
 </resources>

@@ -772,4 +772,5 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Opnieuw proberen</string>
     <string name="loading_stream">Laden</string>
+    <string name="o_channel_artist_no_tab">Dit is een YouTube-muziekkanaal van een artiest. De nummers staan in het tabblad Muziek.</string>
 </resources>

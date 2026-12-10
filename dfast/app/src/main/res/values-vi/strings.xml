@@ -835,4 +835,5 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Đang thử lại</string>
     <string name="loading_stream">Đang tải</string>
+    <string name="o_channel_artist_no_tab">Đây là kênh nghệ sĩ nhạc trên YouTube. Các bài hát nằm trong tab Nhạc.</string>
 </resources>

@@ -959,4 +959,5 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Tentando novamente</string>
     <string name="loading_stream">Carregando</string>
+    <string name="o_channel_artist_no_tab">Este é um canal de artista musical do YouTube. As músicas estão na aba Música.</string>
 </resources>

@@ -851,4 +851,5 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Ponawianie</string>
     <string name="loading_stream">Ładowanie</string>
+    <string name="o_channel_artist_no_tab">To kanał artysty muzycznego YouTube. Jego utwory są w zakładce Muzyka.</string>
 </resources>

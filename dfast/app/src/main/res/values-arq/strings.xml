@@ -1022,4 +1022,5 @@
     <string name="o_size_gb">%1$s غيغابايت</string>
     <string name="retrying">جارٍ إعادة المحاولة</string>
     <string name="loading_stream">جارٍ التحميل</string>
+    <string name="o_channel_artist_no_tab">قناة فنان موسيقي على يوتيوب. أغانيه تجدها في تبويب الموسيقى.</string>
 </resources>
