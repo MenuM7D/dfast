@@ -99,10 +99,10 @@ object HomeTabs {
             if (old == null || w <= 0) { swap(); paint(); return }
             val dir = if (order.indexOf(selected) >= order.indexOf(from)) 1 else -1
             val span = w * 0.30f
-            run(420L, { t -> old.translationX = -dir * span * t; old.alpha = 1f - t }, {
+            run(420L, { t -> val e = 1f - (1f - t) * (1f - t); old.translationX = -dir * span * e; old.alpha = 1f - e }, {
                 swap()
                 val fresh = content.getChildAt(0)
-                run(600L, { t -> fresh.translationX = dir * span * (1f - t); fresh.alpha = t }, { })
+                run(600L, { t -> val e = 1f - (1f - t) * (1f - t); fresh.translationX = dir * span * (1f - e); fresh.alpha = e }, { })
             })
             paint()
         }
