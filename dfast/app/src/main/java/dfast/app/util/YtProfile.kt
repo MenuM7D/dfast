@@ -70,9 +70,11 @@ object YtProfile {
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
                 lastStatus = conn.responseCode
                 if (conn.responseCode in 200..299) {
-                    val j = JSONObject(conn.inputStream.bufferedReader().readText())
-                    val name = txt(find(j, "accountName"))
-                    val photo = lastThumb(find(j, "accountPhoto"))
+                    // The reply starts with a non-JSON guard line, so it is read as text, the same way the sign-in page reads it.
+                    val t = conn.inputStream.bufferedReader().readText()
+                    fun unesc(x: String) = Regex("\\\\u([0-9a-fA-F]{4})").replace(x) { it.groupValues[1].toInt(16).toChar().toString() }.replace("\\\"", "\"").replace("\\/", "/")
+                    val name = Regex("\"accountName\":\\{\"simpleText\":\"([^\"]+)\"").find(t)?.groupValues?.get(1)?.let { unesc(it) }.orEmpty()
+                    val photo = Regex("\"accountPhoto\":\\{\"thumbnails\":\\[\\{\"url\":\"([^\"]+)\"").find(t)?.groupValues?.get(1)?.let { unesc(it) }.orEmpty()
                     if (name.isNotBlank() || photo.isNotBlank()) name to photo else null
                 } else null
             }
