@@ -723,6 +723,8 @@
     <string name="o_personal_shelves">Étagères YouTube personnelles</string>
     <string name="o_personal_shelves_hint">Affiche votre contenu YouTube dans DFast : abonnements, recommandations, À regarder plus tard, vidéos aimées et historique. Désactivé, seul le contenu général est affiché. Cela n\'affecte pas les téléchargements.</string>
     <string name="o_sign_out_delete">Se déconnecter et supprimer la session</string>
+    <string name="o_sign_out_confirm_title">Se déconnecter du compte ?</string>
+    <string name="o_sign_out_confirm_desc">La session est supprimée de cet appareil, et vos étagères et abonnements disparaissent de l'application jusqu'à votre prochaine connexion. Les téléchargements ne sont pas concernés.</string>
     <string name="o_blocked_title">Google a bloqué la connexion dans l\'appli</string>
     <string name="o_blocked_desc">Google n\'a pas accepté la connexion dans l\'appli sur cet appareil. Vous pouvez essayer via la page du navigateur, qui enregistre les cookies à l\'ancienne.</string>
     <string name="o_use_browser_cookies">Utiliser plutôt les cookies du navigateur</string>

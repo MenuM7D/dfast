@@ -611,6 +611,8 @@
     <string name="o_personal_shelves">Prateleiras pessoais do YouTube</string>
     <string name="o_personal_shelves_hint">Mostra o seu conteúdo do YouTube no DFast: subscrições, recomendados, Ver mais tarde, vídeos de que gostou e histórico. Desativado, só é mostrado conteúdo geral. Não afeta as transferências.</string>
     <string name="o_sign_out_delete">Terminar sessão e apagar a sessão</string>
+    <string name="o_sign_out_confirm_title">Sair da conta?</string>
+    <string name="o_sign_out_confirm_desc">A sessão é removida deste dispositivo e as suas estantes e subscrições desaparecem da aplicação até voltar a iniciar sessão. Os downloads não são afetados.</string>
     <string name="o_blocked_title">A Google bloqueou o início de sessão na app</string>
     <string name="o_blocked_desc">A Google não aceitou o início de sessão dentro da app neste dispositivo. Pode tentar pela página do navegador, que guarda os cookies da forma antiga.</string>
     <string name="o_use_browser_cookies">Usar antes os cookies do navegador</string>

@@ -812,6 +812,8 @@
     <string name="o_personal_shelves">个人 YouTube 内容栏</string>
     <string name="o_personal_shelves_hint">在 DFast 中显示你自己的 YouTube 内容：订阅动态、推荐、稍后观看、赞过的视频和历史记录。关闭后只显示通用内容。不影响下载。</string>
     <string name="o_sign_out_delete">退出登录并删除会话</string>
+    <string name="o_sign_out_confirm_title">退出账号？</string>
+    <string name="o_sign_out_confirm_desc">会话将从此设备移除，重新登录前，你的书架和订阅将不会在应用中显示。下载不受影响。</string>
     <string name="o_blocked_title">Google 拦截了应用内登录</string>
     <string name="o_blocked_desc">Google 在此设备上不接受应用内登录。你可以改用浏览器页面登录，它会以旧方式保存 Cookie。</string>
     <string name="o_use_browser_cookies">改用浏览器 Cookie</string>

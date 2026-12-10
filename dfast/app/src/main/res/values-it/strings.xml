@@ -802,6 +802,8 @@
     <string name="o_personal_shelves">Sezioni personali di YouTube</string>
     <string name="o_personal_shelves_hint">Mostra i tuoi contenuti YouTube in DFast: iscrizioni, consigliati, Guarda più tardi, video piaciuti e cronologia. Se disattivato, vengono mostrati solo contenuti generali. Non influisce sui download.</string>
     <string name="o_sign_out_delete">Esci ed elimina la sessione</string>
+    <string name="o_sign_out_confirm_title">Uscire dall'account?</string>
+    <string name="o_sign_out_confirm_desc">La sessione viene rimossa da questo dispositivo e i tuoi scaffali e abbonamenti scompaiono dall'app finché non accedi di nuovo. I download non sono interessati.</string>
     <string name="o_blocked_title">Google ha bloccato l\'accesso nell\'app</string>
     <string name="o_blocked_desc">Google non ha accettato l\'accesso dentro l\'app su questo dispositivo. Puoi provare con la pagina del browser, che salva i cookie alla vecchia maniera.</string>
     <string name="o_use_browser_cookies">Usa invece i cookie del browser</string>

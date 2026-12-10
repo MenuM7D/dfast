@@ -717,6 +717,8 @@
     <string name="o_personal_shelves">Kişisel YouTube rafları</string>
     <string name="o_personal_shelves_hint">YouTube içeriğinizi DFast içinde gösterir: abonelikler, öneriler, Daha sonra izle, beğenilen videolar ve geçmiş. Kapalıyken yalnızca genel içerik gösterilir. İndirmeleri etkilemez.</string>
     <string name="o_sign_out_delete">Çıkış yap ve oturumu sil</string>
+    <string name="o_sign_out_confirm_title">Hesaptan çıkış yapılsın mı?</string>
+    <string name="o_sign_out_confirm_desc">Oturum bu cihazdan kaldırılır ve tekrar giriş yapana kadar uygulamadaki raflarınız ve abonelikleriniz kaybolur. İndirmeler etkilenmez.</string>
     <string name="o_blocked_title">Google uygulama içi girişi engelledi</string>
     <string name="o_blocked_desc">Google bu cihazda uygulama içi girişi kabul etmedi. Bunun yerine, çerezleri eski yöntemle kaydeden tarayıcı sayfasıyla giriş yapmayı deneyebilirsin.</string>
     <string name="o_use_browser_cookies">Bunun yerine tarayıcı çerezlerini kullan</string>

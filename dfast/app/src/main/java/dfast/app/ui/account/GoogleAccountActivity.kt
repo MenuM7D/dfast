@@ -34,6 +34,7 @@ class GoogleAccountActivity : AppCompatActivity() {
     private var web: WebView? = null
     private var captured = false
     private var failed = false
+    private var confirming = false
     private fun dp(n: Int) = PlayUi.dp(this, n)
     private fun ink() = OrbitColors.ink(this)
     private fun soft() = OrbitColors.inkSoft(this)
@@ -48,7 +49,9 @@ class GoogleAccountActivity : AppCompatActivity() {
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(0, b.top, 0, b.bottom); insets
         }
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (web != null) { web?.destroy(); web = null; render() } else finish() }
+            override fun handleOnBackPressed() {
+                if (confirming) { confirming = false; render() } else if (web != null) { web?.destroy(); web = null; render() } else finish()
+            }
         })
         render()
     }
@@ -58,6 +61,7 @@ class GoogleAccountActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        confirming = false
         root.removeAllViews()
         root.addView(PlayUi.header(this, getString(R.string.o_yt_account)))
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(16)) }
@@ -127,13 +131,72 @@ class GoogleAccountActivity : AppCompatActivity() {
         switchRow(body, getString(R.string.o_use_for_age), getString(R.string.o_use_for_age_hint), androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean(dfast.app.util.StreamAccount.KEY, true)) { on ->
             androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(dfast.app.util.StreamAccount.KEY, on).apply()
         }
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false)) diagCard(body)
         body.addView(PlayUi.pill(this, getString(R.string.o_switch_account), false) {
-            lifecycleScope.launch(Dispatchers.IO) { GoogleAccount.signOut(this@GoogleAccountActivity, vm); withContext(Dispatchers.Main) { startSignIn() } }
+            confirm(getString(R.string.o_switch_account)) {
+                lifecycleScope.launch(Dispatchers.IO) { GoogleAccount.signOut(this@GoogleAccountActivity, vm); withContext(Dispatchers.Main) { startSignIn() } }
+            }
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(20) })
         body.addView(text(getString(R.string.o_account_note), 11f, color = soft()).apply { setPadding(0, dp(10), 0, 0) })
         body.addView(PlayUi.pill(this, getString(R.string.o_sign_out_delete), false) {
-            lifecycleScope.launch(Dispatchers.IO) { GoogleAccount.signOut(this@GoogleAccountActivity, vm); withContext(Dispatchers.Main) { render() } }
+            confirm(getString(R.string.o_sign_out_delete)) {
+                lifecycleScope.launch(Dispatchers.IO) { GoogleAccount.signOut(this@GoogleAccountActivity, vm); withContext(Dispatchers.Main) { render() } }
+            }
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(24) })
+    }
+
+    /** In-app confirmation for the actions that wipe the session. Not a system dialog. */
+    private fun confirm(action: String, run: () -> Unit) {
+        confirming = true
+        root.removeAllViews()
+        root.addView(PlayUi.header(this, getString(R.string.o_yt_account)))
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(24), dp(18), dp(16)) }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(OrbitColors.glass2(this@GoogleAccountActivity)) }
+        }
+        card.addView(text(getString(R.string.o_sign_out_confirm_title), 18f, true))
+        card.addView(text(getString(R.string.o_sign_out_confirm_desc), 13f, color = soft()).apply { setPadding(0, dp(8), 0, 0) })
+        card.addView(PlayUi.pill(this, action, true) { run() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+        card.addView(text(getString(R.string.cancel), 14f, color = soft()).apply {
+            gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(4)); setOnClickListener { render() }
+        }, LinearLayout.LayoutParams(-1, -2))
+        body.addView(card)
+        root.addView(android.widget.ScrollView(this).apply { addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
+
+    /** Developer mode only: where the sign-in chain stands. Names only, never a cookie value. */
+    private fun diagCard(body: LinearLayout) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(OrbitColors.glass2(this@GoogleAccountActivity)) }
+        }
+        card.addView(text("Sign-in chain (developer)", 14f, true))
+        val out = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        card.addView(out)
+        fun fill(lines: List<Pair<String, String>>) {
+            out.removeAllViews()
+            lines.forEach { (k, v) ->
+                val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(7), 0, 0) }
+                row.addView(text(k, 11f, color = soft()))
+                row.addView(android.widget.TextView(this).apply {
+                    text = v.ifBlank { "-" }; textSize = 11f; setTextColor(ink())
+                    typeface = android.graphics.Typeface.MONOSPACE; setTextIsSelectable(true)
+                })
+                out.addView(row)
+            }
+        }
+        fill(listOf("reading" to "..."))
+        fun runDiag() {
+            lifecycleScope.launch {
+                fill(listOf("reading" to "..."))
+                val lines = withContext(Dispatchers.IO) { dfast.app.util.AccountDiagnostics.report(this@GoogleAccountActivity) }
+                fill(lines)
+            }
+        }
+        runDiag()
+        card.addView(PlayUi.pill(this, "Run again", false) { runDiag() }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
+        body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
     }
 
     @SuppressLint("SetJavaScriptEnabled")

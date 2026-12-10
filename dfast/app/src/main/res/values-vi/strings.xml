@@ -643,6 +643,8 @@
     <string name="o_personal_shelves">Mục YouTube cá nhân</string>
     <string name="o_personal_shelves_hint">Hiển thị nội dung YouTube của bạn trong DFast: kênh đăng ký, đề xuất, Xem sau, video đã thích và lịch sử. Khi tắt, chỉ hiển thị nội dung chung. Không ảnh hưởng đến việc tải xuống.</string>
     <string name="o_sign_out_delete">Đăng xuất và xóa phiên</string>
+    <string name="o_sign_out_confirm_title">Đăng xuất khỏi tài khoản?</string>
+    <string name="o_sign_out_confirm_desc">Phiên đăng nhập sẽ bị xóa khỏi thiết bị này, và kệ cùng các kênh đăng ký của bạn sẽ biến mất khỏi ứng dụng cho đến khi bạn đăng nhập lại. Bản tải xuống không bị ảnh hưởng.</string>
     <string name="o_blocked_title">Google đã chặn đăng nhập trong ứng dụng</string>
     <string name="o_blocked_desc">Google không chấp nhận đăng nhập trong ứng dụng trên thiết bị này. Bạn có thể thử đăng nhập qua trang trình duyệt, trang này lưu cookie theo cách cũ.</string>
     <string name="o_use_browser_cookies">Dùng cookie trình duyệt thay thế</string>

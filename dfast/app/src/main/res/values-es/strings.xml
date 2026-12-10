@@ -754,6 +754,8 @@
     <string name="o_personal_shelves">Estantes personales de YouTube</string>
     <string name="o_personal_shelves_hint">Muestra tu contenido de YouTube dentro de DFast: suscripciones, recomendaciones, Ver más tarde, videos que te gustan e historial. Si está desactivado, solo se muestra contenido general. No afecta a las descargas.</string>
     <string name="o_sign_out_delete">Cerrar sesión y borrar la sesión</string>
+    <string name="o_sign_out_confirm_title">¿Cerrar la sesión de la cuenta?</string>
+    <string name="o_sign_out_confirm_desc">La sesión se elimina de este dispositivo y tus estanterías y suscripciones desaparecen de la app hasta que vuelvas a iniciar sesión. Las descargas no se ven afectadas.</string>
     <string name="o_blocked_title">Google bloqueó el inicio de sesión en la app</string>
     <string name="o_blocked_desc">Google no aceptó el inicio de sesión dentro de la app en este dispositivo. Puedes probar con la página del navegador, que guarda las cookies de la forma antigua.</string>
     <string name="o_use_browser_cookies">Usar cookies del navegador</string>

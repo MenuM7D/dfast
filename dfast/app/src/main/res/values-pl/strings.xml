@@ -651,6 +651,8 @@
     <string name="o_personal_shelves">Osobiste półki YouTube</string>
     <string name="o_personal_shelves_hint">Pokazuje Twoje treści z YouTube w DFast: subskrypcje, rekomendacje, Do obejrzenia, polubione filmy i historię. Po wyłączeniu widać tylko treści ogólne. Nie wpływa na pobieranie.</string>
     <string name="o_sign_out_delete">Wyloguj się i usuń sesję</string>
+    <string name="o_sign_out_confirm_title">Wylogować się z konta?</string>
+    <string name="o_sign_out_confirm_desc">Sesja zostanie usunięta z tego urządzenia, a Twoje półki i subskrypcje znikną z aplikacji do następnego logowania. Pobierania pozostają bez zmian.</string>
     <string name="o_blocked_title">Google zablokowało logowanie w aplikacji</string>
     <string name="o_blocked_desc">Google nie zaakceptowało logowania w aplikacji na tym urządzeniu. Możesz spróbować przez stronę przeglądarki, która zapisuje cookies po staremu.</string>
     <string name="o_use_browser_cookies">Użyj zamiast tego cookies przeglądarki</string>

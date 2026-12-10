@@ -636,6 +636,8 @@
     <string name="o_personal_shelves">Persönliche YouTube-Bereiche</string>
     <string name="o_personal_shelves_hint">Zeigt deine eigenen YouTube-Inhalte in DFast: Abos-Feed, Empfehlungen, Später ansehen, Gefällt mir und Verlauf. Ist die Option aus, werden nur allgemeine Inhalte angezeigt. Downloads sind davon nicht betroffen.</string>
     <string name="o_sign_out_delete">Abmelden und Sitzung löschen</string>
+    <string name="o_sign_out_confirm_title">Vom Konto abmelden?</string>
+    <string name="o_sign_out_confirm_desc">Die Sitzung wird von diesem Gerät entfernt, und deine Regale und Abos verschwinden aus der App, bis du dich wieder anmeldest. Downloads sind nicht betroffen.</string>
     <string name="o_blocked_title">Google hat die Anmeldung in der App blockiert</string>
     <string name="o_blocked_desc">Google hat die Anmeldung in der App auf diesem Gerät nicht akzeptiert. Du kannst stattdessen die Anmeldung über die Browser-Seite versuchen, die Cookies auf die alte Art speichert.</string>
     <string name="o_use_browser_cookies">Stattdessen Browser-Cookies verwenden</string>

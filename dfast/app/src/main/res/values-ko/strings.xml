@@ -801,6 +801,8 @@
     <string name="o_personal_shelves">개인 YouTube 목록</string>
     <string name="o_personal_shelves_hint">DFast 안에 내 YouTube 콘텐츠를 보여 줍니다. 구독, 추천, 나중에 볼 동영상, 좋아요 표시한 동영상, 시청 기록이 해당됩니다. 끄면 일반 콘텐츠만 표시됩니다. 다운로드에는 영향이 없습니다.</string>
     <string name="o_sign_out_delete">로그아웃하고 세션 삭제</string>
+    <string name="o_sign_out_confirm_title">계정에서 로그아웃할까요?</string>
+    <string name="o_sign_out_confirm_desc">이 기기에서 세션이 삭제되고, 다시 로그인할 때까지 앱의 보관함과 구독이 사라집니다. 다운로드에는 영향이 없습니다.</string>
     <string name="o_blocked_title">Google이 앱 내 로그인을 차단했습니다</string>
     <string name="o_blocked_desc">이 기기에서는 Google이 앱 내 로그인을 허용하지 않았습니다. 대신 브라우저 페이지로 로그인해 볼 수 있으며, 기존 방식으로 쿠키를 저장합니다.</string>
     <string name="o_use_browser_cookies">대신 브라우저 쿠키 사용</string>

@@ -500,6 +500,8 @@
     <string name="o_personal_shelves">قفسه‌های شخصی یوتیوب</string>
     <string name="o_personal_shelves_hint">محتوای یوتیوب خودتان را در DFast نشان می‌دهد: اشتراک‌ها، پیشنهادها، تماشا در آینده، ویدیوهای پسندیده و تاریخچه. در حالت خاموش فقط محتوای عمومی نمایش داده می‌شود. روی دانلود تأثیری ندارد.</string>
     <string name="o_sign_out_delete">خروج و حذف نشست</string>
+    <string name="o_sign_out_confirm_title">خروج از حساب؟</string>
+    <string name="o_sign_out_confirm_desc">نشست از این دستگاه حذف می‌شود و قفسه‌ها و اشتراک‌های شما تا ورود دوباره از برنامه ناپدید می‌شوند. دانلودها تحت تأثیر قرار نمی‌گیرند.</string>
     <string name="o_blocked_title">Google ورود داخل برنامه را مسدود کرد</string>
     <string name="o_blocked_desc">Google ورود داخل برنامه را روی این دستگاه نپذیرفت. می‌توانید به‌جای آن از صفحه مرورگر وارد شوید که کوکی‌ها را به روش قدیمی ذخیره می‌کند.</string>
     <string name="o_use_browser_cookies">استفاده از کوکی‌های مرورگر به‌جای آن</string>

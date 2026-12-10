@@ -839,6 +839,8 @@
     <string name="o_personal_shelves">Личные подборки YouTube</string>
     <string name="o_personal_shelves_hint">Показывает ваш контент YouTube в DFast: подписки, рекомендации, «Смотреть позже», понравившиеся видео и историю. Если выключено, показывается только общий контент. На загрузки не влияет.</string>
     <string name="o_sign_out_delete">Выйти и удалить сеанс</string>
+    <string name="o_sign_out_confirm_title">Выйти из аккаунта?</string>
+    <string name="o_sign_out_confirm_desc">Сеанс будет удалён с этого устройства, а ваши полки и подписки исчезнут из приложения до следующего входа. Загрузки не затрагиваются.</string>
     <string name="o_blocked_title">Google заблокировал вход в приложении</string>
     <string name="o_blocked_desc">Google не принял вход внутри приложения на этом устройстве. Можно попробовать войти через страницу браузера, она сохраняет cookies по-старому.</string>
     <string name="o_use_browser_cookies">Использовать cookies браузера</string>

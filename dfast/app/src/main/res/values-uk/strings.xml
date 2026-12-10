@@ -839,6 +839,8 @@
     <string name="o_personal_shelves">Особисті добірки YouTube</string>
     <string name="o_personal_shelves_hint">Показує ваш вміст YouTube у DFast: підписки, рекомендації, «Переглянути пізніше», вподобані відео та історію. Якщо вимкнено, показується лише загальний вміст. На завантаження не впливає.</string>
     <string name="o_sign_out_delete">Вийти та видалити сеанс</string>
+    <string name="o_sign_out_confirm_title">Вийти з акаунта?</string>
+    <string name="o_sign_out_confirm_desc">Сеанс буде видалено з цього пристрою, а ваші полиці та підписки зникнуть із застосунку до наступного входу. Завантаження не зміняться.</string>
     <string name="o_blocked_title">Google заблокував вхід у застосунку</string>
     <string name="o_blocked_desc">Google не прийняв вхід у застосунку на цьому пристрої. Можна спробувати увійти через сторінку браузера, яка зберігає cookies по-старому.</string>
     <string name="o_use_browser_cookies">Використати cookies браузера</string>

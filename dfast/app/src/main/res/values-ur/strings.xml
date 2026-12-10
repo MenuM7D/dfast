@@ -197,6 +197,8 @@
     <string name="o_personal_shelves">یوٹیوب کی ذاتی فہرستیں</string>
     <string name="o_personal_shelves_hint">DFast میں آپ کا اپنا یوٹیوب مواد دکھاتا ہے: سبسکرپشنز، تجاویز، بعد میں دیکھیں، پسند کی گئی ویڈیوز اور ہسٹری۔ بند ہونے پر صرف عمومی مواد دکھایا جاتا ہے۔ ڈاؤن لوڈ پر اثر نہیں پڑتا۔</string>
     <string name="o_sign_out_delete">سائن آؤٹ کریں اور سیشن حذف کریں</string>
+    <string name="o_sign_out_confirm_title">اکاؤنٹ سے سائن آؤٹ کریں؟</string>
+    <string name="o_sign_out_confirm_desc">یہ سیشن اس ڈیوائس سے ہٹ جائے گا، اور دوبارہ سائن ان کرنے تک آپ کی شیلفیں اور سبسکرپشنز ایپ میں نظر نہیں آئیں گی۔ ڈاؤن لوڈز متاثر نہیں ہوں گے۔</string>
     <string name="o_blocked_title">Google نے ایپ کے اندر سائن ان بلاک کر دیا</string>
     <string name="o_blocked_desc">اس ڈیوائس پر Google نے ایپ کے اندر سائن ان قبول نہیں کیا۔ آپ اس کے بجائے براؤزر پیج سے سائن ان آزما سکتے ہیں جو کوکیز پرانے طریقے سے محفوظ کرتا ہے۔</string>
     <string name="o_use_browser_cookies">اس کے بجائے براؤزر کوکیز استعمال کریں</string>

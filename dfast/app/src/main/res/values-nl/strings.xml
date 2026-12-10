@@ -578,6 +578,8 @@
     <string name="o_personal_shelves">Persoonlijke YouTube-rijen</string>
     <string name="o_personal_shelves_hint">Toont je eigen YouTube-inhoud in DFast: abonnementen, aanbevelingen, Later bekijken, gelikete video\'s en geschiedenis. Uit: alleen algemene inhoud. Heeft geen invloed op downloads.</string>
     <string name="o_sign_out_delete">Uitloggen en sessie verwijderen</string>
+    <string name="o_sign_out_confirm_title">Afmelden bij het account?</string>
+    <string name="o_sign_out_confirm_desc">De sessie wordt van dit apparaat verwijderd en je schappen en abonnementen verdwijnen uit de app tot je weer inlogt. Downloads blijven ongewijzigd.</string>
     <string name="o_blocked_title">Google heeft inloggen in de app geblokkeerd</string>
     <string name="o_blocked_desc">Google accepteerde inloggen in de app niet op dit apparaat. Je kunt het proberen via de browserpagina, die cookies op de oude manier opslaat.</string>
     <string name="o_use_browser_cookies">Gebruik in plaats daarvan browsercookies</string>

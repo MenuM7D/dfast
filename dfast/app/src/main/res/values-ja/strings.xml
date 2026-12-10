@@ -641,6 +641,8 @@
     <string name="o_personal_shelves">YouTube のパーソナル棚</string>
     <string name="o_personal_shelves_hint">DFast 内にあなたの YouTube コンテンツを表示します。登録チャンネル、おすすめ、後で見る、高評価の動画、履歴です。オフの場合は一般的なコンテンツのみ表示されます。ダウンロードには影響しません。</string>
     <string name="o_sign_out_delete">ログアウトしてセッションを削除</string>
+    <string name="o_sign_out_confirm_title">アカウントからサインアウトしますか？</string>
+    <string name="o_sign_out_confirm_desc">この端末からセッションが削除され、再度サインインするまでアプリ内のシェルフと登録チャンネルは表示されません。ダウンロードには影響しません。</string>
     <string name="o_blocked_title">Google がアプリ内ログインをブロックしました</string>
     <string name="o_blocked_desc">この端末では Google がアプリ内ログインを受け付けませんでした。代わりにブラウザのページでログインを試せます。従来の方法で Cookie を保存します。</string>
     <string name="o_use_browser_cookies">代わりにブラウザの Cookie を使う</string>

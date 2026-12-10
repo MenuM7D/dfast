@@ -812,6 +812,8 @@
     <string name="o_personal_shelves">Rak YouTube pribadi</string>
     <string name="o_personal_shelves_hint">Menampilkan konten YouTube Anda di DFast: langganan, rekomendasi, Tonton nanti, video yang disukai, dan riwayat. Saat mati, hanya konten umum yang ditampilkan. Tidak memengaruhi unduhan.</string>
     <string name="o_sign_out_delete">Keluar dan hapus sesi</string>
+    <string name="o_sign_out_confirm_title">Keluar dari akun?</string>
+    <string name="o_sign_out_confirm_desc">Sesi dihapus dari perangkat ini, dan rak serta langganan Anda hilang dari aplikasi sampai Anda masuk lagi. Unduhan tidak terpengaruh.</string>
     <string name="o_blocked_title">Google memblokir masuk di dalam aplikasi</string>
     <string name="o_blocked_desc">Google tidak menerima masuk di dalam aplikasi pada perangkat ini. Kamu bisa mencoba lewat halaman browser, yang menyimpan cookie dengan cara lama.</string>
     <string name="o_use_browser_cookies">Pakai cookie browser saja</string>
