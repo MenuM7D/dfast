@@ -166,6 +166,7 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
         // caret, the menu opening anchored under it. It replaces the row of platform chips that used to sit under
         // the bar, so Browse sites now sits directly under the field.
         platformIndicator = PlatformIndicator.view(requireContext(), PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch") { showPlatformMenu() }
+        followTabPlatform()
         (searchBar?.parent as? ConstraintLayout)?.let { parent ->
             val d = resources.displayMetrics.density
             val lp = ConstraintLayout.LayoutParams(-2, (40 * d).toInt())
@@ -364,6 +365,14 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
 
     /** The platform menu: anchored under the indicator, the current platform marked. A pick is saved as the app's
      *  search platform, the same preference the settings screen and the results bar read. */
+    /** The search bar's mark follows the tab: SoundCloud's tab shows SoundCloud, Music's tab shows YouTube Music. */
+    private fun followTabPlatform() {
+        HomeTabs.onSelect = { tab ->
+            val saved = PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch")
+            platformIndicator?.let { PlatformIndicator.refresh(it, dfast.app.util.TabSearch.engineFor(tab, saved)) }
+        }
+    }
+
     private fun showPlatformMenu() {
         val v = platformIndicator ?: return
         PlatformIndicator.showMenu(v, v.tag as? String ?: "ytsearch") { value ->
@@ -439,8 +448,11 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
                     android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                         android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                 )
-                // the indicator follows the platform the app is set to, including one picked in the results bar
-                val currentProvider = PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch") ?: "ytsearch"
+                // the indicator follows the platform this search will actually use: the tab's own platform, and only
+                // a tab that is not a platform falls back to the saved preference. A mark that names a service the
+                // search will not use is a lie on the screen.
+                val saved = PreferenceManager.getDefaultSharedPreferences(requireContext()).getString("search_engine", "ytsearch")
+                val currentProvider = dfast.app.util.TabSearch.engineFor(HomeTabs.active, saved)
                 platformIndicator?.let { PlatformIndicator.refresh(it, currentProvider) }
 
                 updateSearchViewItems(searchView!!.editText.text.toString())

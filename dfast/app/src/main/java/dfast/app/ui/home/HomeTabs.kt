@@ -21,7 +21,9 @@ import dfast.app.util.OrbitColors
 /** Home top tabs: Search, YouTube, Music, Subscriptions (signed in only), More. */
 object HomeTabs {
     private var selected = "search"
-    fun select(tab: String) { selected = tab }
+    /** told which tab is now open, so the search bar's platform mark can follow it */
+    var onSelect: ((String) -> Unit)? = null
+    fun select(tab: String) { selected = tab; onSelect?.invoke(tab) }
     /** the tab he is on, so a search started from it can use that platform */
     val active: String get() = selected
 
