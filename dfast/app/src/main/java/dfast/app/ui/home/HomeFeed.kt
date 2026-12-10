@@ -29,15 +29,22 @@ object HomeFeed {
     private val MUSIC_KEYS = setOf("g_music", "music", "mixes", "newrel")
 
     /** Safeguards: automatic retry, save the last good result, fall back to it when the live load is empty. Run off the main thread. */
-    private fun loadSafe(ctx: Context, key: String, load: () -> List<ResultItem>): List<ResultItem> {
+    private fun loadSafe(ctx: Context, key: String, load: () -> List<ResultItem>): List<ResultItem> =
+        loadSafeWith(ctx, key, load).first
+
+    /** Same as [loadSafe], and it hands back the failure that stopped the network call, so the caller can say which one it was. */
+    private fun loadSafeWith(ctx: Context, key: String, load: () -> List<ResultItem>): Pair<List<ResultItem>, Throwable?> {
         var items: List<ResultItem> = emptyList()
+        var err: Throwable? = null
         for (attempt in 0..1) {
-            items = runCatching { load() }.getOrDefault(emptyList())
+            val r = runCatching { load() }
+            err = r.exceptionOrNull()
+            items = r.getOrDefault(emptyList())
             if (items.isNotEmpty()) break
             if (attempt == 0) Thread.sleep(2000)
         }
-        if (items.isNotEmpty()) { dfast.app.util.FeedCache.save(ctx, key, items); return items }
-        return dfast.app.util.FeedCache.load(ctx, key)
+        if (items.isNotEmpty()) { dfast.app.util.FeedCache.save(ctx, key, items); return items to null }
+        return dfast.app.util.FeedCache.load(ctx, key) to err
     }
 
     fun clearCache() { cache.clear() }
@@ -95,7 +102,8 @@ object HomeFeed {
 
         // shelves
         val recents = PlayStore.recents(ctx).map { ResultItem(0, it.url, it.title, it.author, it.duration, it.thumb, "youtube", "", emptyList(), "", null) }
-        if (mode == "yt") shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_trending), "trending") { trendingItems(ctx) }
+        // the الرائج shelf keeps its last good page and refreshes behind it, the same rule as Music and SoundCloud
+        if (mode == "yt") shelf(ctx, owner, root, ctx.getString(R.string.o_shelf_trending), "trending", safe = true) { trendingItems(ctx) }
         // Music tab: Music's own home only. No YouTube searches wearing Music shelf titles; when Music returns nothing the tab says so and offers Retry (MusicTabStateGuardTest).
         if (mode == "music") musicShelves(ctx, owner, root)
         if (mode == "subs" && dfast.app.util.GoogleAccount.isSignedIn(ctx)) {
@@ -444,8 +452,22 @@ object HomeFeed {
                 val old = withContext(Dispatchers.IO) { dfast.app.util.FeedCache.load(ctx, key) }
                 if (old.isNotEmpty()) { shownItems = old; shown = addShelf(ctx, owner, root, title, old, rank = rankOf(key, ctx), audio = key in MUSIC_KEYS, key = key) }
             }
-            val items = withContext(Dispatchers.IO) { if (safe) loadSafe(ctx, key, load) else runCatching { load() }.getOrDefault(emptyList()) }
+            var err: Throwable? = null
+            val items = withContext(Dispatchers.IO) {
+                if (safe) loadSafeWith(ctx, key, load).let { err = it.second; it.first }
+                else runCatching { load() }.getOrElse { err = it; emptyList() }
+            }
             done?.invoke(items.isNotEmpty())
+            // nothing to draw and nothing held: name the failure, a network failure or a reply that carried nothing
+            if (items.isEmpty() && shown == null) {
+                val netFail = err is java.io.IOException
+                root.addView(TextView(ctx).apply {
+                    text = ctx.getString(if (netFail) R.string.o_music_offline else R.string.o_music_no_shelves)
+                    gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
+                    val dd = ctx.resources.displayMetrics.density
+                    setPadding((16 * dd).toInt(), (18 * dd).toInt(), (16 * dd).toInt(), (6 * dd).toInt())
+                })
+            }
             if (items.isNotEmpty()) {
                 cache[key] = items
                 if (shown != null && shownItems.map { it.url } == items.map { it.url }) return@launch

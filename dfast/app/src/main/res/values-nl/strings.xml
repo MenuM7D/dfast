@@ -657,7 +657,7 @@
     <string name="o_select_all">Alles selecteren</string>
     <string name="o_feed_empty">Feed kon niet worden geladen. Controleer je verbinding of log opnieuw in.</string>
     <string name="o_music_offline">Geen verbinding op dit moment. Controleer je netwerk en probeer het opnieuw.</string>
-    <string name="o_music_no_shelves">Music antwoordde, maar zonder schappen. Probeer het zo opnieuw.</string>
+    <string name="o_music_no_shelves">Het antwoord kwam binnen, maar was leeg. Probeer het zo opnieuw.</string>
     <string name="o_music_signin_note">Meld je aan met Google via de accountkaart in het zijmenu om je eigen mixen en aanbevelingen te krijgen.</string>
     <string name="o_notif_needed">Sta meldingen van DFast toe zodat de afspeelknoppen buiten de app verschijnen.</string>
     <string name="dl_download_now">Nu downloaden</string>

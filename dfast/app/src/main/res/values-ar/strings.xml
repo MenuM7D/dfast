@@ -835,7 +835,7 @@
     <string name="o_select_all">تحديد الكل</string>
     <string name="o_feed_empty">تعذّر تحميل الخلاصة. تحقق من الاتصال أو سجّل الدخول من صفحة الحساب.</string>
     <string name="o_music_offline">لا يوجد اتصال الآن. تحقّق من الشبكة ثم أعد المحاولة.</string>
-    <string name="o_music_no_shelves">وصل ردّ يوتيوب ميوزيك، لكنه لم يحمل أي قوائم. أعد المحاولة بعد قليل.</string>
+    <string name="o_music_no_shelves">وصل الردّ لكنه لم يحمل شيئًا. أعد المحاولة بعد قليل.</string>
     <string name="reorder_queue">إعادة ترتيب قائمة الانتظار</string>
     <string name="translators">المترجمون</string>
     <string name="translators_summary">الأشخاص الذين ساهموا في ترجمة التطبيق</string>
