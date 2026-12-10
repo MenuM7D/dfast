@@ -6,6 +6,33 @@ import org.json.JSONObject
 /** One playable row of a YouTube Music search. plays is 0 when the row carried no count. */
 data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String, val plays: Long = 0)
 
+
+/**
+ * What a Music search row really is. A search answers with more than playable songs: artist rows, albums and playlists
+ * sit in the same list, in the service's own order. [MusicSearch.parse] keeps only what it can play; this keeps all of
+ * it, classified by where the row points rather than by its wording, so no row is dropped and none is played as
+ * something it is not.
+ */
+enum class MusicKind { PLAYABLE, ARTIST, ALBUM, PLAYLIST, OTHER }
+
+/** One row of a Music search, as the service gave it. [id] is a video id, a browse id or a playlist id, per [kind]. */
+data class MusicItem(
+    val kind: MusicKind,
+    val title: String,
+    val subtitle: String,
+    val id: String,
+    val thumb: String,
+    val plays: Long = 0,
+    val duration: String = ""
+)
+
+/** A Music search as the service structures it: one top-result card, then the list under it, in its own order. */
+data class MusicShelf(
+    val card: MusicItem? = null,
+    val cardRows: List<MusicItem> = emptyList(),
+    val items: List<MusicItem> = emptyList()
+)
+
 /**
  * The Music tab's search, read from InnerTube's music/search.
  *
@@ -114,5 +141,101 @@ object MusicSearch {
         val t = col?.optJSONObject("musicResponsiveListItemFlexColumnRenderer")?.optJSONObject("text") ?: return null
         val arr = t.optJSONArray("runs") ?: return null
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+    }
+
+    // ---- container-aware read (additive: parse() above is untouched) -------------------------------------------
+
+    /** The whole search as the service structures it: the top-result card, its rows, then every list row in order. */
+    fun shelf(root: JSONObject): MusicShelf {
+        val card = cardRenderer(root)
+        val cardRows: List<MusicItem> = card?.let { c ->
+            val arr = c.optJSONArray("contents") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { i -> item(arr.optJSONObject(i)?.optJSONObject("musicResponsiveListItemRenderer")) }
+        } ?: emptyList()
+        val head: MusicItem? = card?.let {
+            val t = text(it.optJSONObject("title"))
+            if (t.isEmpty()) null else {
+                val thumbs = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
+                    ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+                val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
+                val first = cardRows.firstOrNull()
+                MusicItem(first?.kind ?: MusicKind.OTHER, t, text(it.optJSONObject("subtitle")), first?.id.orEmpty(), thumb,
+                    first?.plays ?: 0, first?.duration.orEmpty())
+            }
+        }
+        val cardIds = cardRows.map { it.id }.toHashSet()
+        val seen = HashSet<String>()
+        val list = renderers(root).mapNotNull { item(it) }
+            .filter { it.id.isEmpty() || (it.id !in cardIds && seen.add(it.id)) }
+        return MusicShelf(head, cardRows, list)
+    }
+
+    private fun cardRenderer(root: JSONObject): JSONObject? {
+        var found: JSONObject? = null
+        fun walk(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    val keys = o.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        if (k == "musicCardShelfRenderer") { if (found == null) found = o.getJSONObject(k) } else walk(o.opt(k))
+                    }
+                }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(root)
+        return found
+    }
+
+    private fun text(o: JSONObject?): String {
+        if (o == null) return ""
+        o.optString("simpleText").takeIf { it.isNotEmpty() }?.let { return it }
+        val arr = o.optJSONArray("runs") ?: return ""
+        val sb = StringBuilder()
+        for (i in 0 until arr.length()) sb.append(arr.optJSONObject(i)?.optString("text").orEmpty())
+        return sb.toString().trim()
+    }
+
+    /** Every row, classified by where it points; null only when the row carries no title at all. */
+    fun item(it: JSONObject?): MusicItem? {
+        if (it == null) return null
+        val cols = it.optJSONArray("flexColumns") ?: return null
+        val titleRuns = runs(cols.optJSONObject(0)) ?: return null
+        val title = titleRuns.joinToString("") { r -> r.optString("text") }.trim()
+        if (title.isEmpty()) return null
+        val subtitle = (1 until cols.length()).joinToString(" \u00B7 ") { i ->
+            (runs(cols.optJSONObject(i)) ?: emptyList()).joinToString("") { r -> r.optString("text") }.trim()
+        }.trim()
+        val eps = listOfNotNull(
+            it.optJSONObject("navigationEndpoint"),
+            titleRuns.firstOrNull()?.optJSONObject("navigationEndpoint"),
+            it.optJSONObject("overlay")?.optJSONObject("musicItemThumbnailOverlayRenderer")
+                ?.optJSONObject("content")?.optJSONObject("musicPlayButtonRenderer")?.optJSONObject("playNavigationEndpoint")
+        )
+        var kind = MusicKind.OTHER
+        var id = ""
+        for (e in eps) {
+            val v = e.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
+            if (v.length == 11) { kind = MusicKind.PLAYABLE; id = v; break }
+            val b = e.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
+            if (b.startsWith("UC") && b.length == 24) { kind = MusicKind.ARTIST; id = b; break }
+            if (b.startsWith("MPREb")) { kind = MusicKind.ALBUM; id = b; break }
+            val pl = e.optJSONObject("watchPlaylistEndpoint")?.optString("playlistId").orEmpty()
+                .ifEmpty { e.optJSONObject("watchEndpoint")?.optString("playlistId").orEmpty() }
+            if (pl.isNotEmpty()) { kind = MusicKind.PLAYLIST; id = pl; break }
+            if (b.isNotEmpty()) { kind = MusicKind.PLAYLIST; id = b; break }
+        }
+        if (kind == MusicKind.OTHER) {
+            val crop = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")?.optString("thumbnailCrop").orEmpty()
+            if (crop.contains("CIRCLE")) kind = MusicKind.ARTIST
+        }
+        val thumbs = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
+            ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+        val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
+        val parts = subtitle.split("\u00B7").map { it.trim() }.filter { it.isNotEmpty() }
+        val duration = parts.firstOrNull { durRe.matches(it) }.orEmpty()
+        val plays = playsCount(parts.firstOrNull { playsRe.matches(it) }.orEmpty())
+        return MusicItem(kind, title, subtitle, id, thumb, plays, duration)
     }
 }
