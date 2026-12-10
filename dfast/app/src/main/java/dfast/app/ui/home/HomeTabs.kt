@@ -74,26 +74,36 @@ object HomeTabs {
         }
         fun swap() { content.removeAllViews(); content.addView(page()) }
         fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
-        // OPTION B, directional slide. The pages move sideways the way the strip runs: the incoming
-        // page comes in from the side its own tab sits on and the outgoing one leaves the other way, each
-        // over a third of the width, both fading at the same time. Direction is the point: he always knows
-        // whether he went right or left.
+        /** RECORDING ONLY: steps a value from 0 to 1 on the main looper. Unlike ViewPropertyAnimator this ignores the
+         *  system animation scale, which is off on the capture emulators, so the motion can be seen in a clip. */
+        fun run(dur: Long, step: (Float) -> Unit, done: () -> Unit) {
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            val t0 = android.os.SystemClock.uptimeMillis()
+            val frame = 16L
+            val tick = object : Runnable {
+                override fun run() {
+                    val t = ((android.os.SystemClock.uptimeMillis() - t0).toFloat() / dur).coerceIn(0f, 1f)
+                    step(t)
+                    if (t < 1f) h.postDelayed(this, frame) else done()
+                }
+            }
+            h.post(tick)
+        }
+
+        // OPTION B, directional slide, one third speed for the recording: out 420 ms, in 600 ms.
         fun show() {
             val from = lastShown
             lastShown = selected
             val old = if (content.childCount > 0) content.getChildAt(0) else null
             val w = content.width
-            if (old == null || w <= 0 || !still()) { swap(); paint(); return }
+            if (old == null || w <= 0) { swap(); paint(); return }
             val dir = if (order.indexOf(selected) >= order.indexOf(from)) 1 else -1
             val span = w * 0.30f
-            val ease = android.view.animation.DecelerateInterpolator()
-            old.animate().translationX(-dir * span).alpha(0f).setDuration(420).setInterpolator(ease).withEndAction {
+            run(420L, { t -> old.translationX = -dir * span * t; old.alpha = 1f - t }, {
                 swap()
                 val fresh = content.getChildAt(0)
-                fresh.translationX(dir * span)
-                fresh.alpha = 0f
-                fresh.animate().translationX(0f).alpha(1f).setDuration(600).setInterpolator(ease).start()
-            }.start()
+                run(600L, { t -> fresh.translationX = dir * span * (1f - t); fresh.alpha = t }, { })
+            })
             paint()
         }
         tabs.forEach { (k, label) ->
