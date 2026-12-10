@@ -95,6 +95,50 @@ object AccountDiagnostics {
         return (0 until r.length()).joinToString("") { r.optJSONObject(it)?.optString("text").orEmpty() }
     }
 
+    private val DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+    /** One variant of the same two calls. cookie = Cookie header, hashes = which Authorization form, ua = User-Agent. */
+    private fun variant(c: Context, label: String, cookie: String, hashes: String, ua: String): Pair<String, String> {
+        val map = HashMap<String, String>()
+        cookie.split(";").forEach { val k = it.trim().substringBefore("="); val v = it.trim().substringAfter("=", ""); if (k.isNotBlank()) map[k] = v }
+        val origin = "https://www.youtube.com"
+        val ts = System.currentTimeMillis() / 1000
+        fun h(name: String, key: String?) = if (key == null) null else "$name ${ts}_${sha1("$ts $key $origin")}"
+        val sap = map["SAPISID"] ?: map["__Secure-3PAPISID"]
+        val auth = when (hashes) {
+            "none" -> null
+            "one" -> h("SAPISIDHASH", sap)
+            else -> listOfNotNull(h("SAPISIDHASH", sap), h("SAPISID1PHASH", map["__Secure-1PAPISID"] ?: sap), h("SAPISID3PHASH", map["__Secure-3PAPISID"] ?: sap)).joinToString(" ")
+        }
+        fun open(url: String, post: Boolean): HttpURLConnection {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.instanceFollowRedirects = false; conn.connectTimeout = 15000; conn.readTimeout = 20000
+            conn.requestMethod = if (post) "POST" else "GET"
+            if (cookie.isNotBlank()) conn.setRequestProperty("Cookie", cookie)
+            if (auth != null) conn.setRequestProperty("Authorization", auth)
+            conn.setRequestProperty("Origin", origin); conn.setRequestProperty("X-Origin", origin)
+            conn.setRequestProperty("X-Goog-AuthUser", "0"); conn.setRequestProperty("User-Agent", ua)
+            return conn
+        }
+        val sw = try {
+            val conn = open("$origin/getAccountSwitcherEndpoint", false)
+            val code = conn.responseCode
+            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText().orEmpty()
+            "switcher $code ${body.length}B name=" + body.contains("accountName")
+        } catch (e: Exception) { "switcher ERR ${e.javaClass.simpleName}" }
+        val br = try {
+            val conn = open("$origin/youtubei/v1/browse?prettyPrint=false", true)
+            conn.doOutput = true; conn.setRequestProperty("Content-Type", "application/json")
+            val body = JSONObject().put("browseId", "FEchannels").put("context", JSONObject().put("client", JSONObject()
+                .put("clientName", WEB).put("clientVersion", WEB_VER).put("hl", "en")))
+            conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = conn.responseCode
+            val t = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText().orEmpty()
+            "subs $code ${t.length}B channels=" + Regex("\"channelRenderer\"").findAll(t).count()
+        } catch (e: Exception) { "subs ERR ${e.javaClass.simpleName}" }
+        return label to "$sw | $br"
+    }
+
     /** Call off the main thread. */
     fun report(c: Context): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
@@ -130,6 +174,23 @@ object AccountDiagnostics {
             -1 -> "network error: ${subs.second}"
             else -> "${subs.first}"
         }
+        val fileCookie = run {
+            val m = LinkedHashMap<String, String>()
+            if (f.exists()) f.readLines().forEach { raw ->
+                val line = raw.removePrefix("#HttpOnly_")
+                if (line.isBlank() || line.startsWith("#")) return@forEach
+                val q = line.split("\t")
+                if (q.size >= 7 && (q[0].contains("youtube.com") || q[0].contains("google.com"))) m[q[5]] = q[6]
+            }
+            m.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        }
+        val webCookie = CookieManager.getInstance().getCookie("https://www.youtube.com").orEmpty()
+        val webUa = try { android.webkit.WebSettings.getDefaultUserAgent(c) } catch (e: Exception) { DESKTOP_UA }
+        out += variant(c, "V1 file cookies, one hash (as the app sends)", fileCookie, "one", DESKTOP_UA)
+        out += variant(c, "V2 WebView cookies, one hash", webCookie, "one", DESKTOP_UA)
+        out += variant(c, "V3 WebView cookies, three hashes", webCookie, "three", DESKTOP_UA)
+        out += variant(c, "V4 WebView cookies, no Authorization", webCookie, "none", DESKTOP_UA)
+        out += variant(c, "V5 WebView cookies, three hashes, WebView UA", webCookie, "three", webUa)
         return out
     }
 }
