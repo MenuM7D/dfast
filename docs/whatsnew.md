@@ -1,13 +1,25 @@
-<!-- whatsnew-for: 1.0.5.6-beta -->
+<!-- whatsnew-for: 1.0.5.7-beta -->
 <!-- whatsnew:ar -->
-- شريط التبويبات صار له حركة: التبويب ينضغط عند اللمس ويستقر في مكانه، والاسم يظهر بعد أن يكتمل اتساع الحبّة.
-- الانتقال بين التبويبات صار انزلاقًا في اتّجاه الحركة، بدل أن تختفي الصفحة وتظهر التالية فجأة.
-- اسم التبويب لم يعد يخرج عن الحبّة ولا ينكسر إلى سطرين مهما طال، والمسافة بين الحبّة والاسم ثابتة.
-- إصلاح في الوضع الفاتح: سطرا بطاقة التحديث صارا يُقرآن بدل أن يختفيا على الخلفية الفاتحة.
+- تبويب ساوند كلاود صار يعرض أقسام ساوند كلاود نفسها بالترتيب الذي ترجعه الخدمة: Artists to watch out for، ثم Curated by SoundCloud، ثم Trending by genre، وقائمة الشارتات أسفلها.
+- إصلاح: بطاقات قسم Trending by genre كانت تظهر فارغة بلا صور، وصارت تعرض صورها.
+- إصلاح في تسجيل الدخول: عند تعارض اسم الكوكي بين يوتيوب وجوجل، تُعتمد قيمة يوتيوب، فتبقى الجلسة قائمة بعد الدخول.
+- اسم الحساب وصورته يُقرآن من رد يوتيوب ويُحفظان، فيظهران بعد إعادة تشغيل التطبيق، ويُحدَّثان عند كل فتح للحساب.
+- تبويب Music يعرض الصفحة المحفوظة قبل انتظار الشبكة، وعندما لا تأتي أرفف يذكر سبب التعذّر بدل أن يترك الصفحة فارغة.
+- رف الرائج في تبويب يوتيوب يحتفظ بآخر صفحة جيدة ويُحدَّث في الخلفية، ويرشّح سبب التعذّر إذا لم يكن هناك ما يُعرض.
+- صفوف ساوند كلاود صار فيها الأزرار الثلاثة نفسها التي في صفوف يوتيوب: تشغيل الآن، تنزيل، وقائمة الخيارات.
+- تسجيل الخروج يطلب تأكيدًا قبل مسح الجلسة، وتقرير سلسلة تسجيل الدخول يظهر في وضع المطوّر.
+- علامة المنصّة في شريط البحث تتبع التبويب المفتوح من أول لحظة وعند كل تبديل.
+- تحسينات في الأداء وإصلاحات متنوعة.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The tab bar moves now: a tab presses in and settles on touch, and its label appears once the pill has finished widening.
-- Switching tabs is a slide in the direction of the move, instead of the page vanishing and the next one appearing at once.
-- A tab's label no longer runs outside the pill or breaks onto a second line, however long it is, and the gap between the pill and the label stays put.
-- Light-theme fix: the two lines in the update card are readable again instead of disappearing into the pale header.
+- The SoundCloud tab now draws SoundCloud's own sections in the order the service returns them: Artists to watch out for, then Curated by SoundCloud, then Trending by genre, with the charts list below them.
+- Fix: the Trending by genre cards drew as empty tiles with no artwork, and now show their pictures.
+- Sign-in fix: when a cookie name exists in both youtube.com and accounts.google.com, the youtube.com value wins, so the session stays signed in.
+- The account name and photo are read from YouTube's reply and stored, so they survive a restart, and they refresh every time the account page opens.
+- The Music tab draws the page it already holds before it waits on the network, and says why it could not load instead of leaving the tab empty.
+- The Trending shelf on the YouTube tab keeps its last good page and refreshes behind it, and names the reason when there is nothing to draw.
+- SoundCloud rows now carry the same three controls as YouTube result rows: play now, download, and the options menu.
+- Signing out asks for confirmation before the session is cleared, and the sign-in chain report shows in developer mode.
+- The platform mark in the search bar follows the tab you are on, from the first frame and on every switch.
+- Some performance improvements and some fixes.
 <!-- /whatsnew -->
