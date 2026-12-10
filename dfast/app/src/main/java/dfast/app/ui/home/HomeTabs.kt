@@ -21,6 +21,9 @@ import dfast.app.util.OrbitColors
 /** Home top tabs: Search, YouTube, Music, Subscriptions (signed in only), More. */
 object HomeTabs {
     private var selected = "search"
+    /** the tab that was open before the current one, so the slide knows which way to go */
+    private var lastShown = "search"
+    private val order = listOf("search", "yt", "music", "sc", "subs", "more")
     /** told which tab is now open, so the search bar's platform mark can follow it */
     var onSelect: ((String) -> Unit)? = null
     fun select(tab: String) { selected = tab; onSelect?.invoke(tab) }
@@ -61,16 +64,36 @@ object HomeTabs {
                 pill.requestLayout()
             }
         }
+        fun page(): View = when (selected) {
+            "search" -> searchPage(ctx)
+            "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
+            "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
+            "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
+            "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
+            else -> morePage(ctx)
+        }
+        fun swap() { content.removeAllViews(); content.addView(page()) }
+        fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+        // OPTION B, directional slide. The pages move sideways the way the strip runs: the incoming
+        // page comes in from the side its own tab sits on and the outgoing one leaves the other way, each
+        // over a third of the width, both fading at the same time. Direction is the point: he always knows
+        // whether he went right or left.
         fun show() {
-            content.removeAllViews()
-            content.addView(when (selected) {
-                "search" -> searchPage(ctx)
-                "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
-                "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
-                "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
-                "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
-                else -> morePage(ctx)
-            })
+            val from = lastShown
+            lastShown = selected
+            val old = if (content.childCount > 0) content.getChildAt(0) else null
+            val w = content.width
+            if (old == null || w <= 0 || !still()) { swap(); paint(); return }
+            val dir = if (order.indexOf(selected) >= order.indexOf(from)) 1 else -1
+            val span = w * 0.30f
+            val ease = android.view.animation.DecelerateInterpolator()
+            old.animate().translationX(-dir * span).alpha(0f).setDuration(140).setInterpolator(ease).withEndAction {
+                swap()
+                val fresh = content.getChildAt(0)
+                fresh.translationX(dir * span)
+                fresh.alpha = 0f
+                fresh.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(ease).start()
+            }.start()
             paint()
         }
         tabs.forEach { (k, label) ->
