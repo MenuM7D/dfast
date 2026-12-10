@@ -83,6 +83,7 @@ class GoogleAccountActivity : AppCompatActivity() {
         body.addView(text(getString(R.string.o_account_note), 12f, color = soft()).apply { gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         body.addView(PlayUi.pill(this, getString(R.string.o_sign_in_google), true) { startSignIn() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
         body.addView(text(getString(R.string.o_not_now), 13f, color = soft()).apply { gravity = Gravity.CENTER; setPadding(0, dp(14), 0, dp(8)); setOnClickListener { finish() } }, LinearLayout.LayoutParams(-1, -2))
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false)) diagCard(body)
     }
 
     private fun switchRow(body: LinearLayout, title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
