@@ -71,18 +71,31 @@ object HomeTabs {
         }
         fun swap() { content.removeAllViews(); content.addView(page()) }
         fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
-        // OPTION A, cross-fade. The page that is leaving fades out over 90 ms and the page that is
-        // arriving fades in over 150 ms, so the switch reads as a soft blink rather than a cut. No
-        // movement, no direction, nothing to notice twice; the cheapest of the three and the calmest.
+        /** RECORDING ONLY: steps a value from 0 to 1 on the main looper. Unlike ViewPropertyAnimator this ignores the
+         *  system animation scale, which is off on the capture emulators, so the motion can be seen in a clip. */
+        fun run(dur: Long, step: (Float) -> Unit, done: () -> Unit) {
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            val t0 = android.os.SystemClock.uptimeMillis()
+            val frame = 16L
+            val tick = object : Runnable {
+                override fun run() {
+                    val t = ((android.os.SystemClock.uptimeMillis() - t0).toFloat() / dur).coerceIn(0f, 1f)
+                    step(t)
+                    if (t < 1f) h.postDelayed(this, frame) else done()
+                }
+            }
+            h.post(tick)
+        }
+
+        // OPTION A, cross-fade, one third speed for the recording: out 270 ms, in 450 ms.
         fun show() {
             val old = if (content.childCount > 0) content.getChildAt(0) else null
-            if (old == null || !still()) { swap(); paint(); return }
-            old.animate().alpha(0f).setDuration(270).withEndAction {
+            if (old == null) { swap(); paint(); return }
+            run(270L, { t -> old.alpha = 1f - t }, {
                 swap()
                 val fresh = content.getChildAt(0)
-                fresh.alpha = 0f
-                fresh.animate().alpha(1f).setDuration(450).start()
-            }.start()
+                run(450L, { t -> fresh.alpha = t }, { })
+            })
             paint()
         }
         tabs.forEach { (k, label) ->
