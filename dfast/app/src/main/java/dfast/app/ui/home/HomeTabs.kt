@@ -61,16 +61,31 @@ object HomeTabs {
                 pill.requestLayout()
             }
         }
+        fun page(): View = when (selected) {
+            "search" -> searchPage(ctx)
+            "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
+            "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
+            "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
+            "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
+            else -> morePage(ctx)
+        }
+        fun swap() { content.removeAllViews(); content.addView(page()) }
+        fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+        // OPTION C, lift. The outgoing page shrinks slightly and fades, the incoming one settles in from
+        // a touch larger than life, so the content feels like a card being replaced in place. Weight
+        // without direction: no side is implied, which is honest for tabs that are not ordered on screen.
         fun show() {
-            content.removeAllViews()
-            content.addView(when (selected) {
-                "search" -> searchPage(ctx)
-                "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
-                "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
-                "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
-                "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
-                else -> morePage(ctx)
-            })
+            val old = if (content.childCount > 0) content.getChildAt(0) else null
+            if (old == null || !still()) { swap(); paint(); return }
+            val ease = android.view.animation.DecelerateInterpolator()
+            old.animate().scaleX(0.96f).scaleY(0.96f).alpha(0f).setDuration(120).setInterpolator(ease).withEndAction {
+                swap()
+                val fresh = content.getChildAt(0)
+                fresh.scaleX = 1.04f
+                fresh.scaleY = 1.04f
+                fresh.alpha = 0f
+                fresh.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200).setInterpolator(ease).start()
+            }.start()
             paint()
         }
         tabs.forEach { (k, label) ->
