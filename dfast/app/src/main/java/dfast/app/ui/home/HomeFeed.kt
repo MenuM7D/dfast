@@ -319,7 +319,7 @@ object HomeFeed {
                 tx.addView(TextView(ctx).apply { text = it.title; textSize = 15f; setTextColor(OrbitColors.ink(ctx)) })
                 if (it.author.isNotEmpty()) tx.addView(TextView(ctx).apply { text = it.author; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)) })
                 row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_download, 22, OrbitColors.inkSoft(ctx), 6) { dl(it) })
+                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_download, 22, OrbitColors.inkSoft(ctx), 6) { dl(queue[i]) })
                 row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_chevron, 22, OrbitColors.inkSoft(ctx), 6) { dfast.app.util.PlayQueue.menu(ctx, queue[i], { dl(queue[i]) }) }.apply { rotation = 90f })
                 row.setOnClickListener { ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i])) }
                 row.setOnLongClickListener { dfast.app.util.PlayQueue.menu(ctx, queue[i], { dl(queue[i]) }); true }
