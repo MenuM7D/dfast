@@ -321,10 +321,11 @@ object PlayQueue {
         fun chip(icon: Int, label: String, color: Int?, a: () -> Unit, first: Boolean) {
             val c = android.widget.TextView(ctx).apply {
                 val quiet = color == null
-                val fg = if (quiet) OrbitColors.ink(ctx) else 0xFF14141B.toInt()
+                // the sheet's own surface is dark in both themes, so the quiet chip uses the light ink and a faint light wash
+                val fg = if (quiet) 0xFFFFFFFF.toInt() else 0xFF14141B.toInt()
                 text = label; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(fg)
                 gravity = android.view.Gravity.CENTER; setPadding(dp(10), dp(12), dp(10), dp(12))
-                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * d; setColor(color ?: OrbitColors.glass2(ctx)) }
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * d; setColor(color ?: 0x1FFFFFFF) }
                 OIcons.start(this, icon, fg, 22, 8)
                 setOnClickListener { act(a)() }
             }
