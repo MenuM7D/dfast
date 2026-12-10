@@ -1355,7 +1355,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed } || chanHomeProbing ||
             chanTabs.any { it.key == "topic" && (it.loading || !it.loaded) && !it.failed }
         if (pending) body.addView(statusLine("…"))
-        else if (!any) body.addView(statusLine(getString(R.string.o_no_results) + "\n[dbg tabs=" + (chanInfo?.tabs?.size ?: -1) + " a=" + (chanHomeParsed?.let { it.streams.size.toString() + "/" + it.albums.size } ?: "null") + " b=" + dfast.app.util.ChannelBrowse.dbg + "]"))
+        else if (!any) {
+            // A music artist channel whose page offers no readable tab at all: say what it is instead of a false
+            // "no results", and keep the header the page does have.
+            val artistOnly = chanTabs.none { it.homeSource } && chanTabs.none { it.key == "topic" }
+            body.addView(statusLine(getString(if (artistOnly) R.string.o_channel_artist_no_tab else R.string.o_no_results)))
+        }
     }
 
     companion object {
