@@ -145,28 +145,37 @@ object HomeFeed {
     private val mCache = HashMap<String, dfast.app.util.YtAccountApi.MPage>()
 
     /**
-     * SoundCloud's own charts on our engine. One real source: api-v2 charts with the client id the
-     * extractor resolves. If it comes back empty the tab says so and offers Retry, never filler.
+     * The SoundCloud tab, in two parts and in this order: SoundCloud's own sections exactly as the service returns
+     * them, then our charts list below them. One source for the sections (api-v2 mixed-selections), one for the
+     * charts (api-v2 charts), both with the client id the extractor resolves. A part that comes back empty says so
+     * or keeps the page it already had, never filler.
      */
     private fun soundCloudHome(ctx: Context, owner: LifecycleOwner, root: LinearLayout) {
         val d = ctx.resources.displayMetrics.density
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(body)
+        // SoundCloud's own sections sit above our charts: the service's feed is what the tab is, the charts are ours.
+        val selBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val chartsBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(selBox); body.addView(chartsBox)
+        fun heading(box: LinearLayout, title: String) {
+            box.addView(TextView(ctx).apply {
+                text = title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+            })
+        }
         fun load() {
             // Last good chart page first. This tab used to keep nothing at all between visits, so every return drew a
             // lone "..." and waited on the network: the same rule the account shelves follow (docs/FEED_SAFEGUARDS.md).
             val scKey = "sc_charts"
             val cached = dfast.app.util.FeedCache.load(ctx, scKey)
-            body.removeAllViews()
+            chartsBox.removeAllViews()
             if (cached.isNotEmpty()) {
-                body.addView(TextView(ctx).apply {
-                    text = ctx.getString(R.string.o_charts); setTextColor(OrbitColors.ink(ctx)); textSize = 19f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
-                })
-                songRows(ctx, body, cached)
+                heading(chartsBox, ctx.getString(R.string.o_charts))
+                songRows(ctx, chartsBox, cached)
             } else {
-                body.addView(TextView(ctx).apply {
+                chartsBox.addView(TextView(ctx).apply {
                     text = "\u2026"; textSize = 22f; setTextColor(OrbitColors.inkSoft(ctx)); gravity = Gravity.CENTER
                     setPadding(0, (40 * d).toInt(), 0, 0)
                 })
@@ -175,14 +184,14 @@ object HomeFeed {
                 val rows = withContext(Dispatchers.IO) { runCatching { dfast.app.util.SoundCloudCharts.fetch(20) }.getOrNull() }
                 // a failed refresh with a page already on screen says nothing and keeps the page: an empty tab is worse
                 if (rows.isNullOrEmpty() && cached.isNotEmpty()) return@launch
-                body.removeAllViews()
+                chartsBox.removeAllViews()
                 if (rows.isNullOrEmpty()) {
                     // never tell the user to sign in from a page that has no sign-in: say what failed and name the action that works
-                    body.addView(TextView(ctx).apply {
+                    chartsBox.addView(TextView(ctx).apply {
                         text = ctx.getString(R.string.o_sc_feed_off); gravity = Gravity.CENTER; textSize = 13f
                         setTextColor(OrbitColors.inkSoft(ctx)); setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
                     })
-                    body.addView(TextView(ctx).apply {
+                    chartsBox.addView(TextView(ctx).apply {
                         text = ctx.getString(R.string.retry); textSize = 14f; gravity = Gravity.CENTER
                         setTextColor(OrbitColors.accentText(ctx))
                         setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
@@ -191,15 +200,42 @@ object HomeFeed {
                     return@launch
                 }
                 dfast.app.util.FeedCache.save(ctx, scKey, rows ?: emptyList())
-                body.addView(TextView(ctx).apply {
-                    text = ctx.getString(R.string.o_charts); setTextColor(OrbitColors.ink(ctx)); textSize = 19f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
-                })
-                songRows(ctx, body, rows)
+                heading(chartsBox, ctx.getString(R.string.o_charts))
+                songRows(ctx, chartsBox, rows)
             }
         }
         load()
+        // SoundCloud's own sections, exactly the order the service returns them in
+        owner.lifecycleScope.launch {
+            val sels = withContext(Dispatchers.IO) { runCatching { dfast.app.util.SoundCloudHome.fetch(12) }.getOrNull() }
+            if (sels.isNullOrEmpty()) return@launch
+            selBox.removeAllViews()
+            sels.forEach { s -> heading(selBox, s.title); scCards(ctx, selBox, s.cards) }
+        }
+    }
+
+    /** SoundCloud's own playlists as cards, the card geometry the Music tab already uses. */
+    private fun scCards(ctx: Context, box: LinearLayout, cards: List<dfast.app.util.SoundCloudHome.Card>) {
+        val d = ctx.resources.displayMetrics.density
+        val side = 148
+        val row = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0) }
+        cards.take(12).forEach { c ->
+            val card = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0) }
+            val img = ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                background = GradientDrawable().apply { cornerRadius = 12 * d; setColor(OrbitColors.glass2(ctx)) }
+                outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, 12 * d) } }
+            }
+            if (c.thumb.isNotEmpty()) runCatching { Picasso.get().load(c.thumb).resize(420, 420).centerCrop().into(img) }
+            card.addView(img, LinearLayout.LayoutParams((side * d).toInt(), (side * d).toInt()))
+            card.addView(TextView(ctx).apply { text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); setPadding(0, (6 * d).toInt(), 0, 0) }, LinearLayout.LayoutParams((side * d).toInt(), -2))
+            if (c.sub.isNotEmpty()) card.addView(TextView(ctx).apply { text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)) }, LinearLayout.LayoutParams((side * d).toInt(), -2))
+            card.setOnClickListener {
+                if (c.url.isNotEmpty()) runCatching { ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, c.url, c.title, audio = true)) }
+            }
+            row.addView(card)
+        }
+        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) })
     }
 
     /** YouTube Music style home: mood chips, then shelves (song shelves as 4-row pages, playlist shelves as cards). Works signed out. */
