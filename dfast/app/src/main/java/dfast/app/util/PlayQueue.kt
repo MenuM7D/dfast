@@ -317,12 +317,14 @@ object PlayQueue {
         fun act(a: () -> Unit) = { dlg.dismiss(); a() }
         // two quick actions
         val chips = android.widget.LinearLayout(ctx).apply { setPadding(dp(16), dp(14), dp(16), dp(6)) }
-        fun chip(icon: Int, label: String, color: Int, a: () -> Unit, first: Boolean, quiet: Boolean = false) {
+        /** [color] null = the quiet chip: the app's own secondary style, no colour of its own. */
+        fun chip(icon: Int, label: String, color: Int?, a: () -> Unit, first: Boolean) {
             val c = android.widget.TextView(ctx).apply {
+                val quiet = color == null
                 val fg = if (quiet) OrbitColors.ink(ctx) else 0xFF14141B.toInt()
                 text = label; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(fg)
                 gravity = android.view.Gravity.CENTER; setPadding(dp(10), dp(12), dp(10), dp(12))
-                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * d; setColor(if (quiet) OrbitColors.glass2(ctx) else color) }
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 16 * d; setColor(color ?: OrbitColors.glass2(ctx)) }
                 OIcons.start(this, icon, fg, 22, 8)
                 setOnClickListener { act(a)() }
             }
@@ -330,7 +332,7 @@ object PlayQueue {
             chips.addView(c, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (!first) marginStart = dp(10) })
         }
         chip(R.drawable.ic_o_headphones, ctx.getString(R.string.o_play_audio_now), 0xFFFF8A65.toInt(), { playNow(ctx, ref) }, true)
-        if (onDownload != null) chip(R.drawable.ic_o_download, ctx.getString(R.string.o_download), 0xFFFFD54F.toInt(), onDownload, false, quiet = true)
+        if (onDownload != null) chip(R.drawable.ic_o_download, ctx.getString(R.string.o_download), null, onDownload, false)
         col.addView(chips)
         fun row(icon: Int, label: String, color: Int, a: () -> Unit) {
             val r = android.widget.LinearLayout(ctx).apply { gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(18), dp(10), dp(18), dp(10)) }
