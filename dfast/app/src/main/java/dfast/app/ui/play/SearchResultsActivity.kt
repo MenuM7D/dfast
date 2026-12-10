@@ -681,10 +681,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         row.addView(image(item.thumb, 56, 56, circular), LinearLayout.LayoutParams(dp(56), dp(56)))
         row.addView(texts(item.title, item.subtitle), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         val open: (() -> Unit)? = when {
-            item.kind == dfast.app.util.MusicKind.ARTIST && item.id.length == 24 ->
-                { startActivity(channelIntent(this, "https://www.youtube.com/channel/" + item.id, item.title)) }
-            (item.kind == dfast.app.util.MusicKind.PLAYLIST || item.kind == dfast.app.util.MusicKind.ALBUM) && item.id.startsWith("VL") ->
-                { startActivity(playlistIntent(this, "https://www.youtube.com/playlist?list=" + item.id.removePrefix("VL"), item.title, audioOrigin)) }
+            item.kind == dfast.app.util.MusicKind.ARTIST && item.id.length == 24 -> fun() {
+                startActivity(channelIntent(this, "https://www.youtube.com/channel/" + item.id, item.title))
+            }
+            (item.kind == dfast.app.util.MusicKind.PLAYLIST || item.kind == dfast.app.util.MusicKind.ALBUM) && item.id.startsWith("VL") -> fun() {
+                startActivity(playlistIntent(this, "https://www.youtube.com/playlist?list=" + item.id.removePrefix("VL"), item.title, audioOrigin))
+            }
             else -> null
         }
         // a row with no page to open stays visible and stays honest: no chevron, no dead hit area
