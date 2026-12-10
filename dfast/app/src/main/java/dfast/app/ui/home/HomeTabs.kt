@@ -21,12 +21,61 @@ import dfast.app.util.OrbitColors
 /** Home top tabs: Search, YouTube, Music, Subscriptions (signed in only), More. */
 object HomeTabs {
     private var selected = "search"
+    /** the tab that was open before the current one, so the slide knows which way to go */
+    private var lastShown = "search"
+    private val order = listOf("search", "yt", "music", "sc", "subs", "more")
     fun select(tab: String) { selected = tab }
     /** the tab he is on, so a search started from it can use that platform */
     val active: String get() = selected
 
     // the three platforms search offers; the rest are gone from search and from this list
     private val platforms = listOf("YouTube" to true, "YouTube Music" to true, "SoundCloud" to true)
+
+    /** steps a value from 0 to 1 on the main looper, so a press can follow its own curve */
+    private fun runOn(dur: Long, step: (Float) -> Unit, done: () -> Unit) {
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        val t0 = android.os.SystemClock.uptimeMillis()
+        val tick = object : Runnable {
+            override fun run() {
+                val t = ((android.os.SystemClock.uptimeMillis() - t0).toFloat() / dur).coerceIn(0f, 1f)
+                step(t)
+                if (t < 1f) h.postDelayed(this, 16L) else done()
+            }
+        }
+        h.post(tick)
+    }
+    /** P-C: a spring settle, the pill overshooting a little and coming back, 240 ms in total. */
+    private fun pressSpring(v: View) = runOn(240L, { t ->
+        val k = 1f + 0.05f * kotlin.math.sin(Math.PI * t).toFloat() * (1f - t)
+        v.scaleX = k; v.scaleY = k
+    }, { v.scaleX = 1f; v.scaleY = 1f })
+
+    private const val WIDTH_MS = 240L
+    /**
+     * Shared by all three press variants: the width the pill settles at, measured from the real label in its
+     * final state instead of computed from font metrics, so Arabic text cannot clip at the end of the change.
+     */
+    private fun targetWidth(pill: View, word: View): Int {
+        val keep = word.alpha
+        word.alpha = 1f
+        val ws = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        pill.measure(ws, ws)
+        val w = pill.measuredWidth
+        word.alpha = keep
+        return if (w > 0) w else pill.width
+    }
+    /**
+     * The pill's own width animates instead of jumping, so the outline never pops. Width only: the strip's own
+     * layout direction decides which edge moves, so this stays RTL-correct without any left/right arithmetic.
+     */
+    private fun widthTo(pill: View, from: Int, to: Int, done: () -> Unit) {
+        runOn(WIDTH_MS, { t ->
+            val e = 1f - (1f - t) * (1f - t)
+            val lp = pill.layoutParams as LinearLayout.LayoutParams
+            lp.width = (from + (to - from) * e).toInt()
+            pill.layoutParams = lp
+        }, done)
+    }
 
     fun build(ctx: Context, owner: LifecycleOwner, onTopic: (String) -> Unit): LinearLayout {
         val d = ctx.resources.displayMetrics.density
@@ -52,23 +101,75 @@ object HomeTabs {
                     ((if (on) 11 else 8) * d).toInt(), 0,
                     ((if (on) 14 else 8) * d).toInt(), 0)
                 p.third.visibility = if (on) View.VISIBLE else View.GONE
+                // P-C: the word waits for the width to land, then fades in over 120 ms, so the pill settles first.
+                if (on && p.third.alpha < 1f) {
+                    p.third.alpha = 0f
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        runOn(120L, { t -> p.third.alpha = t }, { p.third.alpha = 1f })
+                    }, 240L)
+                } else if (!on) p.third.alpha = 0f
                 p.third.setTextColor(0xFF14102E.toInt())
+                // The word is laid out at its final single-line width for the whole change, so it cannot reflow
+                // while the pill is still narrow: the pill grows over it and clips it instead.
+                val tw = p.third.layoutParams as LinearLayout.LayoutParams
+                if (on) {
+                    val wpx = kotlin.math.ceil(p.third.paint.measureText(p.third.text.toString())).toInt() + 2
+                    if (tw.width != wpx) { tw.width = wpx; p.third.layoutParams = tw }
+                } else if (tw.width != LinearLayout.LayoutParams.WRAP_CONTENT) {
+                    tw.width = LinearLayout.LayoutParams.WRAP_CONTENT
+                    p.third.layoutParams = tw
+                }
+                pill.clipChildren = true
                 val lp = pill.layoutParams as LinearLayout.LayoutParams
-                lp.width = if (on) LinearLayout.LayoutParams.WRAP_CONTENT else (34 * d).toInt()
-                pill.layoutParams = lp
-                pill.requestLayout()
+                // the pill's width animates to exactly the value the layout would produce, then hands back to WRAP_CONTENT
+                val target = if (on) targetWidth(pill, p.third) else (34 * d).toInt()
+                val fromW = if (lp.width > 0) lp.width else pill.width
+                if (fromW <= 0 || fromW == target) {
+                    lp.width = if (on) LinearLayout.LayoutParams.WRAP_CONTENT else (34 * d).toInt()
+                    pill.layoutParams = lp
+                    pill.requestLayout()
+                } else {
+                    lp.width = fromW
+                    pill.layoutParams = lp
+                    widthTo(pill, fromW, target) {
+                        val l2 = pill.layoutParams as LinearLayout.LayoutParams
+                        l2.width = if (on) LinearLayout.LayoutParams.WRAP_CONTENT else (34 * d).toInt()
+                        pill.layoutParams = l2
+                        pill.requestLayout()
+                    }
+                }
             }
         }
+        fun page(): View = when (selected) {
+            "search" -> searchPage(ctx)
+            "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
+            "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
+            "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
+            "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
+            else -> morePage(ctx)
+        }
+        fun swap() { content.removeAllViews(); content.addView(page()) }
+        fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+        // OPTION B, directional slide. The pages move sideways the way the strip runs: the incoming
+        // page comes in from the side its own tab sits on and the outgoing one leaves the other way, each
+        // over a third of the width, both fading at the same time. Direction is the point: he always knows
+        // whether he went right or left.
         fun show() {
-            content.removeAllViews()
-            content.addView(when (selected) {
-                "search" -> searchPage(ctx)
-                "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
-                "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
-                "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
-                "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
-                else -> morePage(ctx)
-            })
+            val from = lastShown
+            lastShown = selected
+            val old = if (content.childCount > 0) content.getChildAt(0) else null
+            val w = content.width
+            if (old == null || w <= 0 || !still()) { swap(); paint(); return }
+            val dir = if (order.indexOf(selected) >= order.indexOf(from)) 1 else -1
+            val span = w * 0.30f
+            val ease = android.view.animation.DecelerateInterpolator()
+            old.animate().translationX(-dir * span).alpha(0f).setDuration(140).setInterpolator(ease).withEndAction {
+                swap()
+                val fresh = content.getChildAt(0)
+                fresh.translationX(dir * span)
+                fresh.alpha = 0f
+                fresh.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(ease).start()
+            }.start()
             paint()
         }
         tabs.forEach { (k, label) ->
@@ -90,6 +191,10 @@ object HomeTabs {
             pill.addView(mark, LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
             pill.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { marginStart = (8 * d).toInt() })
             pill.setOnClickListener { selected = k; show() }
+            pill.setOnTouchListener { v, e ->
+                if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) pressSpring(v)
+                false
+            }
             pills[k] = Triple(pill, mark, tv)
             strip.addView(pill, LinearLayout.LayoutParams(-2, (34 * d).toInt()).apply { marginEnd = (8 * d).toInt() })
         }
