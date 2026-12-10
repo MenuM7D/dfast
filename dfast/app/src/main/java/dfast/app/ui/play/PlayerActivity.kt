@@ -1440,6 +1440,9 @@ class PlayerActivity : AppCompatActivity() {
         p.addListener(l); videoWatch = l; videoWatchOn = p
     }
 
+    /** The resolver answered and the answer is "nothing to play": a definite answer, not a slow one. */
+    private class NoStreamException : Exception("no stream")
+
     private suspend fun startPlayback() {
         lastBufSeen = 0L; lastBufAt = System.currentTimeMillis() // the clock that tells "nothing is arriving" from a slow load
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
@@ -1511,7 +1514,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 val urls = (defaultQ.takeIf { it.isNotEmpty() } ?: ((if (forceYtdlp || skipLocal || (audioOnly && dfast.app.util.PlayQuality.audioTier(this) != dfast.app.util.PlayQuality.AUTO)) null else resultItem?.urls)?.takeIf { it.isNotBlank() }?.split("\n")
                     ?: StreamResolver.resolve(this, ref.url, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode, pairAudioTier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(this) else dfast.app.util.PlayQuality.AUTO))).filter { it.isNotBlank() }
-                if (urls.isEmpty()) throw Exception("no stream")
+                if (urls.isEmpty()) throw NoStreamException()
                 // streams also play through the service so the system media card and background audio work
                 StartupTrace.mark("play-sent")
                 loadQualities(); preResolveQualities()
@@ -1527,6 +1530,12 @@ class PlayerActivity : AppCompatActivity() {
                     } else if (tries++ < 100) handler.postDelayed({ attach() }, 100) else onAttachTimeout()
                 }
                 attach()
+            } catch (e: NoStreamException) {
+                // the resolver answered, and the answer is that there is nothing to play: say so now instead of
+                // looking the same thing up twice more. A stream that exists but delivers no bytes keeps its window.
+                android.util.Log.d("DFastStartup", "no stream at stage $stage: no retry, showing the failure box")
+                retryingNow = false
+                showFailure()
             } catch (e: Exception) {
                 giveUp("resolve-failed")
             }

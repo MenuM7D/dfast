@@ -302,6 +302,11 @@ object HomeFeed {
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             page.forEachIndexed { ri, it ->
                 val i = pi * 4 + ri
+                // one download action for the row: the icon beside the chevron and the sheet's own download chip are the same thing
+                val dl: (dfast.app.util.MediaRef) -> Unit = { r ->
+                    runCatching { ctx.startActivity(android.content.Intent(ctx, dfast.app.receiver.ShareActivity::class.java).setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra("TYPE", "audio").putExtra("pre_title", r.title).putExtra("pre_author", r.author).putExtra("pre_thumb", r.thumb).putExtra("pre_duration", r.duration).putExtra(android.content.Intent.EXTRA_TEXT, r.url).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    Unit
+                }
                 val row = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt()) }
                 val img = ImageView(ctx).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
@@ -314,12 +319,10 @@ object HomeFeed {
                 tx.addView(TextView(ctx).apply { text = it.title; textSize = 15f; setTextColor(OrbitColors.ink(ctx)) })
                 if (it.author.isNotEmpty()) tx.addView(TextView(ctx).apply { text = it.author; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)) })
                 row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_download, 22, OrbitColors.inkSoft(ctx), 6) {
-                    runCatching { ctx.startActivity(android.content.Intent(ctx, dfast.app.receiver.ShareActivity::class.java).setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra("TYPE", "audio").putExtra("pre_title", it.title).putExtra("pre_author", it.author).putExtra("pre_thumb", it.thumb).putExtra("pre_duration", it.duration).putExtra(android.content.Intent.EXTRA_TEXT, it.url).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                })
-                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_chevron, 22, OrbitColors.inkSoft(ctx), 6) { dfast.app.util.PlayQueue.menu(ctx, queue[i]) }.apply { rotation = 90f })
+                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_download, 22, OrbitColors.inkSoft(ctx), 6) { dl(it) })
+                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_chevron, 22, OrbitColors.inkSoft(ctx), 6) { dfast.app.util.PlayQueue.menu(ctx, queue[i], { dl(queue[i]) }) }.apply { rotation = 90f })
                 row.setOnClickListener { ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i])) }
-                row.setOnLongClickListener { dfast.app.util.PlayQueue.menu(ctx, queue[i]); true }
+                row.setOnLongClickListener { dfast.app.util.PlayQueue.menu(ctx, queue[i], { dl(queue[i]) }); true }
                 col.addView(row)
             }
             strip.addView(col, LinearLayout.LayoutParams(pw, -2).apply { marginStart = (16 * d).toInt() })
