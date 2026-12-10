@@ -270,7 +270,7 @@ object YtAccountApi {
     data class MCard(val title: String, val sub: String, val thumb: String, val playlistId: String)
     data class MShelf(val title: String, val songs: List<dfast.app.database.models.ResultItem>, val cards: List<MCard>, val list: Boolean = false)
     data class MChip(val title: String, val params: String)
-    data class MPage(val chips: List<MChip>, val shelves: List<MShelf>)
+    data class MPage(val chips: List<MChip>, val shelves: List<MShelf>, val diag: String = "")
 
     private fun mThumb(o: JSONObject?): String =
         lastThumb(o?.optJSONObject("musicThumbnailRenderer")?.optJSONObject("thumbnail") ?: o?.optJSONObject("croppedSquareThumbnailRenderer")?.optJSONObject("thumbnail"))
@@ -357,15 +357,32 @@ object YtAccountApi {
     fun musicPage(c: Context, params: String? = null): MPage {
         val body = JSONObject().put("browseId", "FEmusic_home")
         if (!params.isNullOrEmpty()) body.put("params", params)
-        val r = post(c, "browse", body, host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: return MPage(emptyList(), emptyList())
+        val r = post(c, "browse", body, host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: return MPage(emptyList(), emptyList(), "no response")
         val out = ArrayList<MShelf>(); shelves(r, out)
         val ch = ArrayList<MChip>(); chips(r, ch)
+        // TEMP DIAGNOSTIC (revert before ship): name the shelf-level renderers the device actually receives
+        val keys = ArrayList<String>()
+        fun diag(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    o.optJSONObject("musicCarouselShelfRenderer")?.let {
+                        val t = txt(it.optJSONObject("header")?.optJSONObject("musicCarouselShelfBasicHeaderRenderer")?.optJSONObject("title"))
+                        keys.add("carousel[$t]" + (it.optJSONArray("contents")?.length() ?: -1))
+                    }
+                    o.optJSONObject("musicTastebuilderShelfRenderer")?.let { keys.add("tastebuilder") }
+                    o.keys().forEach { diag(o.opt(it)) }
+                }
+                is JSONArray -> for (i in 0 until o.length()) diag(o.opt(i))
+            }
+        }
+        diag(r)
+        val diagText = "bytes " + r.toString().length + " | " + (if (keys.isEmpty()) "no shelf renderers" else keys.joinToString(" "))
         val tok = contToken(r)
         if (tok.isNotEmpty()) {
             val r2 = post(c, "browse", JSONObject().put("continuation", tok), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false)
             if (r2 != null) shelves(r2, out)
         }
-        return MPage(ch.distinctBy { it.title }, out)
+        return MPage(ch.distinctBy { it.title }, out, diagText)
     }
 
     fun musicShelves(c: Context): List<MShelf> = musicPage(c).shelves
