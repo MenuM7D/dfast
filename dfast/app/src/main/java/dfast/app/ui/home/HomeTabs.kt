@@ -87,12 +87,12 @@ object HomeTabs {
             val dir = if (order.indexOf(selected) >= order.indexOf(from)) 1 else -1
             val span = w * 0.30f
             val ease = android.view.animation.DecelerateInterpolator()
-            old.animate().translationX(-dir * span).alpha(0f).setDuration(140).setInterpolator(ease).withEndAction {
+            old.animate().translationX(-dir * span).alpha(0f).setDuration(420).setInterpolator(ease).withEndAction {
                 swap()
                 val fresh = content.getChildAt(0)
                 fresh.translationX(dir * span)
                 fresh.alpha = 0f
-                fresh.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(ease).start()
+                fresh.animate().translationX(0f).alpha(1f).setDuration(600).setInterpolator(ease).start()
             }.start()
             paint()
         }
