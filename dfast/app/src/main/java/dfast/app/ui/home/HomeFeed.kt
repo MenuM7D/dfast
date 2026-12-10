@@ -343,6 +343,10 @@ object HomeFeed {
                 tx.addView(TextView(ctx).apply { text = it.title; textSize = 15f; setTextColor(OrbitColors.ink(ctx)) })
                 if (it.author.isNotEmpty()) tx.addView(TextView(ctx).apply { text = it.author; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)) })
                 row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+                // the same three controls every YouTube result row carries, in the same order and with the same meanings
+                row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_headphones, 22, OrbitColors.inkSoft(ctx), 6) {
+                    dfast.app.util.PlayQueue.playNow(ctx, queue[i])
+                })
                 row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_download, 22, OrbitColors.inkSoft(ctx), 6) {
                     runCatching { ctx.startActivity(android.content.Intent(ctx, dfast.app.receiver.ShareActivity::class.java).setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true).putExtra("TYPE", "audio").putExtra("pre_title", it.title).putExtra("pre_author", it.author).putExtra("pre_thumb", it.thumb).putExtra("pre_duration", it.duration).putExtra(android.content.Intent.EXTRA_TEXT, it.url).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 })
