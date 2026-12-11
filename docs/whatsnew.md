@@ -1,6 +1,6 @@
 <!-- whatsnew-for: 1.0.5.7-beta -->
 <!-- whatsnew:ar -->
-- تبويب ساوند كلاود صار يعرض أقسام ساوند كلاود نفسها بالترتيب الذي ترجعه الخدمة: Artists to watch out for، ثم Curated by SoundCloud، ثم Trending by genre، وقائمة الشارتات أسفلها.
+- تبويب ساوند كلاود صار يبدأ بقائمة الشارتات، ثم يعرض أقسام ساوند كلاود نفسها بالترتيب الذي ترجعه الخدمة: Artists to watch out for، ثم Curated by SoundCloud، ثم Trending by genre.
 - إصلاح: بطاقات قسم Trending by genre كانت تظهر فارغة بلا صور، وصارت تعرض صورها.
 - إصلاح في تسجيل الدخول: عند تعارض اسم الكوكي بين يوتيوب وجوجل، تُعتمد قيمة يوتيوب، فتبقى الجلسة قائمة بعد الدخول.
 - اسم الحساب وصورته يُقرآن من رد يوتيوب ويُحفظان، فيظهران بعد إعادة تشغيل التطبيق، ويُحدَّثان عند كل فتح للحساب.
@@ -12,7 +12,7 @@
 - تحسينات في الأداء وإصلاحات متنوعة.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The SoundCloud tab now draws SoundCloud's own sections in the order the service returns them: Artists to watch out for, then Curated by SoundCloud, then Trending by genre, with the charts list below them.
+- The SoundCloud tab now opens with the charts list, then draws SoundCloud's own sections in the order the service returns them: Artists to watch out for, then Curated by SoundCloud, then Trending by genre.
 - Fix: the Trending by genre cards drew as empty tiles with no artwork, and now show their pictures.
 - Sign-in fix: when a cookie name exists in both youtube.com and accounts.google.com, the youtube.com value wins, so the session stays signed in.
 - The account name and photo are read from YouTube's reply and stored, so they survive a restart, and they refresh every time the account page opens.

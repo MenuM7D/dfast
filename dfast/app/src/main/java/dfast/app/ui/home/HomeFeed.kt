@@ -145,19 +145,19 @@ object HomeFeed {
     private val mCache = HashMap<String, dfast.app.util.YtAccountApi.MPage>()
 
     /**
-     * The SoundCloud tab, in two parts and in this order: SoundCloud's own sections exactly as the service returns
-     * them, then our charts list below them. One source for the sections (api-v2 mixed-selections), one for the
-     * charts (api-v2 charts), both with the client id the extractor resolves. A part that comes back empty says so
-     * or keeps the page it already had, never filler.
+     * The SoundCloud tab, in two parts and in this order: our charts list first, then SoundCloud's own sections
+     * exactly as the service returns them. One source for the charts (api-v2 charts), one for the sections
+     * (api-v2 mixed-selections), both with the client id the extractor resolves. A part that comes back empty says
+     * so or keeps the page it already had, never filler.
      */
     private fun soundCloudHome(ctx: Context, owner: LifecycleOwner, root: LinearLayout) {
         val d = ctx.resources.displayMetrics.density
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(body)
-        // SoundCloud's own sections sit above our charts: the service's feed is what the tab is, the charts are ours.
-        val selBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        // The charts list leads the tab, then SoundCloud's own sections follow in the service's own order.
         val chartsBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(selBox); body.addView(chartsBox)
+        val selBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(chartsBox); body.addView(selBox)
         fun heading(box: LinearLayout, title: String) {
             box.addView(TextView(ctx).apply {
                 text = title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f
