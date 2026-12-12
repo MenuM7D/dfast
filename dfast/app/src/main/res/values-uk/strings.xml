@@ -1043,6 +1043,7 @@
     <string name="loading_stream">Завантаження</string>
     <string name="o_chip_tracks">Треки</string>
     <string name="o_chip_likes">Уподобання</string>
+    <string name="o_chip_people">Люди</string>
     <string name="o_chip_albums">Альбоми</string>
     <string name="o_followers_fmt">%1$s підписників</string>
     <string name="o_tracks_fmt">%1$s треків</string>

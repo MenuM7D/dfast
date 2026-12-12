@@ -397,6 +397,7 @@
     <string name="loading_stream">لوڈ ہو رہا ہے</string>
     <string name="o_chip_tracks">ٹریکس</string>
     <string name="o_chip_likes">پسندیدہ</string>
+    <string name="o_chip_people">افراد</string>
     <string name="o_chip_albums">البمز</string>
     <string name="o_followers_fmt">%1$s فالوورز</string>
     <string name="o_tracks_fmt">%1$s ٹریکس</string>

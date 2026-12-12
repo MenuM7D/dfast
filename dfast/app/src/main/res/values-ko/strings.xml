@@ -997,6 +997,7 @@
     <string name="loading_stream">불러오는 중</string>
     <string name="o_chip_tracks">트랙</string>
     <string name="o_chip_likes">좋아요</string>
+    <string name="o_chip_people">사용자</string>
     <string name="o_chip_albums">앨범</string>
     <string name="o_followers_fmt">팔로워 %1$s명</string>
     <string name="o_tracks_fmt">트랙 %1$s개</string>

@@ -965,6 +965,7 @@
     <string name="loading_stream">Carregando</string>
     <string name="o_chip_tracks">Faixas</string>
     <string name="o_chip_likes">Curtidas</string>
+    <string name="o_chip_people">Pessoas</string>
     <string name="o_chip_albums">Álbuns</string>
     <string name="o_followers_fmt">%1$s seguidores</string>
     <string name="o_tracks_fmt">%1$s faixas</string>

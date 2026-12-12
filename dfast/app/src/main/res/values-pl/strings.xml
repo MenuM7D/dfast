@@ -857,6 +857,7 @@
     <string name="loading_stream">Ładowanie</string>
     <string name="o_chip_tracks">Utwory</string>
     <string name="o_chip_likes">Polubienia</string>
+    <string name="o_chip_people">Osoby</string>
     <string name="o_chip_albums">Albumy</string>
     <string name="o_followers_fmt">%1$s obserwujących</string>
     <string name="o_tracks_fmt">%1$s utworów</string>

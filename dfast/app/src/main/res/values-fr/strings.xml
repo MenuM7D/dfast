@@ -923,6 +923,7 @@
     <string name="loading_stream">Chargement</string>
     <string name="o_chip_tracks">Pistes</string>
     <string name="o_chip_likes">Mentions J\'aime</string>
+    <string name="o_chip_people">Personnes</string>
     <string name="o_chip_albums">Albums</string>
     <string name="o_followers_fmt">%1$s abonnés</string>
     <string name="o_tracks_fmt">%1$s pistes</string>

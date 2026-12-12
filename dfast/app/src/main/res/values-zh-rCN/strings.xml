@@ -1008,6 +1008,7 @@
     <string name="loading_stream">正在加载</string>
     <string name="o_chip_tracks">曲目</string>
     <string name="o_chip_likes">喜欢</string>
+    <string name="o_chip_people">用户</string>
     <string name="o_chip_albums">专辑</string>
     <string name="o_followers_fmt">%1$s 位关注者</string>
     <string name="o_tracks_fmt">%1$s 首曲目</string>

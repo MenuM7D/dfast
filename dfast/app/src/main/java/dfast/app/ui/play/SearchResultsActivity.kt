@@ -411,6 +411,25 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
             return
         }
+        // the SoundCloud tab draws SoundCloud's own menu, and each entry asks the service's own search page for that
+        // kind of result: /search (everything), /search/sounds (tracks), /search/sets (playlists), /search/people (users).
+        if (engine == "scsearch" && channelUrl == null && playlistUrl == null) {
+            chipScroll.visibility = View.VISIBLE
+            val sc = arrayListOf("all" to getString(R.string.o_chip_all), "sctracks" to getString(R.string.o_chip_tracks),
+                "playlists" to getString(R.string.o_chip_playlists), "channels" to getString(R.string.o_chip_people))
+            if (sc.none { it.first == chip }) chip = "all"
+            sc.forEach { (k, label) ->
+                val on = k == chip
+                chipRow.addView(TextView(this).apply {
+                    text = label; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(context))
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
+                    background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)); if (!on) setStroke(dp(1), OrbitColors.stroke(context)) }
+                    setOnClickListener { chip = k; buildChips(); load() }
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            }
+            return
+        }
         if (channelUrl != null || playlistUrl != null || musicSource) { chipScroll.visibility = View.GONE; return }
         chipScroll.visibility = View.VISIBLE // it is hidden on a music list, so switching back to YouTube has to bring it back
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -549,7 +568,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             else -> YoutubeSearchQueryHandlerFactory.ALL
         }
         val res = if (engine == "scsearch") {
-            SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, emptyList(), ""))
+            // the chip picks the service's own search page, so the extractor parses the same URL the service itself uses
+            val path = when (chip) { "sctracks" -> "/search/sounds"; "playlists" -> "/search/sets"; "channels" -> "/search/people"; else -> "/search" }
+            val url = "https://soundcloud.com" + path + "?q=" + java.net.URLEncoder.encode(query, "UTF-8")
+            val handler = runCatching { svc.searchQHFactory.fromUrl(url) }.getOrNull()
+                ?: svc.searchQHFactory.fromQuery(query, emptyList(), "")
+            SearchInfo.getInfo(svc, handler)
         } else {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
         }

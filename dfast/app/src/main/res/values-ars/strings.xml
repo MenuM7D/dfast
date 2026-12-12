@@ -1004,6 +1004,7 @@
     <string name="loading_stream">جارٍ التحميل</string>
     <string name="o_chip_tracks">المقاطع</string>
     <string name="o_chip_likes">الإعجابات</string>
+    <string name="o_chip_people">أشخاص</string>
     <string name="o_chip_albums">الألبومات</string>
     <string name="o_followers_fmt">%1$s متابع</string>
     <string name="o_tracks_fmt">%1$s مقطع</string>

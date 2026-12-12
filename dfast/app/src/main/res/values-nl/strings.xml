@@ -778,6 +778,7 @@
     <string name="loading_stream">Laden</string>
     <string name="o_chip_tracks">Tracks</string>
     <string name="o_chip_likes">Likes</string>
+    <string name="o_chip_people">Mensen</string>
     <string name="o_chip_albums">Albums</string>
     <string name="o_followers_fmt">%1$s volgers</string>
     <string name="o_tracks_fmt">%1$s tracks</string>

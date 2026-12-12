@@ -917,6 +917,7 @@
     <string name="loading_stream">Yükleniyor</string>
     <string name="o_chip_tracks">Parçalar</string>
     <string name="o_chip_likes">Beğeniler</string>
+    <string name="o_chip_people">Kişiler</string>
     <string name="o_chip_albums">Albümler</string>
     <string name="o_followers_fmt">%1$s takipçi</string>
     <string name="o_tracks_fmt">%1$s parça</string>

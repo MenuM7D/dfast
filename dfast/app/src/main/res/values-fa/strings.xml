@@ -700,6 +700,7 @@
     <string name="loading_stream">در حال بارگذاری</string>
     <string name="o_chip_tracks">قطعه‌ها</string>
     <string name="o_chip_likes">پسندها</string>
+    <string name="o_chip_people">افراد</string>
     <string name="o_chip_albums">آلبوم‌ها</string>
     <string name="o_followers_fmt">%1$s دنبال‌کننده</string>
     <string name="o_tracks_fmt">%1$s قطعه</string>

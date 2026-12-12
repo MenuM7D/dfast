@@ -841,6 +841,7 @@
     <string name="loading_stream">Đang tải</string>
     <string name="o_chip_tracks">Bản nhạc</string>
     <string name="o_chip_likes">Lượt thích</string>
+    <string name="o_chip_people">Người dùng</string>
     <string name="o_chip_albums">Album</string>
     <string name="o_followers_fmt">%1$s người theo dõi</string>
     <string name="o_tracks_fmt">%1$s bản nhạc</string>

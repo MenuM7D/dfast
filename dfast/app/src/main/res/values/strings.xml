@@ -1019,6 +1019,7 @@
     <string name="loading_stream">Loading</string>
     <string name="o_chip_tracks">Tracks</string>
     <string name="o_chip_likes">Likes</string>
+    <string name="o_chip_people">People</string>
     <string name="o_chip_albums">Albums</string>
     <string name="o_followers_fmt">%1$s followers</string>
     <string name="o_tracks_fmt">%1$s tracks</string>
