@@ -1142,7 +1142,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // a count we do not really have is dropped rather than printed: a zero beside a channel that is showing its
             // tracks two rows below reads as a broken channel, so the segment only appears when the reply carries one
             if (c.streamCount > 0) getString(if (sc) R.string.o_tracks_fmt else R.string.o_videos_fmt, compact(c.streamCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
-        row.addView(texts(c.name, sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.addView(texts(c.name, sub, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.addView(subButton(c.url), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         row.setOnClickListener { startActivity(channelIntent(this, c.url, c.name)) }
         val w = FrameLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); addView(row) }
