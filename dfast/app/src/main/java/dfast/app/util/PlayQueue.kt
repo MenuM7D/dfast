@@ -302,11 +302,21 @@ object PlayQueue {
         // header: artwork, title, channel
         val head = android.widget.LinearLayout(ctx).apply { gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(dp(18), dp(10), dp(18), dp(14)) }
         val art = android.widget.ImageView(ctx).apply {
-            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+            // a glyph stands in until the cover arrives: an empty grey box beside the title reads as a missing picture
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(24), dp(12), dp(24), dp(12))
+            runCatching { setImageResource(R.drawable.ic_o_headphones); setColorFilter(0xFF6E6E80.toInt()) }
             background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 10 * d; setColor(0xFF3A3A46.toInt()) }
+            clipToOutline = true
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         }
-        if (ref.thumb.isNotBlank()) runCatching { com.squareup.picasso.Picasso.get().load(dfast.app.util.CoverStore.resolve(ctx, ref.thumb)).resize(240, 0).onlyScaleDown().into(art) }
+        if (ref.thumb.isNotBlank()) runCatching {
+            com.squareup.picasso.Picasso.get().load(dfast.app.util.CoverStore.resolve(ctx, ref.thumb)).resize(240, 0).onlyScaleDown()
+                .into(art, object : com.squareup.picasso.Callback {
+                    override fun onSuccess() { art.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP; art.setPadding(0, 0, 0, 0); art.clearColorFilter() }
+                    override fun onError(e: Exception?) { /* the glyph stays: a picture we could not load is not a blank box */ }
+                })
+        }
         head.addView(art, android.widget.LinearLayout.LayoutParams(dp(84), dp(48)))
         val tx = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
         tx.addView(android.widget.TextView(ctx).apply { text = ref.title; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(-1) })

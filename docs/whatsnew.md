@@ -1,4 +1,4 @@
-<!-- whatsnew-for: 1.0.5.17-beta -->
+<!-- whatsnew-for: 1.0.5.18-beta -->
 <!-- whatsnew:ar -->
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
@@ -11,6 +11,9 @@
 - شريحة الأغاني في تبويب الموسيقى صارت تحفظ هوية الزائر التي تعطيها الخدمة وترسلها مع كل بحث، بدل أن يبدأ كل بحث كزائر جديد.
 - بطاقة القناة لم تعد تكتب عدّادًا صفرًا: العدّاد يظهر فقط عندما يكون الرقم موجودًا فعلًا، والفواصل داخل الأرقام صارت كلها عربية.
 - صفحة قائمة التشغيل في يوتيوب صارت تعرض مقاطعها من جديد، وتكمل تحميل بقية القائمة وأنت تنزل فيها.
+- صفحة قائمة التشغيل تقرأ قائمتها من المصدر نفسه وتطلب بقية المقاطع بعد الصفحة الأولى.
+- صف أزرار قائمة التشغيل لم يبق يقطع أي زر عند حافة الشاشة: الحافة تبهت لتقول إن الصف يكمل.
+- صورة المقطع في نافذة التنزيل لم تبق مربعًا رماديًا فارغًا: تظهر أيقونة حتى تصل الصورة.
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -25,5 +28,8 @@
 - The Songs chip in the Music tab now keeps the visitor id the service hands out and sends it with every search, instead of starting each search as a brand new visitor.
 - The channel card no longer prints a zero count: a count appears only when the reply really carries one, and every thousands separator inside a number is Arabic now.
 - A YouTube playlist page shows its videos again, and keeps loading the rest of the list as you scroll.
+- A playlist page reads its list from the source itself and asks for the rest of the videos after the first page.
+- The playlist action row no longer cuts a pill at the screen edge: the edge fades to say the row goes on.
+- The picture in the download sheet is no longer an empty grey box: a glyph shows until the image arrives.
 - YouTube is unchanged: same shape, same order, same behaviour.
 <!-- /whatsnew -->

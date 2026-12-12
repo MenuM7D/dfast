@@ -703,11 +703,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
 
     /** the playlist continues below the fold: the next page is asked for when the list nears its end, the way YouTube does it */
-    private fun plMaybeMore() {
+    private fun plMaybeMore(force: Boolean = false) {
         if (playlistUrl == null || plLoading) return
         val tok = plNext ?: return
-        val child = scroll.getChildAt(0) ?: return
-        if (child.bottom - (scroll.height + scroll.scrollY) > dp(600)) return
+        if (!force) {
+            val child = scroll.getChildAt(0) ?: return
+            if (child.bottom - (scroll.height + scroll.scrollY) > dp(600)) return
+        }
+        // logged so a frame can tell a trigger that never ran from a request that failed
+        android.util.Log.d("DFastPlaylist", "trigger url=$plId force=$force tok=${tok.take(12)}")
         plLoading = true
         val my = job
         lifecycleScope.launch {
@@ -716,7 +720,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
             plLoading = false
             if (my != job) return@launch
-            if (page == null || page.rows.isEmpty()) { plNext = null; return@launch }
+            if (page == null || page.rows.isEmpty()) {
+                android.util.Log.d("DFastPlaylist", "more failed url=$plId code=${dfast.app.util.YtPlaylist.lastResponseCode}")
+                plNext = null; return@launch
+            }
             plNext = page.next.ifEmpty { null }
             android.util.Log.d("DFastPlaylist", "more url=$plId rows=${page.rows.size} next=${if (page.next.isEmpty()) "none" else "yes"}")
             val keep = scroll.scrollY
@@ -778,8 +785,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 }
             }
         }
-        // a playlist page keeps going past its first page: ask for the next one as the list scrolls to its end
-        if (playlistUrl != null) scroll.setOnScrollChangeListener { _, _, _, _, _ -> plMaybeMore() }
+        // a playlist page keeps going past its first page: the next one is asked for as the list scrolls to its end, and
+        // the page right after the first is preloaded so a short list never looks finished at its first page
+        if (playlistUrl != null) {
+            scroll.setOnScrollChangeListener { _, _, _, _, _ -> plMaybeMore() }
+            if (lastItems.size < 40) scroll.post { plMaybeMore(force = true) }
+        }
     }
 
     /** Play-all for a plain music search: the whole list as the queue, with shuffle beside it when there is more than one song. */
@@ -1001,7 +1012,13 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun playlistBar(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(4)) }
-        val r1 = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val r1 = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            // the pills run past the edge on a narrow screen: a fading edge is the affordance that says the row goes on,
+            // so the last pill reads as continuing instead of as a word chopped in half
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(dp(28))
+        }
         val row1 = LinearLayout(this)
         fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
             dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
@@ -1014,7 +1031,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }, LinearLayout.LayoutParams(-2, -2))
         r1.addView(row1); col.addView(r1)
         if (selecting) {
-            val r2 = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; setPadding(0, dp(8), 0, 0) }
+            val r2 = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false; setPadding(0, dp(8), 0, 0)
+                isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(dp(28))
+            }
             val row2 = LinearLayout(this)
             row2.addView(PlayUi.pill(this, getString(R.string.o_select_all), false) {
                 if (selected.size == lastStreams.size) selected.clear() else lastStreams.forEach { selected.add(it.url) }; render(lastItems)
