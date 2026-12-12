@@ -34,6 +34,18 @@ object MusicSearch {
      *   Featured playlists  EgeKAQQoADgBahAQBRAEEAMQChAJEBUQDhAQ
      * An empty [params] is the no-chip search, which is the baseline this was captured against.
      */
+    /** The three chips the Music tab ships, with the filter each one really sends. */
+    const val SONGS = "EgWKAQIIAWoQEAUQBBADEAoQCRAVEA4QEA=="
+    const val VIDEOS = "EgWKAQIQAWoQEAUQBBADEAoQCRAVEA4QEA=="
+    const val ARTISTS = "EgWKAQIgAWoQEAUQBBADEAoQCRAVEA4QEA=="
+
+    /** name to channel id ("UC...") for the Artists chip; the channel page opens the id unchanged. */
+    fun parseArtists(root: JSONObject): List<Pair<String, String>> = renderers(root).mapNotNull { r ->
+        val name = runs(r.optJSONArray("flexColumns")?.optJSONObject(0))?.firstOrNull()?.optString("text")?.trim().orEmpty()
+        val id = r.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
+        if (name.isEmpty() || !id.startsWith("UC")) null else name to id
+    }
+
     fun requestBody(query: String, language: String, params: String = ""): JSONObject = JSONObject()
         .put(
             "context",

@@ -392,6 +392,25 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun buildChips() {
         chipRow.removeAllViews()
+        // the Music tab draws YouTube Music's own chips, in the service's own order, and each one sends that chip's
+        // real InnerTube filter (see MusicSearch). A music list is not a YouTube list, so it never borrows these.
+        if (engine == "ytsearchmusic" && channelUrl == null && playlistUrl == null) {
+            chipScroll.visibility = View.VISIBLE
+            val music = arrayListOf("songs" to getString(R.string.o_songs), "videos" to getString(R.string.o_videos),
+                "artists" to getString(R.string.o_artists))
+            if (music.none { it.first == chip }) chip = "songs"
+            music.forEach { (k, label) ->
+                val on = k == chip
+                chipRow.addView(TextView(this).apply {
+                    text = label; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(context))
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
+                    background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(context)); if (!on) setStroke(dp(1), OrbitColors.stroke(context)) }
+                    setOnClickListener { chip = k; buildChips(); load() }
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            }
+            return
+        }
         if (channelUrl != null || playlistUrl != null || musicSource) { chipScroll.visibility = View.GONE; return }
         chipScroll.visibility = View.VISIBLE // it is hidden on a music list, so switching back to YouTube has to bring it back
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -544,8 +563,23 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      * parser failure: it is thrown, logged, and drawn as a failure with a retry, never as "no results".
      */
     private fun fetchMusic(q: String): List<InfoItem> {
-        val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language)
+        // each chip sends the filter YouTube Music itself sends; songs is the no-chip baseline behaviour
+        val params = when (chip) {
+            "videos" -> dfast.app.util.MusicSearch.VIDEOS
+            "artists" -> dfast.app.util.MusicSearch.ARTISTS
+            else -> dfast.app.util.MusicSearch.SONGS
+        }
+        val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language, params = params)
             ?: throw IllegalStateException("music search: the request failed")
+        if (chip == "artists") {
+            val list = ArrayList<InfoItem>()
+            dfast.app.util.MusicSearch.parseArtists(body).forEach { a ->
+                list.add(org.schabi.newpipe.extractor.channel.ChannelInfoItem(ServiceList.YouTube.serviceId,
+                    "https://www.youtube.com/channel/" + a.second, a.first))
+            }
+            android.util.Log.d("DFastMusic", "innertube artists q=$q rows=${list.size}")
+            return list
+        }
         val carried = dfast.app.util.MusicSearch.itemCount(body)
         val rows = dfast.app.util.MusicSearch.parse(body)
         if (rows.isEmpty() && carried > 0) {
@@ -609,7 +643,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }
         when (chip) {
             "playlists" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }
-            "channels" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
+            "channels", "artists" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
             else -> {
                 if (channelUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) items.filterIsInstance<ChannelInfoItem>().firstOrNull()?.let { list.addView(channelCard(it)) }
                 if (streams.isEmpty() && kind != dfast.app.util.SearchFilter.Kind.ALL) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
