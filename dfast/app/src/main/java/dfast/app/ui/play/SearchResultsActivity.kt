@@ -939,8 +939,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     /** Playlist page header. Music family (opened from the Music tab): compact, square cover beside the title. YouTube family: wide cover card. Real data only: title, cover and count come from the list itself. */
     private fun playlistHeader(queue: List<MediaRef>): View {
         val title = playlistName.ifBlank { intent.getStringExtra("channel_name").orEmpty() }.ifBlank { getString(R.string.o_playlist) }
-        val count = queue.size // entries currently shown and available to the picker, not an assumed playlist total
-        val sub = if (count > 0) arNum(resources.getQuantityString(R.plurals.items_count, count, count)) else ""
+        val count = queue.size.toLong() // what the list below really holds (the picker and the download use the same list)
+        val sub = if (count > 0) arNum(resources.getQuantityString(R.plurals.items_count, count.toInt(), count)) else ""
         // cover: the playlist's own thumbnail when the extractor gives one, else the art of the first song that has one (never blank while any song has art)
         val cover = playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }
         fun play(i: Int) {
