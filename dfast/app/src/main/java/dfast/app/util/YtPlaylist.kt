@@ -1,0 +1,124 @@
+package dfast.app.util
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One row of a YouTube playlist page: everything a row needs to be drawn, played and downloaded. */
+data class PlaylistRow(val title: String, val videoId: String, val owner: String, val duration: String, val thumb: String, val countText: String)
+
+/**
+ * A YouTube playlist page, read from InnerTube's own browse reply.
+ *
+ * The page stopped answering with playlistVideoRenderer rows and answers with lockupViewModel rows now, which the
+ * bundled extractor does not know: its playlist parser looks for the old row type, finds none, and the app drew an
+ * empty page. This reads the row type the page actually sends, and carries the continuation token so the list can go
+ * on past the first page the way YouTube's own page does.
+ */
+object YtPlaylist {
+    const val CLIENT = "WEB"
+    const val CLIENT_VERSION = "2.20250101.00.00"
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+    /** the HTTP code of the last page call, so a log line can tell a refused request from an empty page */
+    @Volatile var lastResponseCode: Int = 0
+
+    /** one page of the list: its rows and the token that asks for the next one (empty when the list ends here) */
+    data class Page(val rows: List<PlaylistRow>, val next: String)
+
+    fun requestBody(language: String, browseId: String = "", continuation: String = ""): JSONObject = JSONObject()
+        .put(
+            "context",
+            JSONObject().put(
+                "client",
+                JSONObject()
+                    .put("clientName", CLIENT)
+                    .put("clientVersion", CLIENT_VERSION)
+                    .put("hl", language.ifEmpty { "en" })
+                    .put("gl", "US")
+            )
+        )
+        .apply {
+            if (browseId.isNotEmpty()) put("browseId", browseId)
+            if (continuation.isNotEmpty()) put("continuation", continuation)
+        }
+
+    /** Blocking: one page of the playlist, or null when the call itself failed. Call off the main thread. */
+    fun page(playlistId: String, language: String, continuation: String = "", timeoutMs: Int = 12_000): Page? = try {
+        val conn = java.net.URL("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false").openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"; conn.doOutput = true
+        conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("Origin", "https://www.youtube.com")
+        conn.setRequestProperty("User-Agent", UA)
+        val body = if (continuation.isEmpty()) requestBody(language, "VL" + playlistId) else requestBody(language, continuation = continuation)
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        lastResponseCode = conn.responseCode
+        if (conn.responseCode in 200..299) parse(JSONObject(conn.inputStream.bufferedReader().readText())) else null
+    } catch (e: Exception) {
+        null
+    }
+
+    /** the rows this reply carries, in the order the page draws them, plus the token for the page after it */
+    fun parse(root: JSONObject): Page = Page(rows(root), nextToken(root))
+
+    fun rows(root: JSONObject): List<PlaylistRow> = collect(root, "lockupViewModel").mapNotNull { row(it) }
+
+    /** the continuation the page hands out: the list ends when it is absent or empty */
+    fun nextToken(root: JSONObject): String {
+        val holders = collect(root, "continuationItemViewModel")
+        for (h in holders) {
+            val t = h.optJSONObject("continuationCommand")?.optJSONObject("innertubeCommand")
+                ?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
+            if (t.isNotEmpty()) return t
+        }
+        return ""
+    }
+
+    private val durRe = Regex("""^\d{1,2}(:\d{2}){1,2}$""")
+    /** a count phrase the page writes under a row: "33K views", "1.2M views", "٢٬٤٦٨ مشاهدة" */
+    private val countRe = Regex("""^[\d\u0660-\u0669][\d\u0660-\u0669.,\u066B\u066C]*[\s\u00A0]*(K|M|B|ألف|مليون|مليار)?[\s\u00A0]*(views|plays|مشاهدة|مشاهدات|استماع|استماعات)$""", RegexOption.IGNORE_CASE)
+
+    private fun row(it: JSONObject): PlaylistRow? {
+        val id = it.optString("contentId")
+        if (id.length != 11) return null
+        val md = it.optJSONObject("metadata")?.optJSONObject("lockupMetadataViewModel") ?: return null
+        val title = md.optJSONObject("title")?.optString("content").orEmpty().trim()
+        if (title.isEmpty()) return null
+        val parts = ArrayList<String>()
+        val metaRows = md.optJSONObject("metadata")?.optJSONObject("contentMetadataViewModel")?.optJSONArray("metadataRows")
+        if (metaRows != null) for (i in 0 until metaRows.length()) {
+            val ps = metaRows.optJSONObject(i)?.optJSONArray("metadataParts") ?: continue
+            for (j in 0 until ps.length()) {
+                val t = ps.optJSONObject(j)?.optJSONObject("text")?.optString("content").orEmpty().replace('\u00A0', ' ').trim()
+                if (t.isNotEmpty()) parts.add(t)
+            }
+        }
+        val owner = parts.firstOrNull { !countRe.matches(it) }.orEmpty()
+        val countText = parts.firstOrNull { countRe.matches(it) }.orEmpty()
+        // the length rides on the picture as a badge, the same place the service puts it
+        val badges = collect(it.optJSONObject("contentImage") ?: JSONObject(), "thumbnailBadgeViewModel")
+        val duration = badges.mapNotNull { b -> b.optString("text").takeIf { durRe.matches(it) } }.firstOrNull().orEmpty()
+        val sources = it.optJSONObject("contentImage")?.optJSONObject("thumbnailViewModel")?.optJSONObject("image")?.optJSONArray("sources")
+        val thumb = if (sources == null || sources.length() == 0) "" else sources.optJSONObject(sources.length() - 1)?.optString("url").orEmpty()
+        return PlaylistRow(title, id, owner, duration, thumb, countText)
+    }
+
+    /** every object stored under [key], in document order */
+    private fun collect(root: JSONObject, key: String): List<JSONObject> {
+        val out = ArrayList<JSONObject>()
+        fun walk(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    val keys = o.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        if (k == key) out.add(o.getJSONObject(k)) else walk(o.opt(k))
+                    }
+                }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(root)
+        return out
+    }
+}
