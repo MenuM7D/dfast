@@ -757,8 +757,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun texts(title: String, sub: String, marked: Boolean = false): LinearLayout {
         val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        t.addView(TextView(this).apply { text = title; textSize = 14f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
-        if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); setPadding(0, dp(3), 0, 0)
+        // the sentence follows its own first strong letter, so an Arabic line reads right to left and a count that
+        // starts the line sits on the right of its word, while a Latin-first line keeps laying out left to right
+        t.addView(TextView(this).apply { text = title; textSize = 14f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG })
+        if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; setPadding(0, dp(3), 0, 0)
             if (marked) {
                 val d = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_o_check)?.mutate()
                 d?.setBounds(0, 0, dp(13), dp(13)); d?.setTint(OrbitColors.accentText(context))
