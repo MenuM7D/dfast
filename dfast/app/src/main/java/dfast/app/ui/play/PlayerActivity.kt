@@ -1260,13 +1260,13 @@ class PlayerActivity : AppCompatActivity() {
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(24)) }
         titleTv = TextView(this).apply {
-            text = ref.title; textSize = 17f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(OrbitColors.ink(this@PlayerActivity))
+            text = ref.title; textSize = 17f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(OrbitColors.ink(this@PlayerActivity))
             setPadding(dp(16), dp(14), dp(16), 0)
         }
         col.addView(titleTv)
         metaTv = TextView(this).apply {
             text = listOf(ref.author, ref.duration.takeIf { it.isNotBlank() && it != "-1" }).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
-            textSize = 12f; setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(2), dp(16), dp(6))
+            textSize = 12f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(2), dp(16), dp(6))
         }
         col.addView(metaTv)
 

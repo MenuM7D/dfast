@@ -304,7 +304,7 @@ object HomeTabs {
         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((14 * d).toInt(), 0, (14 * d).toInt(), (120 * d).toInt()) }
         col.addView(TextView(ctx).apply {
-            text = ctx.getString(R.string.o_sites); textSize = 15f; dfast.app.util.OIcons.start(this, R.drawable.ic_o_chevron, OrbitColors.inkSoft(ctx), 18, 8); setTextColor(OrbitColors.ink(ctx)); setTypeface(typeface, android.graphics.Typeface.BOLD)
+            text = ctx.getString(R.string.o_sites); textSize = 15f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ti_chevron_right)?.mutate()?.let { cv -> cv.setBounds(0, 0, (18 * d).toInt(), (18 * d).toInt()); cv.setTint(OrbitColors.inkSoft(ctx)); setCompoundDrawablesRelative(null, null, cv, null); compoundDrawablePadding = (8 * d).toInt() }; setTextColor(OrbitColors.ink(ctx)); setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
             background = GradientDrawable().apply { cornerRadius = 16 * d; setColor(OrbitColors.glass2(ctx)) }
             setOnClickListener { ctx.startActivity(android.content.Intent(ctx, dfast.app.ui.play.SitesActivity::class.java)) }
@@ -316,8 +316,8 @@ object HomeTabs {
                 background = GradientDrawable().apply { cornerRadius = 16 * d; setColor(OrbitColors.glass2(ctx)) }
             }
             val t = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            t.addView(TextView(ctx).apply { text = name; textSize = 15f; setTextColor(OrbitColors.ink(ctx)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
-            t.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_how_to_start) + " ›"; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)) })
+            t.addView(TextView(ctx).apply { text = name; textSize = 15f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTextColor(OrbitColors.ink(ctx)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
+            t.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_how_to_start) + " ›"; textSize = 12f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTextColor(OrbitColors.inkSoft(ctx)) })
             row.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(SwitchCompat(ctx).apply {
                 isChecked = prefs.getBoolean("platform_$name", def)

@@ -1,5 +1,6 @@
-<!-- whatsnew-for: 1.0.5.28-beta -->
+<!-- whatsnew-for: 1.0.5.29-beta -->
 <!-- whatsnew:ar -->
+- في العربية صار عنوان المقطع واسم القناة في المشغل يبدآن من اليمين، وصف «شُغّل مؤخرًا» في المكتبة كذلك، وصف تيليجرام في شاشة المزيد، وصفوف المواقع في شاشة المواقع مع سهم «المواقع» على اليسار مثل بقية شاشة المزيد.
 - في العربية صار نص صفوف الفيديو — نتائج البحث وصفحة القناة والمقترحات — محاذياً لبداية السطر عند الصورة على اليمين، فالعنوان وعدّاد المشاهدات يقفان على الحافة نفسها بدل أن يفترقا إلى طرفي الصف، وكذلك صفوف القنوات وقوائم التشغيل وتبويب ساوند كلاود وبطاقات Shorts.
 - بطاقة القناة في نتائج البحث صارت في العربية اسم القناة وعدد المشتركين سطرين متجاورين بجانب الصورة على اليمين، مثل رأس صفحة القناة.
 - في العربية صار اسم القناة وعدد المشتركين في رأس صفحة القناة سطرين متجاورين بجانب الصورة على اليمين، وعنوان قسم Shorts صار محاذياً لليمين بسهمه على يساره مثل عنوان الفيديوهات.
@@ -27,6 +28,7 @@
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
+- In Arabic, the player title and channel name now start from the right, the recently played row in the library, the Telegram row on the More screen and the site rows on the sites sheet with the Sites chevron on the left, matching the rest of the More screen.
 - In Arabic, the text in video rows (search results, a channel page and up-next), channel rows, playlist rows, SoundCloud rows and Shorts cards now aligns to the start edge beside the thumbnail, so the title and the view count sit on the same edge instead of splitting to opposite ends of the row.
 - In Arabic, the channel card in search results now keeps the channel name and the subscriber count stacked together beside the avatar on the right, the same as the channel page header.
 - In Arabic, the channel page header keeps the channel name and the subscriber count stacked together beside the avatar on the right, and the Shorts section header now sits against the right edge with its chevron on the left, the same as the Videos header.

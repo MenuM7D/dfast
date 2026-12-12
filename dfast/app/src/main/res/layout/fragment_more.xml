@@ -158,6 +158,7 @@
             <TextView
                 android:id="@+id/telegram_row"
                 style="@style/Widget.DFast.Row"
+                android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_margin="5dp"
                 android:background="@drawable/bg_dfast_tile"
