@@ -1643,9 +1643,9 @@ class PlayerActivity : AppCompatActivity() {
         th.loadThumbnail(false, r.thumb)
         row.addView(th, LinearLayout.LayoutParams(dp(110), dp(62)))
         val tc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tc.addView(TextView(this).apply { text = r.title; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(if (fromPlaylist && r.url == ref.url) 0xFF9D86FF.toInt() else OrbitColors.ink(this@PlayerActivity)) })
+        tc.addView(TextView(this).apply { text = r.title; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(if (fromPlaylist && r.url == ref.url) 0xFF9D86FF.toInt() else OrbitColors.ink(this@PlayerActivity)) })
         tc.addView(TextView(this).apply {
-            text = r.author; textSize = 11f; setTextColor(OrbitColors.inkSoft(this@PlayerActivity))
+            text = r.author; textSize = 11f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTextColor(OrbitColors.inkSoft(this@PlayerActivity))
             // already downloaded or saved on this phone: a small check before the channel name
             if (dfast.app.util.UrlIds.of(r.url).let { it.isNotEmpty() && it in downloaded }) {
                 val d = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.ic_o_check)?.mutate()

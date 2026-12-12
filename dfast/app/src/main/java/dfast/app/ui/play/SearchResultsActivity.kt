@@ -898,7 +898,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         // the count keeps its word the way the service writes it ("139M views"); on a channel's own page the service
         // drops the channel name from the row, because the page already says whose videos these are
         val sub = listOf(if (noAuthor) "" else queue[i].author, if (s.viewCount > 0) getString(R.string.o_views_fmt, compact(s.viewCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
-        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
             fun paint() { ck.setColorFilter(if (selected.contains(s.url)) OrbitColors.accentText(this) else (OrbitColors.inkSoft(this) and 0x00FFFFFF) or 0x55000000) }
@@ -979,7 +979,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun musicRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(6), dp(6)) }
         row.addView(image(queue[i].thumb, 52, 52, false), LinearLayout.LayoutParams(dp(52), dp(52)))
-        row.addView(texts(s.name, queue[i].author, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.addView(texts(s.name, queue[i].author, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         val d = fmtDur(s.duration)
         if (d.isNotEmpty()) row.addView(TextView(this).apply { text = d; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); setPadding(dp(6), 0, dp(2), 0) })
         val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
@@ -1008,7 +1008,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             background = GradientDrawable().apply { cornerRadii = floatArrayOf(0f, 0f, dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), 0f, 0f); setColor(0xB3000000.toInt()) }
         }, FrameLayout.LayoutParams(dp(44), dp(63), Gravity.END))
         row.addView(box, LinearLayout.LayoutParams(dp(if (musicSource) 64 else 112), dp(if (musicSource) 64 else 63)))
-        row.addView(texts(p.name, p.uploaderName ?: ""), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        row.addView(texts(p.name, p.uploaderName ?: "", blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         row.addView(dlButton(p.url))
         row.setOnClickListener { startActivity(playlistIntent(this, p.url, p.name, audioOrigin)) }
         return row
@@ -1125,7 +1125,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun channelRow(c: ChannelInfoItem): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
         row.addView(image(fixUrl(c.thumbnails.lastOrNull()?.url), 52, 52, true), LinearLayout.LayoutParams(dp(52), dp(52)))
-        row.addView(texts(c.name, chanSub(c)), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.addView(texts(c.name, chanSub(c), blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.addView(subButton(c.url), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         row.setOnClickListener { startActivity(channelIntent(this, c.url, c.name)) }
         return row
@@ -1433,7 +1433,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val hDp = wDp * 16 / 9
         val u = fixUrl(s.thumbnails.lastOrNull()?.url).ifEmpty { thumbOf(s) }
         c.addView(image(u, wDp, hDp, false), LinearLayout.LayoutParams(dp(wDp), dp(hDp)))
-        c.addView(texts(s.name, if (s.viewCount > 0) getString(R.string.o_views_fmt, compact(s.viewCount)) else ""), LinearLayout.LayoutParams(dp(wDp), -2).apply { topMargin = dp(6) })
+        c.addView(texts(s.name, if (s.viewCount > 0) getString(R.string.o_views_fmt, compact(s.viewCount)) else "", blockStart = true), LinearLayout.LayoutParams(dp(wDp), -2).apply { topMargin = dp(6) })
         c.setOnClickListener {
             val ref = t.queue[i]
             val ri = ResultItem(0, s.url, s.name, ref.author, ref.duration, ref.thumb, "youtube", "", emptyList(), "", null)
