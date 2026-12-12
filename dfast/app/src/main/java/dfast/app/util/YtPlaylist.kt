@@ -158,6 +158,10 @@ object YtPlaylist {
     private fun row(it: JSONObject): PlaylistRow? {
         val id = it.optString("contentId")
         if (id.length != 11) return null
+        // a playlist card on a recommendations shelf is not one of this playlist's videos: the page can answer a
+        // continuation with a shelf of recommended playlists, and those lockups must not be drawn as rows here
+        val kind = it.optString("contentType")
+        if (kind.isNotEmpty() && kind != "LOCKUP_CONTENT_TYPE_VIDEO") return null
         val md = it.optJSONObject("metadata")?.optJSONObject("lockupMetadataViewModel") ?: return null
         val title = md.optJSONObject("title")?.optString("content").orEmpty().trim()
         if (title.isEmpty()) return null
