@@ -520,6 +520,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }.getOrDefault(emptyList())
         }
         playlistUrl?.let { pu ->
+            var anonErr = ""
             val anon = runCatching {
                 val plSvc = dfast.app.util.extractors.newpipe.Services.forUrl(pu)
                 val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(plSvc, pu)
@@ -537,14 +538,21 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     next = if (more.hasNextPage()) more.nextPage else null; pages++
                 }
                 all.distinctBy { it.url }
-            }.getOrDefault(emptyList())
+            }.getOrElse { e ->
+                // the page draws "no results" when this returns nothing, so the reason is kept for the log line below
+                anonErr = (e.javaClass.simpleName + ": " + (e.message ?: "")).take(300)
+                emptyList()
+            }
             if (anon.isNotEmpty()) return anon
+            android.util.Log.d("DFastPlaylist", "anon empty url=$pu err=$anonErr")
             // a playlist from the user's own library is often private: the signed-out extractor sees nothing, so ask YouTube with the signed-in account
             val id = pu.substringAfter("list=", "").substringBefore("&")
             if (id.isNotEmpty() && GoogleAccount.isSignedIn(this)) {
                 playlistTotal = -1L // the header counts what this list really holds
                 // YouTube Music's own view of the playlist first (same songs and count as the Home card); the web page hides music-only songs and appends suggestions
-                return YtAccountApi.musicPlaylistItems(this, id).ifEmpty { YtAccountApi.playlistItems(this, id) }.map { r ->
+                val signedInItems = YtAccountApi.musicPlaylistItems(this, id).ifEmpty { YtAccountApi.playlistItems(this, id) }
+                android.util.Log.d("DFastPlaylist", "signed-in url=$pu id=$id items=${signedInItems.size}")
+                return signedInItems.map { r ->
                     StreamInfoItem(ServiceList.YouTube.serviceId, r.url, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                         it.uploaderName = r.author
                         it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
@@ -653,6 +661,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             when {
                 ch in '0'..'9' -> ('\u0660'.code + (ch - '0')).toChar()
                 ch == '.' -> '\u066B'
+                // a thousands separator the reply wrote as a Latin comma becomes the Arabic one, so a count the service
+                // formatted and a count we formatted never sit side by side with two different separators
+                ch == ',' -> '\u066C'
                 else -> ch
             }
         )
@@ -1056,7 +1067,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         row.addView(image(fixUrl(c.thumbnails.lastOrNull()?.url), 56, 56, true), LinearLayout.LayoutParams(dp(56), dp(56)))
         val sc = dfast.app.util.extractors.newpipe.Services.forUrl(c.url).serviceId == ServiceList.SoundCloud.serviceId
         val sub = listOf(if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "",
-            if (c.streamCount >= 0) getString(if (sc) R.string.o_tracks_fmt else R.string.o_videos_fmt, compact(c.streamCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
+            // a count we do not really have is dropped rather than printed: a zero beside a channel that is showing its
+            // tracks two rows below reads as a broken channel, so the segment only appears when the reply carries one
+            if (c.streamCount > 0) getString(if (sc) R.string.o_tracks_fmt else R.string.o_videos_fmt, compact(c.streamCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         row.addView(texts(c.name, sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.addView(subButton(c.url), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         row.setOnClickListener { startActivity(channelIntent(this, c.url, c.name)) }

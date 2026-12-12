@@ -1,4 +1,4 @@
-<!-- whatsnew-for: 1.0.5.15-beta -->
+<!-- whatsnew-for: 1.0.5.16-beta -->
 <!-- whatsnew:ar -->
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
@@ -9,6 +9,7 @@
 - عدّاد المشاهدات في تبويب الموسيقى صار بأرقام عربية مثل بقية الأرقام على الشاشة.
 - السطر العربي صار يقرأ من اليمين: العدّاد يبدأ من اليمين قبل كلمته بدل أن يقع على يسارها.
 - شريحة الأغاني في تبويب الموسيقى صارت تحفظ هوية الزائر التي تعطيها الخدمة وترسلها مع كل بحث، بدل أن يبدأ كل بحث كزائر جديد.
+- بطاقة القناة لم تعد تكتب عدّادًا صفرًا: العدّاد يظهر فقط عندما يكون الرقم موجودًا فعلًا، والفواصل داخل الأرقام صارت كلها عربية.
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -21,5 +22,6 @@
 - The view count on a Music tab row now draws Arabic-Indic numerals like every other number on the screen.
 - An Arabic line now reads right to left: a count that starts the line sits on the right of its word instead of on its left.
 - The Songs chip in the Music tab now keeps the visitor id the service hands out and sends it with every search, instead of starting each search as a brand new visitor.
+- The channel card no longer prints a zero count: a count appears only when the reply really carries one, and every thousands separator inside a number is Arabic now.
 - YouTube is unchanged: same shape, same order, same behaviour.
 <!-- /whatsnew -->
