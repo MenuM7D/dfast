@@ -602,7 +602,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             val list = ArrayList<InfoItem>()
             dfast.app.util.MusicSearch.parseArtists(body).forEach { a ->
                 list.add(org.schabi.newpipe.extractor.channel.ChannelInfoItem(ServiceList.YouTube.serviceId,
-                    "https://www.youtube.com/channel/" + a.second, a.first))
+                    "https://www.youtube.com/channel/" + a.second, a.first).also {
+                    // the avatar the reply carries, so the row shows the artist's picture instead of an empty circle
+                    if (a.third.isNotEmpty()) runCatching {
+                        it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(a.third, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM))
+                    }
+                })
             }
             android.util.Log.d("DFastMusic", "innertube artists q=$q rows=${list.size}")
             return list

@@ -39,11 +39,16 @@ object MusicSearch {
     const val VIDEOS = "EgWKAQIQAWoQEAUQBBADEAoQCRAVEA4QEA=="
     const val ARTISTS = "EgWKAQIgAWoQEAUQBBADEAoQCRAVEA4QEA=="
 
-    /** name to channel id ("UC...") for the Artists chip; the channel page opens the id unchanged. */
-    fun parseArtists(root: JSONObject): List<Pair<String, String>> = renderers(root).mapNotNull { r ->
+    /** name, channel id ("UC...") and avatar for the Artists chip; the channel page opens the id unchanged. */
+    fun parseArtists(root: JSONObject): List<Triple<String, String, String>> = renderers(root).mapNotNull { r ->
         val name = runs(r.optJSONArray("flexColumns")?.optJSONObject(0))?.firstOrNull()?.optString("text")?.trim().orEmpty()
         val id = r.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
-        if (name.isEmpty() || !id.startsWith("UC")) null else name to id
+        // the artist row carries its avatar in the same thumbnail slot a song row uses; read it here or the row
+        // draws an empty circle beside a name that came through fine
+        val thumbs = r.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
+            ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+        val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
+        if (name.isEmpty() || !id.startsWith("UC")) null else Triple(name, id, thumb)
     }
 
     fun requestBody(query: String, language: String, params: String = ""): JSONObject = JSONObject()
