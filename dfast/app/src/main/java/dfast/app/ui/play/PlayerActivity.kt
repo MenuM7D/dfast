@@ -1264,6 +1264,17 @@ class PlayerActivity : AppCompatActivity() {
             setPadding(dp(16), dp(14), dp(16), 0)
         }
         col.addView(titleTv)
+        // TEMPORARY INSTRUMENT for the SoundCloud start-time work: long-press the title to read the last start traces.
+        // It reads StartupTrace only and changes nothing on the play path. Remove before any official release.
+        titleTv.setOnLongClickListener {
+            val trace = dfast.app.util.StartupTrace.lines().ifEmpty { listOf("لا يوجد تتبّع مسجّل بعد") }
+            AlertDialog.Builder(this@PlayerActivity)
+                .setTitle("تتبّع البدء")
+                .setMessage(trace.joinToString("\n"))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            true
+        }
         metaTv = TextView(this).apply {
             text = listOf(ref.author, ref.duration.takeIf { it.isNotBlank() && it != "-1" }).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
             textSize = 12f; textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(2), dp(16), dp(6))

@@ -55,10 +55,13 @@ class SitesActivity : AppCompatActivity() {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(s.color) }
             }, LinearLayout.LayoutParams(dp(44), dp(44)))
             val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            t.addView(TextView(this).apply { text = s.name; textSize = 16f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD) })
-            t.addView(TextView(this).apply { text = s.url.removePrefix("https://").removePrefix("http://"); textSize = 12f; setTextColor(OrbitColors.inkSoft(context)) })
+            t.addView(TextView(this).apply { text = s.name; textSize = 16f; setTextColor(OrbitColors.ink(context)); textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setTypeface(typeface, android.graphics.Typeface.BOLD) })
+            t.addView(TextView(this).apply { text = s.url.removePrefix("https://").removePrefix("http://"); textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START })
             row.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
-            row.addView(dfast.app.util.OIcons.view(this, if (deleteMode) R.drawable.ic_o_close else R.drawable.ic_o_chevron, 20, if (deleteMode) 0xFFFF6B6B.toInt() else OrbitColors.inkSoft(this), 4))
+            // ic_o_chevron is drawn pointing right; in an Arabic layout it must face the end edge, so it is turned
+            row.addView(dfast.app.util.OIcons.view(this, if (deleteMode) R.drawable.ic_o_close else R.drawable.ic_o_chevron, 20, if (deleteMode) 0xFFFF6B6B.toInt() else OrbitColors.inkSoft(this), 4).apply {
+                if (!deleteMode && resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) rotation = 180f
+            })
             row.setOnClickListener {
                 if (deleteMode) {
                     AlertDialog.Builder(this).setMessage(getString(R.string.o_remove_site_q, s.name))

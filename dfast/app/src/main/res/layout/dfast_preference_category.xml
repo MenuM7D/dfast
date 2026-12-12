@@ -27,7 +27,8 @@
             android:fontFamily="@font/plex_semibold"
             android:letterSpacing="0.02"
             android:textColor="?attr/colorPrimary"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            android:textAlignment="viewStart" />
     </LinearLayout>
 
     <View

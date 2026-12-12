@@ -162,6 +162,7 @@ object HomeFeed {
         fun heading(box: LinearLayout, title: String) {
             box.addView(TextView(ctx).apply {
                 text = title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
             })
@@ -229,8 +230,8 @@ object HomeFeed {
             }
             if (c.thumb.isNotEmpty()) runCatching { Picasso.get().load(c.thumb).resize(420, 420).centerCrop().into(img) }
             card.addView(img, LinearLayout.LayoutParams((side * d).toInt(), (side * d).toInt()))
-            card.addView(TextView(ctx).apply { text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); setPadding(0, (6 * d).toInt(), 0, 0) }, LinearLayout.LayoutParams((side * d).toInt(), -2))
-            if (c.sub.isNotEmpty()) card.addView(TextView(ctx).apply { text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)) }, LinearLayout.LayoutParams((side * d).toInt(), -2))
+            card.addView(TextView(ctx).apply { text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, (6 * d).toInt(), 0, 0) }, LinearLayout.LayoutParams((side * d).toInt(), -2))
+            if (c.sub.isNotEmpty()) card.addView(TextView(ctx).apply { text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)); textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START }, LinearLayout.LayoutParams((side * d).toInt(), -2))
             card.setOnClickListener {
                 if (c.url.isNotEmpty()) runCatching { ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, c.url, c.title, audio = true)) }
             }
@@ -385,8 +386,8 @@ object HomeFeed {
                 if (it.thumb.isNotEmpty()) runCatching { Picasso.get().load(it.thumb).resize(160, 160).centerCrop().into(img) }
                 row.addView(img, LinearLayout.LayoutParams((52 * d).toInt(), (52 * d).toInt()))
                 val tx = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((12 * d).toInt(), 0, (4 * d).toInt(), 0) }
-                tx.addView(TextView(ctx).apply { text = it.title; textSize = 15f; setTextColor(OrbitColors.ink(ctx)) })
-                if (it.author.isNotEmpty()) tx.addView(TextView(ctx).apply { text = it.author; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)) })
+                tx.addView(TextView(ctx).apply { text = it.title; textSize = 15f; setTextColor(OrbitColors.ink(ctx)); textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START })
+                if (it.author.isNotEmpty()) tx.addView(TextView(ctx).apply { text = it.author; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx)); textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START })
                 row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
                 // the same three controls every YouTube result row carries, in the same order and with the same meanings
                 row.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_headphones, 22, OrbitColors.inkSoft(ctx), 6) {
