@@ -1,5 +1,6 @@
-<!-- whatsnew-for: 1.0.5.23-beta -->
+<!-- whatsnew-for: 1.0.5.24-beta -->
 <!-- whatsnew:ar -->
+- الصفوف التي تمتد أفقياً صارت تُظهر تلاشياً عند الحافة التي يبقى بعدها محتوى، فلا تظهر شريحة أو زر مقطوعاً في منتصفه.
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
 - تشغيل مقاطع ساوند كلاود صار يمر بالطريق نفسه الذي يمر به يوتيوب: المحرك المدمج أولاً، ثم المحرك البديل عند الحاجة فقط.
@@ -22,6 +23,7 @@
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
+- Rows that run sideways now fade at the edge that still has content, so a chip or a pill no longer appears cut in half.
 - The Music tab now shows YouTube Music's own chips: Songs, Videos and Artists, and each one filters the way the service itself filters.
 - The SoundCloud tab now shows SoundCloud's own menu: Everything, Tracks, Playlists and People, each returning its own kind of result.
 - A SoundCloud track now resolves through the same path a YouTube track takes: the built-in extractor first, the fallback engine only when it is needed.

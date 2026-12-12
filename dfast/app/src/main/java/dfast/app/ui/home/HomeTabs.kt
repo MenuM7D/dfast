@@ -17,6 +17,7 @@ import androidx.core.content.edit
 import dfast.app.R
 import dfast.app.util.GoogleAccount
 import dfast.app.util.OrbitColors
+import dfast.app.util.fadeEdges
 
 /** Home top tabs: Search, YouTube, Music, Subscriptions (signed in only), More. */
 object HomeTabs {
@@ -200,7 +201,7 @@ object HomeTabs {
             pills[k] = Triple(pill, mark, tv)
             strip.addView(pill, LinearLayout.LayoutParams(-2, (34 * d).toInt()).apply { marginEnd = (8 * d).toInt() })
         }
-        root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
+        root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(strip) }.fadeEdges())
         root.addView(content, LinearLayout.LayoutParams(-1, -2))
         show()
         return root

@@ -20,6 +20,7 @@ import dfast.app.util.MediaRef
 import dfast.app.util.OrbitColors
 import dfast.app.util.PlayStore
 import dfast.app.util.ThemeUtil
+import dfast.app.util.fadeEdges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,7 +80,7 @@ open class LibraryListActivity : AppCompatActivity() {
         body.addView(sectionTitle(getString(R.string.o_continue)))
         val strip = LinearLayout(this).apply { setPadding(dp(14), 0, dp(14), 0) }
         list.take(4).forEach { r -> strip.addView(PlayUi.stripCard(this, r) { open(r, list) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) }) }
-        body.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(strip) })
+        body.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(strip) }.fadeEdges())
         if (list.size > 4) {
             body.addView(sectionTitle(getString(R.string.o_earlier)))
             list.drop(4).forEach { r -> body.addView(PlayUi.row(this, r) { open(r, list) }) }

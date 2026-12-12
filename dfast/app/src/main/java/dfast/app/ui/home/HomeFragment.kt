@@ -65,6 +65,7 @@ import dfast.app.util.Extensions.enableFastScroll
 import dfast.app.util.Extensions.isURL
 import dfast.app.util.NotificationUtil
 import dfast.app.util.ThemeUtil
+import dfast.app.util.fadeEdges
 import dfast.app.core.RuntimeManager
 import dfast.app.util.UiUtil
 import com.facebook.shimmer.ShimmerFrameLayout
@@ -741,7 +742,7 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
                 item(dfast.app.util.SitesStore.iconRes(ctx, st), st.color, st.name.substringBefore(" ")) { startActivity(dfast.app.ui.play.SiteBrowserActivity.intent(ctx, st.name, st.url)) }
             }
             item(R.drawable.ic_o_more_h, 0xFFF6C90E.toInt(), getString(R.string.o_view_all)) { startActivity(android.content.Intent(ctx, dfast.app.ui.play.SitesActivity::class.java)) }
-            box.addView(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row, LinearLayout.LayoutParams(-2, -2)) }, LinearLayout.LayoutParams(-1, -2))
+            box.addView(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row, LinearLayout.LayoutParams(-2, -2)) }.fadeEdges(), LinearLayout.LayoutParams(-1, -2))
             // trending (titles of trending videos)
             val cached = trendingCache
             val tr = cached ?: withContext(Dispatchers.IO) {

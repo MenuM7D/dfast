@@ -16,6 +16,7 @@ import dfast.app.ui.play.PlayerActivity
 import dfast.app.util.MediaRef
 import dfast.app.util.OrbitColors
 import dfast.app.util.PlayStore
+import dfast.app.util.fadeEdges
 import dfast.app.util.extractors.newpipe.NewPipeUtil
 import com.squareup.picasso.Picasso
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +71,7 @@ object HomeFeed {
                 setOnClickListener { onTopic(ctx.getString(res)) }
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * d).toInt() })
         }
-        root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
+        root.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(chips) }.fadeEdges())
         }
 
         if (mode == "sc") { soundCloudHome(ctx, owner, root); return root }
@@ -96,7 +97,7 @@ object HomeFeed {
                     }
                     row.addView(img, LinearLayout.LayoutParams((56 * d).toInt(), (56 * d).toInt()).apply { marginEnd = (10 * d).toInt() })
                 }
-                holder.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+                holder.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) }.fadeEdges())
             }
         }
 
@@ -235,7 +236,7 @@ object HomeFeed {
             }
             row.addView(card)
         }
-        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) }.fadeEdges())
     }
 
     /** YouTube Music style home: mood chips, then shelves (song shelves as 4-row pages, playlist shelves as cards). Works signed out. */
@@ -244,7 +245,7 @@ object HomeFeed {
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; tag = 0 }
         root.addView(box, minOf(1, root.childCount))
         val chipRow = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (2 * d).toInt()); gravity = Gravity.CENTER_VERTICAL }
-        val chipScroll = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(chipRow); visibility = View.GONE }
+        val chipScroll = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(chipRow); visibility = View.GONE }.fadeEdges()
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         box.addView(chipScroll); box.addView(body)
         val signedIn = dfast.app.util.GoogleAccount.isSignedIn(ctx)
@@ -426,7 +427,7 @@ object HomeFeed {
             }
             row.addView(card)
         }
-        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) }.fadeEdges())
     }
 
     private fun trendingItems(ctx: Context): List<ResultItem> {
@@ -546,7 +547,7 @@ object HomeFeed {
             card.setOnLongClickListener { dfast.app.util.PlayQueue.menu(ctx, queue[i]); true }
             row.addView(card)
         }
-        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+        box.addView(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(row) }.fadeEdges())
         box.tag = rank
         var idx = root.childCount
         for (i in 1 until root.childCount) { if (((root.getChildAt(i).tag as? Int) ?: 999) > rank) { idx = i; break } }

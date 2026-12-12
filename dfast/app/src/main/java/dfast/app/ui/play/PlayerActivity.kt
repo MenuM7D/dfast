@@ -43,6 +43,7 @@ import dfast.app.util.StartupTrace
 import dfast.app.util.StreamResolver
 import dfast.app.util.ThemeUtil
 import dfast.app.util.VideoPlayerUtil
+import dfast.app.util.fadeEdges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -1626,7 +1627,7 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
             paint()
-            box.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipsRow) })
+            box.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipsRow) }.fadeEdges())
         }
         box.addView(rows)
         fill()

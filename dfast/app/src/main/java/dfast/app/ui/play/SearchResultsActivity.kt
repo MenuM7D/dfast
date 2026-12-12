@@ -34,6 +34,7 @@ import dfast.app.util.MediaRef
 import dfast.app.util.OrbitColors
 import dfast.app.util.ThemeUtil
 import dfast.app.util.YtAccountApi
+import dfast.app.util.fadeEdges
 import dfast.app.util.extractors.newpipe.NewPipeUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -208,7 +209,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
         // chips
         chipRow = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
-        chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }
+        chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }.fadeEdges()
         root.addView(chipScroll)
 
         // sign-in banner (platform chips)
@@ -966,7 +967,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         card.addView(image(cover, 320, 180, false), LinearLayout.LayoutParams(-1, dp(190)))
         card.addView(titleView().apply { setPadding(dp(4), dp(12), dp(4), 0) })
         card.addView(subView().apply { setPadding(dp(4), dp(4), dp(4), dp(10)) })
-        card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) })
+        card.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(buttons) }.fadeEdges())
         return FrameLayout(this).apply { setPadding(dp(12), dp(8), dp(12), dp(4)); addView(card) }
     }
 
@@ -1013,13 +1014,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun playlistBar(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(4)) }
-        val r1 = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            // the pills run past the edge on a narrow screen: a fading edge is the affordance that says the row goes on,
-            // so the last pill reads as continuing instead of as a word chopped in half
-            isHorizontalFadingEdgeEnabled = true
-            setFadingEdgeLength(dp(28))
-        }
+        // the pills run past the edge on a narrow screen: the fade is the affordance that says the row goes on
+        val r1 = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }.fadeEdges()
         val row1 = LinearLayout(this)
         fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
             dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
@@ -1034,8 +1030,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         if (selecting) {
             val r2 = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false; setPadding(0, dp(8), 0, 0)
-                isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(dp(28))
-            }
+            }.fadeEdges()
             val row2 = LinearLayout(this)
             row2.addView(PlayUi.pill(this, getString(R.string.o_select_all), false) {
                 if (selected.size == lastStreams.size) selected.clear() else lastStreams.forEach { selected.add(it.url) }; render(lastItems)
@@ -1262,7 +1257,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
         val pills = LinearLayout(this).apply { setPadding(dp(12), dp(4), dp(12), dp(8)) }
         chanPills = pills
-        list.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(pills) })
+        list.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(pills) }.fadeEdges())
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         chanBody = body
         list.addView(body, LinearLayout.LayoutParams(-1, -2))
@@ -1498,7 +1493,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     any = true; body.addView(chanSectionTitle(k))
                     val row = LinearLayout(this).apply { setPadding(dp(12), 0, dp(12), dp(6)) }
                     for (i in 0 until minOf(8, t.streams.size)) row.addView(shortCard(t, i, 120), LinearLayout.LayoutParams(dp(120), -2).apply { marginEnd = dp(10) })
-                    body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+                    body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }.fadeEdges())
                 }
                 "playlists", "albums" -> if (t.playlists.isNotEmpty()) {
                     any = true; body.addView(chanSectionTitle(k))
