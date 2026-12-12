@@ -589,10 +589,13 @@ class DownloadWorker(
                             val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(it.message)) {
                                 resources.getString(R.string.o_download_protected)
                             } else null
+                            // a protected track says why in the notification title: the reason is the
+                            // only thing he can act on, and the file name alone told him nothing
+                            val name = downloadItem.title.ifEmpty { downloadItem.url }
                             notificationUtil.createDownloadErrored(
                                 downloadItem.id,
-                                downloadItem.title.ifEmpty { downloadItem.url },
-                                protectedMessage ?: it.message,
+                                if (protectedMessage != null) protectedMessage else name,
+                                if (protectedMessage != null) name else it.message,
                                 downloadItem.logID,
                                 resources
                             )
