@@ -721,7 +721,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             plLoading = false
             if (my != job) return@launch
             if (page == null || page.rows.isEmpty()) {
-                android.util.Log.d("DFastPlaylist", "more failed url=$plId code=${dfast.app.util.YtPlaylist.lastResponseCode}")
+                // the reply's own text is what separates a degraded empty body from a body we do not parse
+                android.util.Log.d("DFastPlaylist", "more failed url=$plId code=${dfast.app.util.YtPlaylist.lastResponseCode} len=${dfast.app.util.YtPlaylist.lastBody.length} body=${dfast.app.util.YtPlaylist.lastBody.take(300)}")
                 plNext = null; return@launch
             }
             plNext = page.next.ifEmpty { null }

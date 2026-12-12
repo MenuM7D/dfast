@@ -22,6 +22,9 @@ object YtPlaylist {
     /** the HTTP code of the last page call, so a log line can tell a refused request from an empty page */
     @Volatile var lastResponseCode: Int = 0
 
+    /** the last reply body as text, so a page that parses to nothing can be read in the log instead of guessed at */
+    @Volatile var lastBody: String = ""
+
     /** one page of the list: its rows and the token that asks for the next one (empty when the list ends here) */
     data class Page(val rows: List<PlaylistRow>, val next: String)
 
@@ -53,7 +56,8 @@ object YtPlaylist {
         val body = if (continuation.isEmpty()) requestBody(language, "VL" + playlistId) else requestBody(language, continuation = continuation)
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
         lastResponseCode = conn.responseCode
-        if (conn.responseCode in 200..299) parse(JSONObject(conn.inputStream.bufferedReader().readText())) else null
+        lastBody = if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else ""
+        if (lastBody.isEmpty()) null else parse(JSONObject(lastBody))
     } catch (e: Exception) {
         null
     }
