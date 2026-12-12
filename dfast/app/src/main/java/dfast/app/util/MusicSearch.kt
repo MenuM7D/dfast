@@ -20,7 +20,21 @@ object MusicSearch {
     const val CLIENT = "WEB_REMIX"
     const val CLIENT_VERSION = "1.20250120.01.00"
 
-    fun requestBody(query: String, language: String): JSONObject = JSONObject()
+    /**
+     * The chips YouTube Music draws on its search page carry the search filter in an InnerTube params string.
+     * They were read off the live page (2026-12-12) from each chip's own navigationEndpoint, so a chip sends the
+     * filter the service itself sends instead of a guess:
+     *   Songs               EgWKAQIIAWoQEAUQBBADEAoQCRAVEA4QEA==
+     *   Videos              EgWKAQIQAWoQEAUQBBADEAoQCRAVEA4QEA==
+     *   Albums              EgWKAQIYAWoQEAUQBBADEAoQCRAVEA4QEA==
+     *   Artists             EgWKAQIgAWoQEAUQBBADEAoQCRAVEA4QEA==
+     *   Profiles            EgWKAQJYAWoQEAUQBBADEAoQCRAVEA4QEA==
+     *   Episodes            EgWKAQJIAWoQEAUQBBADEAoQCRAVEA4QEA==
+     *   Community playlists EgeKAQQoAEABahAQBRAEEAMQChAJEBUQDhAQ
+     *   Featured playlists  EgeKAQQoADgBahAQBRAEEAMQChAJEBUQDhAQ
+     * An empty [params] is the no-chip search, which is the baseline this was captured against.
+     */
+    fun requestBody(query: String, language: String, params: String = ""): JSONObject = JSONObject()
         .put(
             "context",
             JSONObject().put(
@@ -33,6 +47,7 @@ object MusicSearch {
             )
         )
         .put("query", query)
+        .apply { if (params.isNotEmpty()) put("params", params) }
 
     /** every row container the body carries, playable or not: this is what separates "no matches" from "shape changed" */
     fun itemCount(root: JSONObject): Int = renderers(root).size
@@ -42,14 +57,14 @@ object MusicSearch {
     fun parse(root: JSONObject): List<MusicRow> = renderers(root).mapNotNull { row(it) }
 
     /** Blocking: POST the anonymous music search and return the body, or null when the call itself failed. Call off the main thread. */
-    fun search(query: String, language: String, timeoutMs: Int = 12_000): JSONObject? = try {
+    fun search(query: String, language: String, timeoutMs: Int = 12_000, params: String = ""): JSONObject? = try {
         val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true
         conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Origin", "https://music.youtube.com")
         conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
-        conn.outputStream.use { it.write(requestBody(query, language).toString().toByteArray()) }
+        conn.outputStream.use { it.write(requestBody(query, language, params).toString().toByteArray()) }
         if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
     } catch (e: Exception) {
         null
