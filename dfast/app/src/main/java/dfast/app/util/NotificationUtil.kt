@@ -389,6 +389,9 @@ class NotificationUtil(var context: Context) {
         notificationBuilder
             .setContentTitle("${res.getString(R.string.failed_download)}: $title")
             .setContentText(error)
+            // the reason is the only thing he can act on, so the expanded shade must draw it:
+            // BigTextStyle is the style that draws the text line, a bare contentText does not survive here
+            .setStyle(NotificationCompat.BigTextStyle().bigText(error ?: ""))
             .setSmallIcon(R.drawable.baseline_error_24)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
