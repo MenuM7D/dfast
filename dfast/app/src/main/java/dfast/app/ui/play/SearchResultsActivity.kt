@@ -73,6 +73,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var channelUrl: String? = null
     private var job = 0
     private var playlistUrl: String? = null
+    @Volatile private var playlistName = ""
     /** the list was opened from the Music tab: its songs are audio (the player opens in audio mode and Next follows audio) */
     private var audioOrigin = false
     /** which search platform this list belongs to: ytsearch, ytsearchmusic or scsearch */
@@ -535,6 +536,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             val listId = pu.substringAfter("list=", "").substringBefore("&")
             if (listId.isNotEmpty()) {
                 val own = dfast.app.util.YtPlaylist.page(listId, java.util.Locale.getDefault().language)
+                own?.title?.takeIf { it.isNotBlank() }?.let { playlistName = it }
                 if (own != null && own.rows.isNotEmpty()) {
                     plId = listId; plNext = own.next.ifEmpty { null }; plLoading = false
                     playlistCover = own.rows.first().thumb; playlistTotal = -1L
@@ -547,6 +549,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             val anon = runCatching {
                 val plSvc = dfast.app.util.extractors.newpipe.Services.forUrl(pu)
                 val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(plSvc, pu)
+                if (playlistName.isBlank()) playlistName = pi.name.orEmpty().trim()
                 playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url); playlistTotal = pi.streamCount
                 val all = ArrayList<StreamInfoItem>(pi.relatedItems.filterIsInstance<StreamInfoItem>())
                 // every page, not only the first (a long playlist used to stop at the first page)
@@ -935,9 +938,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     /** Playlist page header. Music family (opened from the Music tab): compact, square cover beside the title. YouTube family: wide cover card. Real data only: title, cover and count come from the list itself. */
     private fun playlistHeader(queue: List<MediaRef>): View {
-        val title = intent.getStringExtra("channel_name") ?: ""
-        val count = queue.size.toLong() // what the list below really holds (the picker and the download use the same list)
-        val sub = getString(R.string.o_playlist) + (if (count > 0) "\u00A0\u00B7\u00A0" + arNum(count.toString()) else "")
+        val title = playlistName.ifBlank { intent.getStringExtra("channel_name").orEmpty() }.ifBlank { getString(R.string.o_playlist) }
+        val count = queue.size // entries currently shown and available to the picker, not an assumed playlist total
+        val sub = if (count > 0) arNum(resources.getQuantityString(R.plurals.items_count, count, count)) else ""
         // cover: the playlist's own thumbnail when the extractor gives one, else the art of the first song that has one (never blank while any song has art)
         val cover = playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }
         fun play(i: Int) {
@@ -957,8 +960,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 dfast.app.util.PlayState.setShuffle(true); play(queue.indices.random())
             }, LinearLayout.LayoutParams(-2, -2))
         }
-        fun titleView() = TextView(this).apply { text = title; textSize = if (audioOrigin) 20f else 19f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD) }
-        fun subView() = TextView(this).apply { text = sub; textSize = 13f; setTextColor(OrbitColors.inkSoft(context)); setPadding(0, dp(4), 0, dp(10)) }
+        fun titleView() = TextView(this).apply { text = title; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = if (audioOrigin) 20f else 19f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        fun subView() = TextView(this).apply { text = sub; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 13f; setTextColor(OrbitColors.inkSoft(context)); setPadding(0, dp(4), 0, dp(10)); visibility = if (sub.isBlank()) View.GONE else View.VISIBLE }
         if (audioOrigin) {
             val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             top.addView(image(cover, 110, 110, false), LinearLayout.LayoutParams(dp(110), dp(110)))

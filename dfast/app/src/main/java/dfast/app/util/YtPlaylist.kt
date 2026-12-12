@@ -26,7 +26,7 @@ object YtPlaylist {
     @Volatile var lastBody: String = ""
 
     /** one page of the list: its rows and the token that asks for the next one (empty when the list ends here) */
-    data class Page(val rows: List<PlaylistRow>, val next: String)
+    data class Page(val rows: List<PlaylistRow>, val next: String, val title: String = "")
 
     fun requestBody(language: String, browseId: String = "", continuation: String = ""): JSONObject = JSONObject()
         .put(
@@ -63,7 +63,12 @@ object YtPlaylist {
     }
 
     /** the rows this reply carries, in the order the page draws them, plus the token for the page after it */
-    fun parse(root: JSONObject): Page = Page(rows(root), nextToken(root))
+    fun parse(root: JSONObject): Page {
+        // The first page carries the playlist's name separately from the titles of its rows.
+        val metadata = root.optJSONObject("metadata")?.optJSONObject("playlistMetadataRenderer")
+        val title = (metadata?.opt("title") as? String)?.trim().orEmpty()
+        return Page(rows(root), nextToken(root), title)
+    }
 
     /**
      * The page answers in two row shapes depending on the client it thinks it is talking to: lockupViewModel on the first
