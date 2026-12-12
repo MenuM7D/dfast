@@ -401,4 +401,5 @@
     <string name="o_chip_albums">البمز</string>
     <string name="o_followers_fmt">%1$s فالوورز</string>
     <string name="o_tracks_fmt">%1$s ٹریکس</string>
+    <string name="o_download_protected">یہ ٹریک محفوظ ہے اور اسے ڈاؤن لوڈ نہیں کیا جا سکتا۔</string>
 </resources>

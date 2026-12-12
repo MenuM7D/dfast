@@ -840,4 +840,5 @@
     <string name="o_chip_albums">Alben</string>
     <string name="o_followers_fmt">%1$s Follower</string>
     <string name="o_tracks_fmt">%1$s Tracks</string>
+    <string name="o_download_protected">Dieser Titel ist geschützt und kann nicht heruntergeladen werden.</string>
 </resources>

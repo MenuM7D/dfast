@@ -586,10 +586,13 @@ class DownloadWorker(
                                 dao.update(downloadItem)
                             }
 
+                            val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(it.message)) {
+                                resources.getString(R.string.o_download_protected)
+                            } else null
                             notificationUtil.createDownloadErrored(
                                 downloadItem.id,
                                 downloadItem.title.ifEmpty { downloadItem.url },
-                                it.message,
+                                protectedMessage ?: it.message,
                                 downloadItem.logID,
                                 resources
                             )
@@ -597,7 +600,7 @@ class DownloadWorker(
                             WorkerEventBus.post(
                                 WorkerProgress(
                                     100,
-                                    it.toString(),
+                                    protectedMessage ?: it.toString(),
                                     downloadItem.id,
                                     downloadItem.logID
                                 )

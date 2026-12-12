@@ -1047,4 +1047,5 @@
     <string name="o_chip_albums">Альбоми</string>
     <string name="o_followers_fmt">%1$s підписників</string>
     <string name="o_tracks_fmt">%1$s треків</string>
+    <string name="o_download_protected">Цей трек захищено, тому його не можна завантажити.</string>
 </resources>

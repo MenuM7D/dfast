@@ -2209,9 +2209,10 @@ object UiUtil {
     }
 
     fun handleNoResults(context: Activity, message: String, url: String? = null, continueAnyway: Boolean = false, continued: () -> Unit, closed: () -> Unit, cookieFetch: () -> Unit) {
+        val protected = ProtectedDownload.isSoundCloudDrm(message)
         val errDialog = MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.no_results)
-            .setMessage(message)
+            .setTitle(if (protected) R.string.failed_download else R.string.no_results)
+            .setMessage(if (protected) context.getString(R.string.o_download_protected) else message)
 
         errDialog.setPositiveButton(R.string.copy_log) { d:DialogInterface?, _:Int ->
             val clipboard: ClipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

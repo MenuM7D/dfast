@@ -921,4 +921,5 @@
     <string name="o_chip_albums">Albümler</string>
     <string name="o_followers_fmt">%1$s takipçi</string>
     <string name="o_tracks_fmt">%1$s parça</string>
+    <string name="o_download_protected">Bu parça korumalı ve indirilemiyor.</string>
 </resources>

@@ -815,4 +815,5 @@
     <string name="o_chip_albums">Álbuns</string>
     <string name="o_followers_fmt">%1$s seguidores</string>
     <string name="o_tracks_fmt">%1$s faixas</string>
+    <string name="o_download_protected">Esta faixa está protegida e não pode ser descarregada.</string>
 </resources>

@@ -1001,4 +1001,5 @@
     <string name="o_chip_albums">앨범</string>
     <string name="o_followers_fmt">팔로워 %1$s명</string>
     <string name="o_tracks_fmt">트랙 %1$s개</string>
+    <string name="o_download_protected">이 트랙은 보호되어 있어 다운로드할 수 없습니다.</string>
 </resources>

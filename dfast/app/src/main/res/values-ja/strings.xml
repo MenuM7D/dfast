@@ -843,4 +843,5 @@
     <string name="o_chip_albums">アルバム</string>
     <string name="o_followers_fmt">フォロワー %1$s人</string>
     <string name="o_tracks_fmt">トラック %1$s件</string>
+    <string name="o_download_protected">このトラックは保護されているため、ダウンロードできません。</string>
 </resources>

@@ -1012,4 +1012,5 @@
     <string name="o_chip_albums">Album</string>
     <string name="o_followers_fmt">%1$s pengikut</string>
     <string name="o_tracks_fmt">%1$s trek</string>
+    <string name="o_download_protected">Trek ini dilindungi dan tidak dapat diunduh.</string>
 </resources>

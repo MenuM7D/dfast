@@ -1024,4 +1024,5 @@
     <string name="o_chip_albums">Albums</string>
     <string name="o_followers_fmt">%1$s followers</string>
     <string name="o_tracks_fmt">%1$s tracks</string>
+    <string name="o_download_protected">This track is protected and cannot be downloaded.</string>
 </resources>
