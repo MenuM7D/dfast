@@ -568,13 +568,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             else -> YoutubeSearchQueryHandlerFactory.ALL
         }
         val res = if (engine == "scsearch") {
-            // the chip picks the service's own search page, so the extractor parses the same URL the service itself uses
-            val path = when (chip) { "sctracks" -> "/search/sounds"; "playlists" -> "/search/sets"; "channels" -> "/search/people"; else -> "/search" }
-            val url = "https://soundcloud.com" + path + "?q=" + java.net.URLEncoder.encode(query, "UTF-8")
-            val handler = runCatching {
-                svc.searchQHFactory.fromUrl(url) as? org.schabi.newpipe.extractor.search.SearchQueryHandler
-            }.getOrNull() ?: svc.searchQHFactory.fromQuery(query, emptyList(), "")
-            SearchInfo.getInfo(svc, handler)
+            // each chip asks the extractor for the same kind of result SoundCloud's own search page returns; the
+            // factory turns the filter into the service's own search URL, so the URL grammar is never guessed here
+            val scFilter = when (chip) {
+                "sctracks" -> org.schabi.newpipe.extractor.services.soundcloud.linkHandler.SoundcloudSearchQueryHandlerFactory.TRACKS
+                "playlists" -> org.schabi.newpipe.extractor.services.soundcloud.linkHandler.SoundcloudSearchQueryHandlerFactory.PLAYLISTS
+                "channels" -> org.schabi.newpipe.extractor.services.soundcloud.linkHandler.SoundcloudSearchQueryHandlerFactory.USERS
+                else -> org.schabi.newpipe.extractor.services.soundcloud.linkHandler.SoundcloudSearchQueryHandlerFactory.ALL
+            }
+            SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query, listOf(scFilter), ""))
         } else {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
         }
