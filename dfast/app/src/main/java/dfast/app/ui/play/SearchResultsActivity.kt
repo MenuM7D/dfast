@@ -833,12 +833,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
     }
 
-    private fun texts(title: String, sub: String, marked: Boolean = false): LinearLayout {
+    /** [blockStart] anchors every line to the block's start edge, so a Latin name and an Arabic count stay stacked
+     *  together beside whatever sits next to them instead of drifting to opposite sides of the block. */
+    private fun texts(title: String, sub: String, marked: Boolean = false, blockStart: Boolean = false): LinearLayout {
         val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         // the sentence follows its own first strong letter, so an Arabic line reads right to left and a count that
         // starts the line sits on the right of its word, while a Latin-first line keeps laying out left to right
-        t.addView(TextView(this).apply { text = title; textSize = 14f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG })
-        if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; setPadding(0, dp(3), 0, 0)
+        t.addView(TextView(this).apply { text = title; textSize = 14f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; if (blockStart) textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START })
+        if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; if (blockStart) textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, dp(3), 0, 0)
             if (marked) {
                 val d = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_o_check)?.mutate()
                 d?.setBounds(0, 0, dp(13), dp(13)); d?.setTint(OrbitColors.accentText(context))
@@ -1250,7 +1252,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val handle = chanHandle(info.url ?: channelUrl ?: "", sc)
         val sub = listOf(if (handle.isNotEmpty()) (if (sc) handle else "@$handle") else "",
             if (info.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(info.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
-        top.addView(texts(info.name ?: (intent.getStringExtra("channel_name") ?: ""), sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        // name and count read as one block on the avatar's side of the card: in Arabic the avatar sits on the right,
+        // so the text block starts there too and the two lines never split to opposite edges
+        top.addView(texts(info.name ?: (intent.getStringExtra("channel_name") ?: ""), sub, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         card.addView(top, LinearLayout.LayoutParams(-1, -2))
         val sb = subButton(info.url ?: channelUrl ?: "")
         sb.gravity = Gravity.CENTER
@@ -1478,6 +1482,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val tv = TextView(this).apply {
             text = chanLabel(key) + "  \u203A"; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(OrbitColors.ink(context)); setPadding(dp(16), dp(14), dp(16), dp(6))
+            // the header follows the page direction, so a Latin tab name (Shorts) sits and points exactly like an
+            // Arabic one: against the page's start edge with its chevron on the inner side, mirrored in Arabic
+            textDirection = android.view.View.TEXT_DIRECTION_LOCALE
+            textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
             setOnClickListener { val i = chanTabs.indexOfFirst { it.key == key }; if (i >= 0) selectChanTab(i) }
         }
         return tv
