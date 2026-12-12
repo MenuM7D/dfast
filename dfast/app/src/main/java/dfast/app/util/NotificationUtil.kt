@@ -348,7 +348,8 @@ class NotificationUtil(var context: Context) {
         title: String?,
         error: String?,
         logID: Long?,
-        res: Resources
+        res: Resources,
+        titleOverride: String? = null
     ) {
         val notificationBuilder = getBuilder(DOWNLOAD_ERRORED_CHANNEL_ID)
 
@@ -387,7 +388,9 @@ class NotificationUtil(var context: Context) {
         )
 
         notificationBuilder
-            .setContentTitle("${res.getString(R.string.failed_download)}: $title")
+            // a failure whose reason is the whole point carries both the file and the reason in the title,
+            // the one line the shade always draws
+            .setContentTitle(titleOverride ?: "${res.getString(R.string.failed_download)}: $title")
             .setContentText(error)
             // the reason is the only thing he can act on, so the expanded shade must draw it:
             // BigTextStyle is the style that draws the text line, a bare contentText does not survive here

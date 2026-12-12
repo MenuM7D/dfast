@@ -589,12 +589,15 @@ class DownloadWorker(
                             val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(it.message)) {
                                 resources.getString(R.string.o_download_protected)
                             } else null
+                            val name = downloadItem.title.ifEmpty { downloadItem.url }
                             notificationUtil.createDownloadErrored(
                                 downloadItem.id,
-                                downloadItem.title.ifEmpty { downloadItem.url },
+                                name,
                                 protectedMessage ?: it.message,
                                 downloadItem.logID,
-                                resources
+                                resources,
+                                // the name and the reason in one line: the body line this shade never draws
+                                if (protectedMessage != null) "$name · $protectedMessage" else null
                             )
 
                             WorkerEventBus.post(
