@@ -22,6 +22,15 @@ object MusicSearch {
     const val CLIENT = "WEB_REMIX"
     const val CLIENT_VERSION = "1.20250120.01.00"
 
+    /** the browser string every call sends: the music endpoints answer a bare client differently from a browser */
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+    /** where the visitor id the service hands us is kept between runs */
+    private const val SESSION_PREFS = "dfast_music_session"
+    private const val KEY_VISITOR = "visitor_data"
+
+    /** the request headers of the last search, so an empty answer can be compared with a call that works */
+    @Volatile var lastRequestHeaders: String = ""
+
     /**
      * The chips YouTube Music draws on its search page carry the search filter in an InnerTube params string.
      * They were read off the live page (2026-12-12) from each chip's own navigationEndpoint, so a chip sends the
@@ -53,18 +62,20 @@ object MusicSearch {
         if (name.isEmpty() || !id.startsWith("UC")) null else Triple(name, id, thumb)
     }
 
-    fun requestBody(query: String, language: String, params: String = ""): JSONObject = JSONObject()
-        .put(
-            "context",
-            JSONObject().put(
-                "client",
-                JSONObject()
-                    .put("clientName", CLIENT)
-                    .put("clientVersion", CLIENT_VERSION)
-                    .put("hl", language.ifEmpty { "en" })
-                    .put("gl", "US")
-            )
-        )
+    private fun clientContext(language: String, visitor: String): JSONObject = JSONObject().put(
+        "client",
+        JSONObject()
+            .put("clientName", CLIENT)
+            .put("clientVersion", CLIENT_VERSION)
+            .put("hl", language.ifEmpty { "en" })
+            .put("gl", "US")
+            // the id the service issued us travels inside the client context, which is where InnerTube reads it. With
+            // no id the field is left out entirely, so the first call of a fresh install stays the anonymous one
+            .apply { if (visitor.isNotEmpty()) put("visitorData", visitor) }
+    )
+
+    fun requestBody(query: String, language: String, params: String = "", visitor: String = ""): JSONObject = JSONObject()
+        .put("context", clientContext(language, visitor))
         .put("query", query)
         .apply { if (params.isNotEmpty()) put("params", params) }
 
@@ -75,15 +86,52 @@ object MusicSearch {
 
     fun parse(root: JSONObject): List<MusicRow> = renderers(root).mapNotNull { row(it) }
 
+    /**
+     * The visitor id the service handed us, kept across runs.
+     *
+     * Every reply mints a fresh visitorData, which means the app presented none and each search looked like a brand new
+     * client. The Songs filter is the one that answers such a client with nothing at all, so one browse call collects an
+     * id, it is kept in preferences, and every search after that presents it.
+     */
+    fun visitor(): String = try {
+        val sp = dfast.app.App.instance.getSharedPreferences(SESSION_PREFS, android.content.Context.MODE_PRIVATE)
+        val kept = sp.getString(KEY_VISITOR, "").orEmpty()
+        if (kept.isNotEmpty()) kept else fetchVisitor().also { fresh ->
+            if (fresh.isNotEmpty()) sp.edit().putString(KEY_VISITOR, fresh).apply()
+        }
+    } catch (e: Exception) {
+        ""
+    }
+
+    /** one browse call, read only for the visitorData its responseContext carries. Blocking: call off the main thread. */
+    private fun fetchVisitor(timeoutMs: Int = 12_000): String = try {
+        val conn = java.net.URL("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false").openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"; conn.doOutput = true
+        conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("Origin", "https://music.youtube.com")
+        conn.setRequestProperty("User-Agent", UA)
+        val body = JSONObject().put("context", clientContext("en", "")).put("browseId", "FEmusic_home")
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        if (conn.responseCode !in 200..299) "" else JSONObject(conn.inputStream.bufferedReader().readText())
+            .optJSONObject("responseContext")?.optString("visitorData").orEmpty()
+    } catch (e: Exception) {
+        ""
+    }
+
     /** Blocking: POST the anonymous music search and return the body, or null when the call itself failed. Call off the main thread. */
-    fun search(query: String, language: String, timeoutMs: Int = 12_000, params: String = ""): JSONObject? = try {
+    fun search(query: String, language: String, timeoutMs: Int = 12_000, params: String = "", visitor: String = ""): JSONObject? = try {
         val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true
         conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Origin", "https://music.youtube.com")
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
-        conn.outputStream.use { it.write(requestBody(query, language, params).toString().toByteArray()) }
+        conn.setRequestProperty("User-Agent", UA)
+        // the same id travels in the header as well as in the client context: the web client sends both
+        if (visitor.isNotEmpty()) conn.setRequestProperty("X-Goog-Visitor-Id", visitor)
+        // read before the body is written, because asking a connected connection for its properties throws
+        lastRequestHeaders = conn.requestProperties.entries.joinToString(", ") { e -> e.key + ": " + e.value.firstOrNull().orEmpty() }
+        conn.outputStream.use { it.write(requestBody(query, language, params, visitor).toString().toByteArray()) }
         lastResponseCode = conn.responseCode
         if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
     } catch (e: Exception) {

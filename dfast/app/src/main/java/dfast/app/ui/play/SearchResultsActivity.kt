@@ -598,7 +598,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             "artists" -> dfast.app.util.MusicSearch.ARTISTS
             else -> dfast.app.util.MusicSearch.SONGS
         }
-        val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language, params = params)
+        // the id the service issued us: presented on every search so the request stops looking like a brand new client
+        val visitor = dfast.app.util.MusicSearch.visitor()
+        val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language, params = params, visitor = visitor)
             ?: throw IllegalStateException("music search: the request failed")
         if (chip == "artists") {
             val list = ArrayList<InfoItem>()
@@ -623,7 +625,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         // a reply with no row container is what the empty Songs chip looked like on device: the params and the head of
         // the body are the only way to tell a different request from a different answer, so both go to the log
-        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q code=${dfast.app.util.MusicSearch.lastResponseCode} params=${params.ifEmpty { "none" }} hl=${java.util.Locale.getDefault().language} gl=US cv=${dfast.app.util.MusicSearch.CLIENT_VERSION} len=${body.toString().length} body=${body.toString().take(1200)}")
+        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q code=${dfast.app.util.MusicSearch.lastResponseCode} params=${params.ifEmpty { "none" }} hl=${java.util.Locale.getDefault().language} gl=US cv=${dfast.app.util.MusicSearch.CLIENT_VERSION} visitor=${visitor.take(16)} len=${body.toString().length} hdr=${dfast.app.util.MusicSearch.lastRequestHeaders} body=${body.toString().take(1200)}")
         android.util.Log.d("DFastMusic", "innertube q=$q items=$carried rows=${rows.size}")
         return rows.map { r ->
             StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {

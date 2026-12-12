@@ -110,7 +110,7 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
                 // The Music engine answers from our own InnerTube parse, the same one the Music tab draws. A body that
                 // carries rows but parses to none is a parser failure: it is thrown so the caller shows the failure,
                 // never filled with yt-dlp rows under a YouTube Music label. yt-dlp is only for a failed request.
-                val body = dfast.app.util.MusicSearch.search(inputQuery, java.util.Locale.getDefault().language)
+                val body = dfast.app.util.MusicSearch.search(inputQuery, java.util.Locale.getDefault().language, visitor = dfast.app.util.MusicSearch.visitor())
                 if (body == null) Result.failure(Throwable("music search: the request failed"))
                 else {
                     val rows = dfast.app.util.MusicSearch.parse(body)
