@@ -816,4 +816,9 @@
     <string name="o_size_gb">%1$s जीबी</string>
     <string name="retrying">फिर से कोशिश</string>
     <string name="loading_stream">लोड हो रहा है</string>
+    <string name="o_chip_tracks">ट्रैक</string>
+    <string name="o_chip_likes">पसंद</string>
+    <string name="o_chip_albums">एल्बम</string>
+    <string name="o_followers_fmt">%1$s फ़ॉलोअर</string>
+    <string name="o_tracks_fmt">%1$s ट्रैक</string>
 </resources>

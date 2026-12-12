@@ -1026,4 +1026,9 @@
     <string name="o_size_gb">%1$s غيغابايت</string>
     <string name="retrying">جارٍ إعادة المحاولة</string>
     <string name="loading_stream">جارٍ التحميل</string>
+    <string name="o_chip_tracks">المقاطع</string>
+    <string name="o_chip_likes">الإعجابات</string>
+    <string name="o_chip_albums">الألبومات</string>
+    <string name="o_followers_fmt">%1$s متابع</string>
+    <string name="o_tracks_fmt">%1$s مقطع</string>
 </resources>

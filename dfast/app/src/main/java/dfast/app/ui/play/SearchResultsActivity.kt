@@ -481,14 +481,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         playlistUrl?.let { pu ->
             val anon = runCatching {
-                val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(ServiceList.YouTube, pu)
+                val plSvc = dfast.app.util.extractors.newpipe.Services.forUrl(pu)
+                val pi = org.schabi.newpipe.extractor.playlist.PlaylistInfo.getInfo(plSvc, pu)
                 playlistCover = fixUrl(pi.thumbnails.lastOrNull()?.url); playlistTotal = pi.streamCount
                 val all = ArrayList<StreamInfoItem>(pi.relatedItems.filterIsInstance<StreamInfoItem>())
                 // every page, not only the first (a long playlist used to stop at the first page)
                 var next = if (pi.hasNextPage()) pi.nextPage else null
                 var pages = 0
                 while (next != null && pages < 60) {
-                    val more = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(ServiceList.YouTube, pu, next!!) }.getOrNull() ?: break
+                    val more = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(plSvc, pu, next!!) }.getOrNull() ?: break
                     all.addAll(more.items.filterIsInstance<StreamInfoItem>())
                     next = if (more.hasNextPage()) more.nextPage else null; pages++
                 }
@@ -511,9 +512,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         val cu = channelUrl
         if (cu != null) {
-            val info = ChannelInfo.getInfo(ServiceList.YouTube, cu)
-            val tab = info.tabs.firstOrNull { it.contentFilters.firstOrNull() == "videos" } ?: info.tabs.firstOrNull() ?: return emptyList()
-            return ChannelTabInfo.getInfo(ServiceList.YouTube, tab).relatedItems.filterIsInstance<StreamInfoItem>()
+            val chSvc = dfast.app.util.extractors.newpipe.Services.forUrl(cu)
+            val info = ChannelInfo.getInfo(chSvc, cu)
+            // YouTube's channel results live on its Videos tab; SoundCloud's on its Tracks tab
+            val firstKey = if (chSvc.serviceId == ServiceList.YouTube.serviceId) "videos" else "tracks"
+            val tab = info.tabs.firstOrNull { it.contentFilters.firstOrNull() == firstKey } ?: info.tabs.firstOrNull() ?: return emptyList()
+            return ChannelTabInfo.getInfo(chSvc, tab).relatedItems.filterIsInstance<StreamInfoItem>()
         }
         val kind = dfast.app.util.SearchFilter.kindOf(chip)
         val filter = when (chip) {
@@ -925,10 +929,16 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return b
     }
 
+    /** SoundCloud counts followers and tracks; only YouTube counts subscribers and videos. */
+    private fun chanHandle(url: String, sc: Boolean): String =
+        if (sc) url.substringAfter("soundcloud.com/", "").substringBefore("/").substringBefore("?")
+        else url.substringAfter("/@", "").substringBefore("/")
+
     private fun chanSub(c: ChannelInfoItem): String {
-        val h = c.url.substringAfter("/@", "").substringBefore("/")
-        return listOf(if (h.isNotEmpty()) "@$h" else "",
-            if (c.subscriberCount >= 0) getString(R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString(" · ")
+        val sc = dfast.app.util.extractors.newpipe.Services.forUrl(c.url).serviceId == ServiceList.SoundCloud.serviceId
+        val h = chanHandle(c.url, sc)
+        return listOf(if (h.isNotEmpty()) (if (sc) h else "@$h") else "",
+            if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
     private fun channelRow(c: ChannelInfoItem): View {
@@ -946,8 +956,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(OrbitColors.glass2(context)) }
         }
         row.addView(image(fixUrl(c.thumbnails.lastOrNull()?.url), 56, 56, true), LinearLayout.LayoutParams(dp(56), dp(56)))
-        val sub = listOf(if (c.subscriberCount >= 0) getString(R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "",
-            if (c.streamCount >= 0) getString(R.string.o_videos_fmt, c.streamCount.toString()) else "").filter { it.isNotEmpty() }.joinToString(" · ")
+        val sc = dfast.app.util.extractors.newpipe.Services.forUrl(c.url).serviceId == ServiceList.SoundCloud.serviceId
+        val sub = listOf(if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "",
+            if (c.streamCount >= 0) getString(if (sc) R.string.o_tracks_fmt else R.string.o_videos_fmt, c.streamCount.toString()) else "").filter { it.isNotEmpty() }.joinToString(" · ")
         row.addView(texts(c.name, sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.addView(subButton(c.url))
         row.setOnClickListener { startActivity(channelIntent(this, c.url, c.name)) }
@@ -960,7 +971,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     // Channel page (design B): glass header, pill tabs (Home, Videos, Shorts, Live, Playlists), real paging per tab.
     // Home is composed from the first page of the real tabs. Only tabs the channel really has are shown.
     // ---------------------------------------------------------------------------------------------
-    private class ChanTab(val key: String, val handler: org.schabi.newpipe.extractor.linkhandler.ListLinkHandler?) {
+    private class ChanTab(val key: String, val handler: org.schabi.newpipe.extractor.linkhandler.ListLinkHandler?,
+                          val homeKeys: List<String> = listOf("videos", "shorts", "playlists")) {
         val streams = ArrayList<StreamInfoItem>()
         val queue = ArrayList<MediaRef>()
         val playlists = ArrayList<PlaylistInfoItem>()
@@ -980,9 +992,13 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         var ownFirst: dfast.app.util.ChannelBrowse.Parsed? = null
         val own get() = key == "shows" || sort > 0
         val isHome get() = key == "home"
-        val homeSource get() = key == "videos" || key == "shorts" || key == "playlists"
+        val homeSource get() = key in homeKeys
     }
     private var chanInfo: ChannelInfo? = null
+    /** The service that owns the channel page on screen. Everything YouTube-only hangs off this. */
+    private var chanSvc: org.schabi.newpipe.extractor.StreamingService = ServiceList.YouTube
+    private val chanYt get() = chanSvc.serviceId == ServiceList.YouTube.serviceId
+    private val chanHomeKeys get() = dfast.app.util.extractors.newpipe.Services.homeKeys(chanSvc)
     private val chanTabs = ArrayList<ChanTab>()
     private var chanSel = 0
     private var chanPills: LinearLayout? = null
@@ -993,7 +1009,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         "videos" -> R.string.o_videos
         "shorts" -> R.string.o_chip_shorts
         "livestreams" -> R.string.o_topic_live
-        "albums" -> R.string.o_chip_releases
+        // YouTube's tab is Releases; SoundCloud's is Albums, its own word for it
+        "albums" -> if (chanYt) R.string.o_chip_releases else R.string.o_chip_albums
+        "tracks" -> R.string.o_chip_tracks
+        "likes" -> R.string.o_chip_likes
         "shows" -> R.string.o_chip_shows
         else -> R.string.o_chip_playlists
     })
@@ -1008,11 +1027,13 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         list.removeAllViews()
         list.addView(statusLine("…"))
         val url = channelUrl ?: return
+        val svc = dfast.app.util.extractors.newpipe.Services.forUrl(url)
+        chanSvc = svc
         lifecycleScope.launch {
             downloadedIds = withContext(Dispatchers.IO) {
                 runCatching { dfast.app.database.DBManager.getInstance(this@SearchResultsActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
             }
-            val info = withContext(Dispatchers.IO) { runCatching { ChannelInfo.getInfo(ServiceList.YouTube, url) }.getOrNull() }
+            val info = withContext(Dispatchers.IO) { runCatching { ChannelInfo.getInfo(svc, url) }.getOrNull() }
             if (my != job) return@launch
             if (info == null) {
                 list.removeAllViews()
@@ -1022,12 +1043,17 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             chanInfo = info
             chanTabs.clear()
             chanTabs.add(ChanTab("home", null))
-            for (k in listOf("videos", "shorts", "livestreams", "albums", "playlists")) {
-                info.tabs.firstOrNull { it.contentFilters.firstOrNull() == k }?.let { chanTabs.add(ChanTab(k, it)) }
+            // YouTube keeps its own tab order; every other service gets the tabs it really returned, in its order
+            val keys = if (svc.serviceId == ServiceList.YouTube.serviceId)
+                listOf("videos", "shorts", "livestreams", "albums", "playlists")
+            else info.tabs.mapNotNull { it.contentFilters.firstOrNull() }.distinct()
+            for (k in keys) {
+                info.tabs.firstOrNull { it.contentFilters.firstOrNull() == k }?.let { chanTabs.add(ChanTab(k, it, chanHomeKeys)) }
             }
             buildChannelFrame(info)
             selectChanTab(0)
-            probeShows(info, my)
+            // the Shows tab is read from YouTube's own browse response, so it only exists for YouTube
+            if (chanYt) probeShows(info, my)
         }
     }
 
@@ -1039,9 +1065,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         top.addView(image(fixUrl(info.avatars.lastOrNull()?.url), 64, 64, true), LinearLayout.LayoutParams(dp(64), dp(64)))
-        val handle = (info.url ?: channelUrl ?: "").substringAfter("/@", "").substringBefore("/")
-        val sub = listOf(if (handle.isNotEmpty()) "@$handle" else "",
-            if (info.subscriberCount >= 0) getString(R.string.o_subscribers_fmt, compact(info.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
+        val sc = !chanYt
+        val handle = chanHandle(info.url ?: channelUrl ?: "", sc)
+        val sub = listOf(if (handle.isNotEmpty()) (if (sc) handle else "@$handle") else "",
+            if (info.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(info.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
         top.addView(texts(info.name ?: (intent.getStringExtra("channel_name") ?: ""), sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         card.addView(top, LinearLayout.LayoutParams(-1, -2))
         val sb = subButton(info.url ?: channelUrl ?: "")
@@ -1120,10 +1147,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                         ownRes(requireNotNull(p))
                     } else if (h == null) throw IllegalStateException()
                     else if (!t.loaded) {
-                        val ti = ChannelTabInfo.getInfo(ServiceList.YouTube, h)
+                        val ti = ChannelTabInfo.getInfo(chanSvc, h)
                         Triple(ti.relatedItems.toList(), if (ti.hasNextPage()) ti.nextPage else null, null as String?)
                     } else {
-                        val p = ChannelTabInfo.getMoreItems(ServiceList.YouTube, h, requireNotNull(page))
+                        val p = ChannelTabInfo.getMoreItems(chanSvc, h, requireNotNull(page))
                         Triple(p.items.toList(), if (p.hasNextPage()) p.nextPage else null, null as String?)
                     }
                 }
@@ -1154,6 +1181,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     /** Sort chips for Videos / Live. If YouTube does not give the three chips, nothing is shown and the tab stays as it was. */
     private fun probeSort(t: ChanTab) {
+        // sort chips come from YouTube's browse response; another service has no such thing
+        if (!chanYt) return
         if (t.sortProbed) return
         t.sortProbed = true
         val id = chanInfo?.id ?: return
@@ -1273,30 +1302,34 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return tv
     }
 
-    /** Home: the newest videos, a Shorts shelf and the first playlists, all from the real tabs. */
+    /** Home: one shelf per tab the service really has, in that service's own order, from the real first pages. */
     private fun renderChanHome() {
         val body = chanBody ?: return
         body.removeAllViews()
         var any = false
-        chanTabs.firstOrNull { it.key == "videos" }?.takeIf { it.streams.isNotEmpty() }?.let { t ->
-            any = true; body.addView(chanSectionTitle("videos"))
-            for (i in 0 until minOf(5, t.streams.size)) body.addView(videoRow(t.streams[i], t.queue, i))
-        }
-        chanTabs.firstOrNull { it.key == "shorts" }?.takeIf { it.streams.isNotEmpty() }?.let { t ->
-            any = true; body.addView(chanSectionTitle("shorts"))
-            val row = LinearLayout(this).apply { setPadding(dp(12), 0, dp(12), dp(6)) }
-            for (i in 0 until minOf(8, t.streams.size)) row.addView(shortCard(t, i, 120), LinearLayout.LayoutParams(dp(120), -2).apply { marginEnd = dp(10) })
-            body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
-        }
-        chanTabs.firstOrNull { it.key == "playlists" }?.takeIf { it.playlists.isNotEmpty() }?.let { t ->
-            any = true; body.addView(chanSectionTitle("playlists"))
-            for (i in 0 until minOf(3, t.playlists.size)) body.addView(playlistRow(t.playlists[i]))
+        for (k in chanHomeKeys) {
+            val t = chanTabs.firstOrNull { it.key == k } ?: continue
+            when (k) {
+                "shorts" -> if (t.streams.isNotEmpty()) {
+                    any = true; body.addView(chanSectionTitle(k))
+                    val row = LinearLayout(this).apply { setPadding(dp(12), 0, dp(12), dp(6)) }
+                    for (i in 0 until minOf(8, t.streams.size)) row.addView(shortCard(t, i, 120), LinearLayout.LayoutParams(dp(120), -2).apply { marginEnd = dp(10) })
+                    body.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) })
+                }
+                "playlists", "albums" -> if (t.playlists.isNotEmpty()) {
+                    any = true; body.addView(chanSectionTitle(k))
+                    for (i in 0 until minOf(3, t.playlists.size)) body.addView(playlistRow(t.playlists[i]))
+                }
+                else -> if (t.streams.isNotEmpty()) {
+                    any = true; body.addView(chanSectionTitle(k))
+                    for (i in 0 until minOf(5, t.streams.size)) body.addView(videoRow(t.streams[i], t.queue, i))
+                }
+            }
         }
         val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed }
-        if (pending) body.addView(statusLine("…"))
+        if (pending) body.addView(statusLine("\u2026"))
         else if (!any) body.addView(statusLine(getString(R.string.o_no_results)))
     }
-
     companion object {
         /** [engine] lets a search follow the tab he is on; without it this behaves exactly as before. */
         fun intent(c: Context, q: String, engine: String? = null): Intent {

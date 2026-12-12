@@ -231,12 +231,16 @@ class NewPipeUtil(context: Context) {
     suspend fun getChannelData(url: String, progress: suspend (pagedResults: MutableList<ResultItem>) -> Unit) : Result<List<ResultItem>> {
         try {
             //return Result.failure(Throwable())
-            val req = ChannelInfo.getInfo(ServiceList.YouTube, url)
+            val svc = Services.forUrl(url)
+            val req = ChannelInfo.getInfo(svc, url)
             println(Gson().toJson(req))
             val items = mutableListOf<ResultItem>()
             for (tab in req.tabs) {
-                if (listOf("videos", "shorts", "livestreams").contains(tab.contentFilters[0])) {
-                    val tabInfo = ChannelTabInfo.getInfo(ServiceList.YouTube, tab)
+                // YouTube keeps its own tab list; every other service gets whatever tabs it really returned
+                val keys = if (svc.serviceId == ServiceList.YouTube.serviceId) listOf("videos", "shorts", "livestreams")
+                           else req.tabs.mapNotNull { it.contentFilters.firstOrNull() }
+                if (keys.contains(tab.contentFilters[0])) {
+                    val tabInfo = ChannelTabInfo.getInfo(svc, tab)
                     val tmp = getChannelTabData(tab, tabInfo, req.name, "${url}/${tabInfo.url.split("/").last()}") {
                         progress(it)
                     }
@@ -265,7 +269,7 @@ class NewPipeUtil(context: Context) {
                     playlistName = "$channelName - ${tabInfo.name}"
                     tabInfo.relatedItems.toList()
                 } else {
-                    val tmp = ChannelTabInfo.getMoreItems(ServiceList.YouTube, linkHandler, nextPage)
+                    val tmp = ChannelTabInfo.getMoreItems(Services.forUrl(linkHandler.url), linkHandler, nextPage)
                     nextPage = if (tmp.hasNextPage()) tmp.nextPage else null
                     tmp.items.toList()
                 }
@@ -304,14 +308,14 @@ class NewPipeUtil(context: Context) {
             while (true) {
                 val items = mutableListOf<ResultItem>()
                 val req = if (nextPage == null) {
-                    val tmp = PlaylistInfo.getInfo(ServiceList.YouTube, playlistURL)
+                    val tmp = PlaylistInfo.getInfo(Services.forUrl(playlistURL), playlistURL)
                     if (tmp.hasNextPage()) {
                         nextPage = tmp.nextPage
                     }
                     playlistName = tmp.name
                     tmp.relatedItems.toList()
                 } else {
-                    val tmp = PlaylistInfo.getMoreItems(ServiceList.YouTube, playlistURL, nextPage)
+                    val tmp = PlaylistInfo.getMoreItems(Services.forUrl(playlistURL), playlistURL, nextPage)
                     nextPage = if (tmp.hasNextPage()) tmp.nextPage else null
                     tmp.items.toList()
                 }

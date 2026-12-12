@@ -921,4 +921,9 @@
     <string name="o_size_gb">%1$s Go</string>
     <string name="retrying">Nouvelle tentative</string>
     <string name="loading_stream">Chargement</string>
+    <string name="o_chip_tracks">Pistes</string>
+    <string name="o_chip_likes">Mentions J\'aime</string>
+    <string name="o_chip_albums">Albums</string>
+    <string name="o_followers_fmt">%1$s abonnés</string>
+    <string name="o_tracks_fmt">%1$s pistes</string>
 </resources>

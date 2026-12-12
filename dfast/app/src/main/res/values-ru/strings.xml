@@ -1041,4 +1041,9 @@
     <string name="o_size_gb">%1$s ГБ</string>
     <string name="retrying">Повторная попытка</string>
     <string name="loading_stream">Загрузка</string>
+    <string name="o_chip_tracks">Треки</string>
+    <string name="o_chip_likes">Отметки «Нравится»</string>
+    <string name="o_chip_albums">Альбомы</string>
+    <string name="o_followers_fmt">%1$s подписчиков</string>
+    <string name="o_tracks_fmt">%1$s треков</string>
 </resources>

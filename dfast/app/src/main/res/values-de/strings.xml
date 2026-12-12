@@ -834,4 +834,9 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Erneuter Versuch</string>
     <string name="loading_stream">Wird geladen</string>
+    <string name="o_chip_tracks">Tracks</string>
+    <string name="o_chip_likes">Likes</string>
+    <string name="o_chip_albums">Alben</string>
+    <string name="o_followers_fmt">%1$s Follower</string>
+    <string name="o_tracks_fmt">%1$s Tracks</string>
 </resources>

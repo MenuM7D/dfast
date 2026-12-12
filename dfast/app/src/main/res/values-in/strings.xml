@@ -1006,4 +1006,9 @@
     <string name="o_size_gb">%1$s GB</string>
     <string name="retrying">Mencoba lagi</string>
     <string name="loading_stream">Memuat</string>
+    <string name="o_chip_tracks">Trek</string>
+    <string name="o_chip_likes">Suka</string>
+    <string name="o_chip_albums">Album</string>
+    <string name="o_followers_fmt">%1$s pengikut</string>
+    <string name="o_tracks_fmt">%1$s trek</string>
 </resources>
