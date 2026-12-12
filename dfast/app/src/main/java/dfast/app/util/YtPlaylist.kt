@@ -65,7 +65,63 @@ object YtPlaylist {
     /** the rows this reply carries, in the order the page draws them, plus the token for the page after it */
     fun parse(root: JSONObject): Page = Page(rows(root), nextToken(root))
 
-    fun rows(root: JSONObject): List<PlaylistRow> = collect(root, "lockupViewModel").mapNotNull { row(it) }
+    /**
+     * The page answers in two row shapes depending on the client it thinks it is talking to: lockupViewModel on the first
+     * page here, and the older playlistVideoRenderer on some continuation replies. Both are read, in document order, so
+     * the list comes out the same whichever shape arrives.
+     */
+    fun rows(root: JSONObject): List<PlaylistRow> {
+        val out = ArrayList<PlaylistRow>()
+        for ((key, obj) in collectBoth(root)) {
+            val r = if (key == "lockupViewModel") row(obj) else legacyRow(obj)
+            if (r != null) out.add(r)
+        }
+        return out
+    }
+
+    /** the older row shape: playlistVideoRenderer */
+    private fun legacyRow(it: JSONObject): PlaylistRow? {
+        val id = it.optString("videoId")
+        if (id.length != 11) return null
+        val title = textOf(it.optJSONObject("title")).trim()
+        if (title.isEmpty()) return null
+        val owner = textOf(it.optJSONObject("shortBylineText")).trim()
+        val duration = textOf(it.optJSONObject("lengthText")).trim().takeIf { durRe.matches(it) }.orEmpty()
+        val info = textOf(it.optJSONObject("videoInfo")).replace('\u00A0', ' ').trim()
+        val countText = info.takeIf { countRe.matches(it) }.orEmpty()
+        val thumbs = it.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+        val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
+        return PlaylistRow(title, id, owner, duration, thumb, countText)
+    }
+
+    /** a text node in either of the two shapes the page writes it: {runs:[{text}]} or {simpleText} */
+    private fun textOf(o: JSONObject?): String {
+        if (o == null) return ""
+        o.optString("simpleText").takeIf { it.isNotEmpty() }?.let { return it }
+        val runs = o.optJSONArray("runs") ?: return ""
+        val sb = StringBuilder()
+        for (i in 0 until runs.length()) sb.append(runs.optJSONObject(i)?.optString("text").orEmpty())
+        return sb.toString()
+    }
+
+    /** every row object of either shape, in document order, with its key */
+    private fun collectBoth(root: JSONObject): List<Pair<String, JSONObject>> {
+        val out = ArrayList<Pair<String, JSONObject>>()
+        fun walk(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    val keys = o.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        if (k == "lockupViewModel" || k == "playlistVideoRenderer") out.add(k to o.getJSONObject(k)) else walk(o.opt(k))
+                    }
+                }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(root)
+        return out
+    }
 
     /** the continuation the page hands out: the list ends when it is absent or empty */
     fun nextToken(root: JSONObject): String {
@@ -73,6 +129,12 @@ object YtPlaylist {
         for (h in holders) {
             val t = h.optJSONObject("continuationCommand")?.optJSONObject("innertubeCommand")
                 ?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
+            if (t.isNotEmpty()) return t
+        }
+        // the older shape keeps the same command one level down, under continuationItemRenderer
+        val legacy = collect(root, "continuationItemRenderer")
+        for (h in legacy) {
+            val t = h.optJSONObject("continuationEndpoint")?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
             if (t.isNotEmpty()) return t
         }
         return ""
