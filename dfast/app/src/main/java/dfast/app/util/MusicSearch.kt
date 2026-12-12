@@ -112,7 +112,7 @@ object MusicSearch {
     private val noiseRe = Regex("""(views|monthly audience|songs)$""", RegexOption.IGNORE_CASE)
     private val playsRe = Regex("""^([\d.,]+)\s*([KMB])?\s+(plays|views)$""", RegexOption.IGNORE_CASE)
     /** a count phrase in any language the reply may be written in: "682 views", "9.8K plays", "٦٨٢ مشاهدة", "9.8 ألف مشاهدة" */
-    private val countRe = Regex("""^[\d\u0660-\u0669][\d\u0660-\u0669.,\u066B]*\s*(K|M|B|ألف|مليون|مليار)?\s*(plays|views|مشاهدة|مشاهدات|استماع|استماعات)$""", RegexOption.IGNORE_CASE)
+    private val countRe = Regex("""^[\d\u0660-\u0669][\d\u0660-\u0669.,\u066B]*[\s\u00A0]*(K|M|B|ألف|مليون|مليار)?[\s\u00A0]*(plays|views|مشاهدة|مشاهدات|استماع|استماعات)$""", RegexOption.IGNORE_CASE)
 
     /** "266K plays" -> 266000, "2.5K plays" -> 2500, "1.2M views" -> 1200000, anything else -> 0. */
     fun playsCount(text: String): Long {
@@ -135,7 +135,9 @@ object MusicSearch {
         // the row's other columns: kind, artist, and either a length or a play count. A songs row answers with plays,
         // a videos row carries its own length as well, so both are read here and the length is normalised for Arabic later.
         val parts = (1 until cols.length()).flatMap { i -> runs(cols.optJSONObject(i)).orEmpty() }
-            .map { it.optString("text").trim() }
+            // the reply separates the number from its word with a non-breaking space ("682\u00A0مشاهدة"), which trim()
+            // and \s do not treat as a space: normalised here so a count phrase is recognised as one
+            .map { it.optString("text").trim().replace('\u00A0', ' ') }
             .filter { it.isNotEmpty() && !it.startsWith("•") && it != "," && it != "&" }
         val duration = parts.firstOrNull { durRe.matches(it) }.orEmpty()
         val plays = playsCount(parts.firstOrNull { playsRe.matches(it) }.orEmpty())
