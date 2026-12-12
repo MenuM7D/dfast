@@ -78,6 +78,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var audioOrigin = false
     /** which search platform this list belongs to: ytsearch, ytsearchmusic or scsearch */
     private var engine = "ytsearch"
+    /** the page was opened from one pasted link: it wears that link's service, and it has no chips */
+    private var pastedLink = false
     /** YouTube Music and SoundCloud search through their own extractor service and show square artwork */
     private var musicSource = false
     /** music rows whose picture the service sent wide (a video): the row draws 16:9, not a square with black bars */
@@ -125,6 +127,20 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         audioOrigin = intent.getBooleanExtra("audio", false)
         engine = intent.getStringExtra("engine") ?: "ytsearch"
         musicSource = engine == "ytsearchmusic" || engine == "scsearch"
+        // a pasted link belongs to its own service, so this page wears that service's clothes: the mark in
+        // the field follows the link's host instead of whichever tab he searched on last
+        val typed = query.trim()
+        pastedLink = playlistUrl.isNullOrEmpty() && channelUrl.isNullOrEmpty() &&
+            (typed.startsWith("http") || android.util.Patterns.WEB_URL.matcher(typed).matches())
+        if (pastedLink) {
+            val host = runCatching { android.net.Uri.parse(typed).host ?: "" }.getOrDefault("")
+            engine = when {
+                host.contains("soundcloud.com") -> "scsearch"
+                host.contains("youtube.com") || host.contains("youtu.be") -> "ytsearch"
+                else -> engine
+            }
+            musicSource = engine == "ytsearchmusic" || engine == "scsearch"
+        }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_orbit); isFocusableInTouchMode = true }
 
         // search bar
@@ -404,6 +420,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun buildChips() {
         chipRow.removeAllViews()
+        // one pasted link is one row: a filter over one row filters nothing, so this page carries no chips
+        if (pastedLink) { chipScroll.visibility = View.GONE; return }
         // the Music tab draws YouTube Music's own chips, in the service's own order, and each one sends that chip's
         // real InnerTube filter (see MusicSearch). A music list is not a YouTube list, so it never borrows these.
         if (engine == "ytsearchmusic" && channelUrl == null && playlistUrl == null) {
