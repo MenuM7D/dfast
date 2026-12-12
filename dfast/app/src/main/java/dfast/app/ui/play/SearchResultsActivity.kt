@@ -78,6 +78,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var engine = "ytsearch"
     /** YouTube Music and SoundCloud search through their own extractor service and show square artwork */
     private var musicSource = false
+    /** music rows whose picture the service sent wide (a video): the row draws 16:9, not a square with black bars */
+    private val wideVideos = java.util.Collections.synchronizedSet(HashSet<String>())
     private var selecting = false
     /** the playlist's own cover from the extractor (empty when it gives none) */
     @Volatile private var playlistCover = ""
@@ -612,6 +614,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             android.util.Log.d("DFastMusic", "innertube artists q=$q rows=${list.size}")
             return list
         }
+        wideVideos.clear()
         val carried = dfast.app.util.MusicSearch.itemCount(body)
         val rows = dfast.app.util.MusicSearch.parse(body)
         if (rows.isEmpty() && carried > 0) {
@@ -620,10 +623,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         // a reply with no row container is what the empty Songs chip looked like on device: the params and the head of
         // the body are the only way to tell a different request from a different answer, so both go to the log
-        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q params=${params.ifEmpty { "none" }} body=${body.toString().take(200)}")
+        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q code=${dfast.app.util.MusicSearch.lastResponseCode} params=${params.ifEmpty { "none" }} len=${body.toString().length} body=${body.toString().take(1200)}")
         android.util.Log.d("DFastMusic", "innertube q=$q items=$carried rows=${rows.size}")
         return rows.map { r ->
             StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
+                if (r.wide) wideVideos.add(r.videoId)
                 it.uploaderName = r.artist
                 it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
                 it.viewCount = r.plays
@@ -792,8 +796,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         if (playingRing && runCatching { dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == s.url }.getOrDefault(false)) {
             box.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setStroke(dp(2), OrbitColors.accentText(this@SearchResultsActivity)) }
         }
-        if (musicSource) box.addView(image(queue[i].thumb, 64, 64, false), FrameLayout.LayoutParams(dp(64), dp(64)))
-        else box.addView(image(queue[i].thumb, 112, 63, false), FrameLayout.LayoutParams(dp(112), dp(63)))
+        // the shape the service sent: a music video is 16:9 and must not be letterboxed into a square
+        val wide = !musicSource || dfast.app.util.UrlIds.of(s.url) in wideVideos
+        val tw = if (wide) 112 else 64
+        val th = if (wide) 63 else 64
+        box.addView(image(queue[i].thumb, tw, th, false), FrameLayout.LayoutParams(dp(tw), dp(th)))
         val d = fmtDur(s.duration)
         if (d.isNotEmpty()) box.addView(TextView(this).apply {
             text = d; textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); setPadding(dp(5), dp(1), dp(5), dp(1))
@@ -803,7 +810,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             text = getString(R.string.o_topic_live); textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD); setPadding(dp(5), dp(1), dp(5), dp(1))
             background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(0xFFE5384F.toInt()) }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
-        row.addView(box, LinearLayout.LayoutParams(dp(if (musicSource) 64 else 112), dp(if (musicSource) 64 else 63)))
+        row.addView(box, LinearLayout.LayoutParams(dp(tw), dp(th)))
         val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {

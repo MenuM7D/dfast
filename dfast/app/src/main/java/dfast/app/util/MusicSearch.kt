@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One playable row of a YouTube Music search. plays is 0 when the row carried no count. */
-data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String, val plays: Long = 0)
+data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String, val plays: Long = 0, val wide: Boolean = false)
 
 /**
  * The Music tab's search, read from InnerTube's music/search.
@@ -17,6 +17,8 @@ data class MusicRow(val title: String, val videoId: String, val artist: String, 
  * two apart so the caller can log it and take the retry path instead of drawing an empty list.
  */
 object MusicSearch {
+    /** the HTTP code of the last search call, so a log line can tell a refused request from an empty answer */
+    @Volatile var lastResponseCode: Int = 0
     const val CLIENT = "WEB_REMIX"
     const val CLIENT_VERSION = "1.20250120.01.00"
 
@@ -82,6 +84,7 @@ object MusicSearch {
         conn.setRequestProperty("Origin", "https://music.youtube.com")
         conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
         conn.outputStream.use { it.write(requestBody(query, language, params).toString().toByteArray()) }
+        lastResponseCode = conn.responseCode
         if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
     } catch (e: Exception) {
         null
@@ -127,8 +130,8 @@ object MusicSearch {
         val videoId = titleRun.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
         // a playlist, an artist or an album is not a row this list can play
         if (title.isEmpty() || videoId.length != 11) return null
-        // the row's other columns: kind, artist, and either a length or a play count. A search row answers with plays,
-        // never a length, so duration stays empty here and the play count is what the row can show.
+        // the row's other columns: kind, artist, and either a length or a play count. A songs row answers with plays,
+        // a videos row carries its own length as well, so both are read here and the length is normalised for Arabic later.
         val parts = (1 until cols.length()).flatMap { i -> runs(cols.optJSONObject(i)).orEmpty() }
             .map { it.optString("text").trim() }
             .filter { it.isNotEmpty() && !it.startsWith("•") && it != "," && it != "&" }
@@ -139,7 +142,10 @@ object MusicSearch {
         val thumbs = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
             ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
         val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
-        return MusicRow(title, videoId, artist, duration, thumb, plays)
+        // a video row's picture is 16:9 and a song's is square: the row draws the shape the service sent instead of
+        // squeezing a wide picture into a square and banding it with black bars
+        val wide = thumbs != null && thumbs.length() > 0 && thumbs.optJSONObject(thumbs.length() - 1).let { it.optInt("width") > it.optInt("height") }
+        return MusicRow(title, videoId, artist, duration, thumb, plays, wide)
     }
 
     private fun runs(col: JSONObject?): List<JSONObject>? {
