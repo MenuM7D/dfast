@@ -1,4 +1,4 @@
-<!-- whatsnew-for: 1.0.5.18-beta -->
+<!-- whatsnew-for: 1.0.5.19-beta -->
 <!-- whatsnew:ar -->
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
@@ -14,6 +14,7 @@
 - صفحة قائمة التشغيل تقرأ قائمتها من المصدر نفسه وتطلب بقية المقاطع بعد الصفحة الأولى.
 - صف أزرار قائمة التشغيل لم يبق يقطع أي زر عند حافة الشاشة: الحافة تبهت لتقول إن الصف يكمل.
 - صورة المقطع في نافذة التنزيل لم تبق مربعًا رماديًا فارغًا: تظهر أيقونة حتى تصل الصورة.
+- صفحة قائمة التشغيل صارت تسجل سبب توقف بقية القائمة، حتى يُعرف الرد الناقص من الخدمة من القراءة الناقصة عندنا.
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -31,5 +32,6 @@
 - A playlist page reads its list from the source itself and asks for the rest of the videos after the first page.
 - The playlist action row no longer cuts a pill at the screen edge: the edge fades to say the row goes on.
 - The picture in the download sheet is no longer an empty grey box: a glyph shows until the image arrives.
+- A playlist page now records why the rest of its list did not load, so a short reply from the service can be told apart from a gap on our side.
 - YouTube is unchanged: same shape, same order, same behaviour.
 <!-- /whatsnew -->
