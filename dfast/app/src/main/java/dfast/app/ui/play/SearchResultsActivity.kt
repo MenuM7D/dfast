@@ -872,7 +872,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      * stream is the one playing; [wholeQueueOnTap] hands the player the whole list instead of only what follows
      * (a SoundCloud list autoplays from the list itself, a YouTube search list keeps its own rule).
      */
-    private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int, playingRing: Boolean = false, wholeQueueOnTap: Boolean = false): View {
+    private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int, playingRing: Boolean = false, wholeQueueOnTap: Boolean = false, noAuthor: Boolean = false): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
         val box = FrameLayout(this)
         if (playingRing && runCatching { dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == s.url }.getOrDefault(false)) {
@@ -893,7 +893,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(0xFFE5384F.toInt()) }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
         row.addView(box, LinearLayout.LayoutParams(dp(tw), dp(th)))
-        val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
+        // the count keeps its word the way the service writes it ("139M views"); on a channel's own page the service
+        // drops the channel name from the row, because the page already says whose videos these are
+        val sub = listOf(if (noAuthor) "" else queue[i].author, if (s.viewCount > 0) getString(R.string.o_views_fmt, compact(s.viewCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
@@ -1427,7 +1429,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val hDp = wDp * 16 / 9
         val u = fixUrl(s.thumbnails.lastOrNull()?.url).ifEmpty { thumbOf(s) }
         c.addView(image(u, wDp, hDp, false), LinearLayout.LayoutParams(dp(wDp), dp(hDp)))
-        c.addView(texts(s.name, if (s.viewCount > 0) compact(s.viewCount) else ""), LinearLayout.LayoutParams(dp(wDp), -2).apply { topMargin = dp(6) })
+        c.addView(texts(s.name, if (s.viewCount > 0) getString(R.string.o_views_fmt, compact(s.viewCount)) else ""), LinearLayout.LayoutParams(dp(wDp), -2).apply { topMargin = dp(6) })
         c.setOnClickListener {
             val ref = t.queue[i]
             val ri = ResultItem(0, s.url, s.name, ref.author, ref.duration, ref.thumb, "youtube", "", emptyList(), "", null)
@@ -1458,7 +1460,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 t.rendered = t.streams.size
             }
             else -> {
-                for (i in t.rendered until t.streams.size) body.addView(videoRow(t.streams[i], t.queue, i))
+                for (i in t.rendered until t.streams.size) body.addView(videoRow(t.streams[i], t.queue, i, noAuthor = true))
                 t.rendered = t.streams.size
             }
         }
@@ -1501,7 +1503,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 }
                 else -> if (t.streams.isNotEmpty()) {
                     any = true; body.addView(chanSectionTitle(k))
-                    for (i in 0 until minOf(5, t.streams.size)) body.addView(videoRow(t.streams[i], t.queue, i))
+                    for (i in 0 until minOf(5, t.streams.size)) body.addView(videoRow(t.streams[i], t.queue, i, noAuthor = true))
                 }
             }
         }

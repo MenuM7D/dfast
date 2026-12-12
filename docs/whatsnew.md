@@ -1,5 +1,6 @@
-<!-- whatsnew-for: 1.0.5.24-beta -->
+<!-- whatsnew-for: 1.0.5.25-beta -->
 <!-- whatsnew:ar -->
+- عدد المشاهدات صار يظهر بكلمته على كل شاشة، مثل «١٣٩ مليون مشاهدة»، وفي صفحة القناة يُحذف اسم القناة من سطر المقطع لأن الصفحة تخصها، كما يفعل يوتيوب.
 - الصفوف التي تمتد أفقياً صارت تُظهر تلاشياً عند الحافة التي يبقى بعدها محتوى، فلا تظهر شريحة أو زر مقطوعاً في منتصفه.
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
@@ -23,6 +24,7 @@
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
+- View counts now carry their word on every screen, like "139M views", and a channel's own page drops the channel name from its rows, the way YouTube does.
 - Rows that run sideways now fade at the edge that still has content, so a chip or a pill no longer appears cut in half.
 - The Music tab now shows YouTube Music's own chips: Songs, Videos and Artists, and each one filters the way the service itself filters.
 - The SoundCloud tab now shows SoundCloud's own menu: Everything, Tracks, Playlists and People, each returning its own kind of result.

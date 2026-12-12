@@ -791,6 +791,7 @@
     <string name="o_sub_failed">تعذّر تغيير الاشتراك</string>
     <string name="o_subscribers_fmt">%1$s مشترك</string>
     <string name="o_videos_fmt">%1$s فيديو</string>
+    <string name="o_views_fmt">%1$s مشاهدة</string>
     <string name="o_recent_searches">عمليات البحث الأخيرة</string>
     <string name="o_trending_searches">عمليات البحث الشائعة</string>
     <string name="o_browse_sites">تصفّح المواقع</string>

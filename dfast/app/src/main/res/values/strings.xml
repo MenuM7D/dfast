@@ -857,6 +857,7 @@
     <string name="o_sub_failed">Could not change the subscription</string>
     <string name="o_subscribers_fmt">%1$s subscribers</string>
     <string name="o_videos_fmt">%1$s videos</string>
+    <string name="o_views_fmt">%1$s views</string>
     <string name="o_recent_searches">Recent searches</string>
     <string name="o_trending_searches">Trending searches</string>
     <string name="o_browse_sites">Browse sites</string>
