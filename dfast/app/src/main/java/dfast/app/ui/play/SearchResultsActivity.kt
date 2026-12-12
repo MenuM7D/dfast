@@ -489,7 +489,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 var next = if (pi.hasNextPage()) pi.nextPage else null
                 var pages = 0
                 while (next != null && pages < 60) {
-                    val more = runCatching { org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(plSvc, pu, next!!) }.getOrNull() ?: break
+                    val more = runCatching {
+                        if (plSvc.serviceId == ServiceList.YouTube.serviceId) org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(ServiceList.YouTube, pu, next!!)
+                        else org.schabi.newpipe.extractor.playlist.PlaylistInfo.getMoreItems(plSvc, pu, next!!)
+                    }.getOrNull() ?: break
                     all.addAll(more.items.filterIsInstance<StreamInfoItem>())
                     next = if (more.hasNextPage()) more.nextPage else null; pages++
                 }
