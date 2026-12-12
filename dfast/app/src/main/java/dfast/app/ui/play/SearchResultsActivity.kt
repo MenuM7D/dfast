@@ -618,6 +618,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             android.util.Log.e("DFastMusic", "parser failure q=$q items=$carried parsed=0")
             throw IllegalStateException("music search: parser failure, items=$carried parsed=0")
         }
+        // a reply with no row container is what the empty Songs chip looked like on device: the params and the head of
+        // the body are the only way to tell a different request from a different answer, so both go to the log
+        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q params=${params.ifEmpty { "none" }} body=${body.toString().take(200)}")
         android.util.Log.d("DFastMusic", "innertube q=$q items=$carried rows=${rows.size}")
         return rows.map { r ->
             StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
@@ -632,13 +635,26 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun fmtDur(sec: Long): String {
         if (sec <= 0) return ""
         val h = sec / 3600; val m = (sec % 3600) / 60; val s = sec % 60
-        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+        return arNum(if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s))
     }
+    /** Arabic draws its own numbers: Arabic-Indic digits and ألف/مليون, never K or M. Text the service wrote keeps its digits. */
+    private val uiArabic: Boolean get() = resources.configuration.locales[0].language == "ar"
+
+    private fun arNum(s: String): String = if (!uiArabic) s else buildString {
+        for (ch in s) append(
+            when {
+                ch in '0'..'9' -> ('\u0660'.code + (ch - '0')).toChar()
+                ch == '.' -> '\u066B'
+                else -> ch
+            }
+        )
+    }
+
     private fun compact(n: Long): String = when {
-        n >= 1_000_000 -> "%.1fM".format(n / 1_000_000.0).replace(".0M", "M")
-        n >= 1_000 -> "%.1fK".format(n / 1_000.0).replace(".0K", "K")
+        n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1f", n / 1_000_000.0).replace(".0", "") + (if (uiArabic) " مليون" else "M")
+        n >= 1_000 -> String.format(java.util.Locale.US, "%.1f", n / 1_000.0).replace(".0", "") + (if (uiArabic) " ألف" else "K")
         else -> n.toString()
-    }
+    }.let { arNum(it) }
     private fun fixUrl(u: String?): String = when { u == null -> ""; u.startsWith("//") -> "https:$u"; else -> u }
 
     private fun render(items: List<InfoItem>) {
@@ -788,7 +804,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(0xFFE5384F.toInt()) }
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
         row.addView(box, LinearLayout.LayoutParams(dp(if (musicSource) 64 else 112), dp(if (musicSource) 64 else 63)))
-        val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString(" · ")
+        val sub = listOf(queue[i].author, if (s.viewCount > 0) compact(s.viewCount) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
@@ -824,7 +840,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun playlistHeader(queue: List<MediaRef>): View {
         val title = intent.getStringExtra("channel_name") ?: ""
         val count = queue.size.toLong() // what the list below really holds (the picker and the download use the same list)
-        val sub = getString(R.string.o_playlist) + (if (count > 0) " \u00B7 $count" else "")
+        val sub = getString(R.string.o_playlist) + (if (count > 0) "\u00A0\u00B7\u00A0" + arNum(count.toString()) else "")
         // cover: the playlist's own thumbnail when the extractor gives one, else the art of the first song that has one (never blank while any song has art)
         val cover = playlistCover.ifEmpty { queue.firstOrNull { it.thumb.isNotEmpty() }?.thumb.orEmpty() }
         fun play(i: Int) {
@@ -894,7 +910,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val box = FrameLayout(this)
         box.addView(image(fixUrl(p.thumbnails.lastOrNull()?.url), 112, 63, false), FrameLayout.LayoutParams(dp(112), dp(63)))
         if (p.streamCount > 0) box.addView(TextView(this).apply {
-            text = "${p.streamCount}"; textSize = 11f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
+            text = arNum(p.streamCount.toString()); textSize = 11f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
             setPadding(dp(4), 0, dp(4), 0); dfast.app.util.OIcons.start(this, R.drawable.ic_o_list, 0xFFFFFFFF.toInt(), 14, 2)
             background = GradientDrawable().apply { cornerRadii = floatArrayOf(0f, 0f, dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), dp(10).toFloat(), 0f, 0f); setColor(0xB3000000.toInt()) }
         }, FrameLayout.LayoutParams(dp(44), dp(63), Gravity.END))
@@ -905,7 +921,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return row
     }
 
-    private fun updateSel() { selLabel?.text = getString(R.string.o_download_selected) + " (" + selected.size + ")" }
+    private fun updateSel() { selLabel?.text = getString(R.string.o_download_selected) + " (" + arNum(selected.size.toString()) + ")" }
 
     private fun playlistBar(): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(4)) }
@@ -927,7 +943,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             row2.addView(PlayUi.pill(this, getString(R.string.o_select_all), false) {
                 if (selected.size == lastStreams.size) selected.clear() else lastStreams.forEach { selected.add(it.url) }; render(lastItems)
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-            val dl = PlayUi.pill(this, getString(R.string.o_download_selected) + " (" + selected.size + ")", true) {
+            val dl = PlayUi.pill(this, getString(R.string.o_download_selected) + " (" + arNum(selected.size.toString()) + ")", true) {
                 if (selected.isEmpty()) return@pill
                 // one song keeps the single sheet; several open the list sheet with exactly the selected songs (a newline list of links used to open only the first)
                 val pick = lastStreams.filter { selected.contains(it.url) }
@@ -944,7 +960,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     /** Saves songs/videos to the app-private Offline storage, in their own folder named after the playlist. */
     private fun offlineDialog(items: List<StreamInfoItem>) {
         if (items.isEmpty()) { Toast.makeText(this, getString(R.string.o_no_items), Toast.LENGTH_SHORT).show(); return }
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.o_save_offline_n) + " (" + items.size + ")")
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.o_save_offline_n) + " (" + arNum(items.size.toString()) + ")")
             .setItems(arrayOf(getString(R.string.o_dl_video), getString(R.string.o_dl_audio))) { _, w ->
                 val type = if (w == 0) dfast.app.database.enums.DownloadType.video else dfast.app.database.enums.DownloadType.audio
                 val folder = (intent.getStringExtra("channel_name") ?: "playlist").replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "playlist" }
@@ -1007,14 +1023,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val sc = dfast.app.util.extractors.newpipe.Services.forUrl(c.url).serviceId == ServiceList.SoundCloud.serviceId
         val h = chanHandle(c.url, sc)
         return listOf(if (h.isNotEmpty()) (if (sc) h else "@$h") else "",
-            if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString(" · ")
+            if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
     }
 
     private fun channelRow(c: ChannelInfoItem): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
         row.addView(image(fixUrl(c.thumbnails.lastOrNull()?.url), 52, 52, true), LinearLayout.LayoutParams(dp(52), dp(52)))
         row.addView(texts(c.name, chanSub(c)), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-        row.addView(subButton(c.url))
+        row.addView(subButton(c.url), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         row.setOnClickListener { startActivity(channelIntent(this, c.url, c.name)) }
         return row
     }
@@ -1027,9 +1043,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         row.addView(image(fixUrl(c.thumbnails.lastOrNull()?.url), 56, 56, true), LinearLayout.LayoutParams(dp(56), dp(56)))
         val sc = dfast.app.util.extractors.newpipe.Services.forUrl(c.url).serviceId == ServiceList.SoundCloud.serviceId
         val sub = listOf(if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "",
-            if (c.streamCount >= 0) getString(if (sc) R.string.o_tracks_fmt else R.string.o_videos_fmt, c.streamCount.toString()) else "").filter { it.isNotEmpty() }.joinToString(" · ")
+            if (c.streamCount >= 0) getString(if (sc) R.string.o_tracks_fmt else R.string.o_videos_fmt, compact(c.streamCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         row.addView(texts(c.name, sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
-        row.addView(subButton(c.url))
+        row.addView(subButton(c.url), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(12) })
         row.setOnClickListener { startActivity(channelIntent(this, c.url, c.name)) }
         val w = FrameLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)); addView(row) }
         return w
@@ -1137,7 +1153,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val sc = !chanYt
         val handle = chanHandle(info.url ?: channelUrl ?: "", sc)
         val sub = listOf(if (handle.isNotEmpty()) (if (sc) handle else "@$handle") else "",
-            if (info.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(info.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
+            if (info.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(info.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         top.addView(texts(info.name ?: (intent.getStringExtra("channel_name") ?: ""), sub), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         card.addView(top, LinearLayout.LayoutParams(-1, -2))
         val sb = subButton(info.url ?: channelUrl ?: "")
