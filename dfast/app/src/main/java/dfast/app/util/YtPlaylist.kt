@@ -125,16 +125,52 @@ object YtPlaylist {
 
     /** the continuation the page hands out: the list ends when it is absent or empty */
     fun nextToken(root: JSONObject): String {
-        // the token that belongs to the section carrying the rows is the one that asks for the next rows: a page can also
-        // carry a recommendations shelf with a continuation of its own, and that one answers with playlists, not videos
-        val sections = collect(root, "sectionListRenderer")
-        for (sec in sections) {
-            val hasRows = collect(sec, "lockupViewModel").isNotEmpty() || collect(sec, "playlistVideoRenderer").isNotEmpty()
-            if (!hasRows) continue
-            tokenIn(sec)?.let { return it }
+        // the next page is the continuation that sits in the same array as the rows, right after them. Anything else on
+        // the page (a recommendations shelf) hands out a token that answers with playlists, not with this list's videos
+        val inRows = tokenBesideRows(root)
+        if (inRows.isNotEmpty()) return inRows
+        return tokenIn(root) ?: ""
+    }
+
+    /** the continuation stored in the same array as the row objects, if there is one */
+    private fun tokenBesideRows(root: JSONObject): String {
+        var found = ""
+        fun walk(o: Any?) {
+            if (found.isNotEmpty()) return
+            when (o) {
+                is JSONArray -> {
+                    var rows = 0
+                    var token = ""
+                    for (i in 0 until o.length()) {
+                        val item = o.optJSONObject(i) ?: continue
+                        if (item.has("lockupViewModel") || item.has("playlistVideoRenderer")) rows++
+                        tokenFromItem(item)?.let { token = it }
+                    }
+                    if (rows > 0 && token.isNotEmpty()) { found = token; return }
+                    for (i in 0 until o.length()) walk(o.opt(i))
+                }
+                is JSONObject -> {
+                    val keys = o.keys()
+                    while (keys.hasNext()) walk(o.opt(keys.next()))
+                }
+            }
         }
-        tokenIn(root)?.let { return it }
-        return ""
+        walk(root)
+        return found
+    }
+
+    /** a continuation token carried by one array element */
+    private fun tokenFromItem(item: JSONObject): String? {
+        item.optJSONObject("continuationItemViewModel")?.let { h ->
+            val t = h.optJSONObject("continuationCommand")?.optJSONObject("innertubeCommand")
+                ?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
+            if (t.isNotEmpty()) return t
+        }
+        item.optJSONObject("continuationItemRenderer")?.let { h ->
+            val t = h.optJSONObject("continuationEndpoint")?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
+            if (t.isNotEmpty()) return t
+        }
+        return null
     }
 
     /** the first continuation token inside [o], in either shape */
