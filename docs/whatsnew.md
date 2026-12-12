@@ -1,4 +1,4 @@
-<!-- whatsnew-for: 1.0.5.21-beta -->
+<!-- whatsnew-for: 1.0.5.22-beta -->
 <!-- whatsnew:ar -->
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
@@ -17,6 +17,7 @@
 - صفحة قائمة التشغيل صارت تسجل سبب توقف بقية القائمة، حتى يُعرف الرد الناقص من الخدمة من القراءة الناقصة عندنا.
 - صفحة قائمة التشغيل صارت تقرأ نوعي الصفوف اللذين يرسلهما يوتيوب، فتكمل القائمة أيًّا كان الشكل الذي يأتي به الرد.
 - صفحة قائمة التشغيل صارت تطلب الصفحة التالية من القائمة نفسها، لا من رف القوائم المقترحة.
+- قائمة التشغيل لا تعرض قوائم مقترحة كأنها مقاطع من القائمة.
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -37,5 +38,6 @@
 - A playlist page now records why the rest of its list did not load, so a short reply from the service can be told apart from a gap on our side.
 - A playlist page now reads both row shapes YouTube sends, so the list fills whichever shape the reply arrives in.
 - A playlist page now asks for its next page from the list itself, not from the recommended-playlists shelf.
+- A playlist no longer draws recommended playlists as if they were its own videos.
 - YouTube is unchanged: same shape, same order, same behaviour.
 <!-- /whatsnew -->
