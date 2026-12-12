@@ -125,19 +125,30 @@ object YtPlaylist {
 
     /** the continuation the page hands out: the list ends when it is absent or empty */
     fun nextToken(root: JSONObject): String {
-        val holders = collect(root, "continuationItemViewModel")
-        for (h in holders) {
+        // the token that belongs to the section carrying the rows is the one that asks for the next rows: a page can also
+        // carry a recommendations shelf with a continuation of its own, and that one answers with playlists, not videos
+        val sections = collect(root, "sectionListRenderer")
+        for (sec in sections) {
+            val hasRows = collect(sec, "lockupViewModel").isNotEmpty() || collect(sec, "playlistVideoRenderer").isNotEmpty()
+            if (!hasRows) continue
+            tokenIn(sec)?.let { return it }
+        }
+        tokenIn(root)?.let { return it }
+        return ""
+    }
+
+    /** the first continuation token inside [o], in either shape */
+    private fun tokenIn(o: JSONObject): String? {
+        for (h in collect(o, "continuationItemViewModel")) {
             val t = h.optJSONObject("continuationCommand")?.optJSONObject("innertubeCommand")
                 ?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
             if (t.isNotEmpty()) return t
         }
-        // the older shape keeps the same command one level down, under continuationItemRenderer
-        val legacy = collect(root, "continuationItemRenderer")
-        for (h in legacy) {
+        for (h in collect(o, "continuationItemRenderer")) {
             val t = h.optJSONObject("continuationEndpoint")?.optJSONObject("continuationCommand")?.optString("token").orEmpty()
             if (t.isNotEmpty()) return t
         }
-        return ""
+        return null
     }
 
     private val durRe = Regex("""^\d{1,2}(:\d{2}){1,2}$""")
