@@ -586,14 +586,21 @@ class DownloadWorker(
                                 dao.update(downloadItem)
                             }
 
-                            val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(it.message)) {
+                            // the process runs with its error stream merged into its output, so the thrown
+                            // exception carries an empty message and the real reason exists only in the log
+                            // text: the check and the notification read the text the user can see
+                            val failureText = logString.toString()
+                            val lastLine = failureText.lineSequence().map { l -> l.trim() }
+                                .lastOrNull { l -> l.isNotBlank() }.orEmpty()
+                            val reason = it.message?.takeIf { m -> m.isNotBlank() } ?: lastLine
+                            val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(failureText)) {
                                 resources.getString(R.string.o_download_protected)
                             } else null
                             val name = downloadItem.title.ifEmpty { downloadItem.url }
                             notificationUtil.createDownloadErrored(
                                 downloadItem.id,
                                 name,
-                                protectedMessage ?: it.message,
+                                protectedMessage ?: reason,
                                 downloadItem.logID,
                                 resources,
                                 // the name and the reason in one line: the body line this shade never draws
