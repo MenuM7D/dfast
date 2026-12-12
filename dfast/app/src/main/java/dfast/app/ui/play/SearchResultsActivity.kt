@@ -85,6 +85,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     @Volatile private var playlistCover = ""
     /** the real total from the extractor (-1 unknown); the list loaded here can be only its first page */
     @Volatile private var playlistTotal = -1L
+    /** the token for the playlist page after the one drawn, and whether a page is already in flight */
+    private var plNext: String? = null
+    private var plLoading = false
+    private var plId = ""
     private val selected = LinkedHashSet<String>()
     private var lastItems: List<InfoItem> = emptyList()
     /** ids of videos already downloaded or saved on this phone (a check mark shows on their rows) */
@@ -520,6 +524,20 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }.getOrDefault(emptyList())
         }
         playlistUrl?.let { pu ->
+            // the page answers with lockupViewModel rows now, which the bundled extractor's playlist parser does not
+            // know: our own reader goes first, and the extractor stays behind it as the fallback for anything it
+            // still reads correctly
+            val listId = pu.substringAfter("list=", "").substringBefore("&")
+            if (listId.isNotEmpty()) {
+                val own = dfast.app.util.YtPlaylist.page(listId, java.util.Locale.getDefault().language)
+                if (own != null && own.rows.isNotEmpty()) {
+                    plId = listId; plNext = own.next.ifEmpty { null }; plLoading = false
+                    playlistCover = own.rows.first().thumb; playlistTotal = -1L
+                    android.util.Log.d("DFastPlaylist", "own page url=$pu rows=${own.rows.size} next=${if (own.next.isEmpty()) "none" else "yes"}")
+                    return own.rows.map { r -> playlistStream(r) }
+                }
+                android.util.Log.d("DFastPlaylist", "own page empty url=$pu code=${dfast.app.util.YtPlaylist.lastResponseCode}")
+            }
             var anonErr = ""
             val anon = runCatching {
                 val plSvc = dfast.app.util.extractors.newpipe.Services.forUrl(pu)
@@ -676,6 +694,38 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     }.let { arNum(it) }
     private fun fixUrl(u: String?): String = when { u == null -> ""; u.startsWith("//") -> "https:$u"; else -> u }
 
+    /** one row of our own playlist read, carrying exactly what the extractor's rows carried */
+    private fun playlistStream(r: dfast.app.util.PlaylistRow): StreamInfoItem =
+        StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
+            it.uploaderName = listOf(r.owner, arNum(r.countText)).filter { x -> x.isNotEmpty() }.joinToString(" · ")
+            it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
+            if (r.thumb.isNotEmpty()) runCatching { it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(r.thumb, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM)) }
+        }
+
+    /** the playlist continues below the fold: the next page is asked for when the list nears its end, the way YouTube does it */
+    private fun plMaybeMore() {
+        if (playlistUrl == null || plLoading) return
+        val tok = plNext ?: return
+        val child = scroll.getChildAt(0) ?: return
+        if (child.bottom - (scroll.height + scroll.scrollY) > dp(600)) return
+        plLoading = true
+        val my = job
+        lifecycleScope.launch {
+            val page = withContext(Dispatchers.IO) {
+                runCatching { dfast.app.util.YtPlaylist.page(plId, java.util.Locale.getDefault().language, continuation = tok) }.getOrNull()
+            }
+            plLoading = false
+            if (my != job) return@launch
+            if (page == null || page.rows.isEmpty()) { plNext = null; return@launch }
+            plNext = page.next.ifEmpty { null }
+            android.util.Log.d("DFastPlaylist", "more url=$plId rows=${page.rows.size} next=${if (page.next.isEmpty()) "none" else "yes"}")
+            val keep = scroll.scrollY
+            lastItems = lastItems + page.rows.map { r -> playlistStream(r) }
+            render(lastItems)
+            scroll.post { scroll.scrollTo(0, keep); plMaybeMore() }
+        }
+    }
+
     private fun render(items: List<InfoItem>) {
         list.removeAllViews()
         if (items.isEmpty()) {
@@ -728,6 +778,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 }
             }
         }
+        // a playlist page keeps going past its first page: ask for the next one as the list scrolls to its end
+        if (playlistUrl != null) scroll.setOnScrollChangeListener { _, _, _, _, _ -> plMaybeMore() }
     }
 
     /** Play-all for a plain music search: the whole list as the queue, with shuffle beside it when there is more than one song. */
