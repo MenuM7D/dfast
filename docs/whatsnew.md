@@ -1,13 +1,13 @@
-<!-- whatsnew-for: 1.0.5.8-beta -->
+<!-- whatsnew-for: 1.0.5.9-beta -->
 <!-- whatsnew:ar -->
-- إصلاح: قناة ساوند كلاود تفتح الآن بتبويباتها الحقيقية (المقاطع، القوائم، الألبومات، الإعجابات) وبمقاطعها، بدل صفحة «خطأ في الشبكة».
-- إصلاح: قائمة تشغيل من ساوند كلاود تفتح بمقاطعها، بدل «لا توجد نتائج».
-- بطاقة قناة ساوند كلاود صارت تقول المتابعون والمقاطع، بدل المشتركون والفيديوهات.
-- يوتيوب كما هو: القنوات وقوائم التشغيل لم يتغير سلوكها.
+- تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
+- تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
+- تشغيل مقاطع ساوند كلاود صار يمر بالطريق نفسه الذي يمر به يوتيوب: المحرك المدمج أولاً، ثم المحرك البديل عند الحاجة فقط.
+- يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Fix: a SoundCloud channel now opens with its real tabs (Tracks, Playlists, Albums, Likes) and its tracks, instead of a "Network error" page.
-- Fix: a SoundCloud playlist opens with its tracks, instead of "No results".
-- The SoundCloud channel card now says followers and tracks, instead of subscribers and videos.
-- YouTube is unchanged: channels and playlists behave exactly as before.
+- The Music tab now shows YouTube Music's own chips: Songs, Videos and Artists, and each one filters the way the service itself filters.
+- The SoundCloud tab now shows SoundCloud's own menu: Everything, Tracks, Playlists and People, each returning its own kind of result.
+- A SoundCloud track now resolves through the same path a YouTube track takes: the built-in extractor first, the fallback engine only when it is needed.
+- YouTube is unchanged: same shape, same order, same behaviour.
 <!-- /whatsnew -->
