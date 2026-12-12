@@ -571,8 +571,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // the chip picks the service's own search page, so the extractor parses the same URL the service itself uses
             val path = when (chip) { "sctracks" -> "/search/sounds"; "playlists" -> "/search/sets"; "channels" -> "/search/people"; else -> "/search" }
             val url = "https://soundcloud.com" + path + "?q=" + java.net.URLEncoder.encode(query, "UTF-8")
-            val handler = runCatching { svc.searchQHFactory.fromUrl(url) }.getOrNull()
-                ?: svc.searchQHFactory.fromQuery(query, emptyList(), "")
+            val handler = runCatching {
+                svc.searchQHFactory.fromUrl(url) as? org.schabi.newpipe.extractor.search.SearchQueryHandler
+            }.getOrNull() ?: svc.searchQHFactory.fromQuery(query, emptyList(), "")
             SearchInfo.getInfo(svc, handler)
         } else {
             SearchInfo.getInfo(svc, svc.searchQHFactory.fromQuery(query + dfast.app.util.SearchFilter.querySuffix(kind), listOf(filter), ""))
