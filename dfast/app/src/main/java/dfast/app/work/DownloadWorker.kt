@@ -590,7 +590,8 @@ class DownloadWorker(
                             // exception carries an empty message and the real reason exists only in the log
                             // text: the check and the notification read the text the user can see
                             val failureText = logString.toString()
-                            val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(failureText)) {
+                            val protectedMessage = if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(it.message) ||
+                                dfast.app.util.ProtectedDownload.isSoundCloudDrm(failureText)) {
                                 resources.getString(R.string.o_download_protected)
                             } else null
                             val name = downloadItem.title.ifEmpty { downloadItem.url }
