@@ -20,6 +20,17 @@ object Services {
 
     fun isYouTube(url: String?): Boolean = forUrl(url).serviceId == ServiceList.YouTube.serviceId
 
+    /**
+     * True when NewPipe's own extractor can answer for this URL. Those pages go through NewPipe first, whatever
+     * the caller passes, so every service NewPipe serves takes the same route: YouTube, YouTube Music and SoundCloud.
+     * A site NewPipe has no extractor for (Instagram, TikTok, X) still goes straight to yt-dlp.
+     */
+    fun newPipeServes(url: String?): Boolean {
+        val u = url.orEmpty().trim().lowercase()
+        val host = if (u.contains("://")) u.substringAfter("://").substringBefore('/').substringBefore('?') else ""
+        return host.endsWith("youtube.com") || host.endsWith("youtu.be") || host.endsWith("soundcloud.com") || host.endsWith("snd.sc")
+    }
+
     /** Tabs whose first page the channel Home is composed from, in the order Home draws them. */
     fun homeKeys(service: StreamingService): List<String> =
         if (service.serviceId == ServiceList.YouTube.serviceId) listOf("videos", "shorts", "playlists")

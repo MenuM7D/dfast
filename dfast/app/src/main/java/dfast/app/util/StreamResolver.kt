@@ -6,6 +6,7 @@ import dfast.app.database.DBManager
 import dfast.app.util.Extensions.getIDFromYoutubeURL
 import dfast.app.util.Extensions.isYoutubeURL
 import dfast.app.util.extractors.newpipe.NewPipeUtil
+import dfast.app.util.extractors.newpipe.Services
 import dfast.app.util.extractors.ytdlp.YTDLPUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +37,7 @@ object StreamResolver {
     private const val SOFT_BAD_TTL_MS = 30 * 60_000L
     /** [soft] = NewPipe failed once and yt-dlp then answered: skip NewPipe for 30 minutes only (a one-off network error must not demote a video for a day). */
     fun markNewPipeBad(url: String, soft: Boolean = false) {
-        if (!url.isYoutubeURL()) return
+        if (!Services.newPipeServes(url)) return
         val until = System.currentTimeMillis() + (if (soft) SOFT_BAD_TTL_MS else BAD_TTL_MS)
         badMem.merge(badKey(url), until) { old, new -> maxOf(old, new) }
     }
@@ -158,7 +159,7 @@ object StreamResolver {
         var urls: List<String> = emptyList()
         var via = ""
         var triedYtdlp = false
-        if (!progressive && !skipNewPipe && (newPipeForAll || url.isYoutubeURL())) {
+        if (!progressive && !skipNewPipe && (newPipeForAll || Services.newPipeServes(url))) {
             val np = scope.async {
                 runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
             }
@@ -180,7 +181,7 @@ object StreamResolver {
             val y = viaYtdlp(app, url, audioOnly, progressive)
             if (y.isNotEmpty()) { urls = y; via = if (progressive) "ytdlp-progressive" else "ytdlp" }
         }
-        if (urls.isNotEmpty() && via.startsWith("ytdlp") && !progressive && !skipNewPipe && url.isYoutubeURL()) markNewPipeBad(url, soft = true)
+        if (urls.isNotEmpty() && via.startsWith("ytdlp") && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
         StartupTrace.mark("resolve-end", via.ifEmpty { "failed" })
         if (urls.isNotEmpty()) cache[k] = Entry(urls, SystemClock.elapsedRealtime())
         return urls
