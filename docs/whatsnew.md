@@ -1,5 +1,6 @@
-<!-- whatsnew-for: 1.0.5.30-beta -->
+<!-- whatsnew-for: 1.0.5.31-beta -->
 <!-- whatsnew:ar -->
+- يفتح رابط قائمة تشغيل يوتيوب صفحة القائمة عند لصقه في حقل البحث وإرساله، حتى عند تفعيل التنزيل السريع.
 - في العربية صارت صفوف ساوند كلاود — عنوان المقطع واسم الفنان — تبدأ من اليمين عند الصورة، وعناوين أقسام ساوند كلاود وبطاقاتها كذلك، وبقي كلام ساوند كلاود الإنجليزي كما هو.
 - وفي الإعدادات صار عنوان مجموعة الإعدادات يبدأ من اليمين، فلا يبقى «YouTube» في الطرف المقابل لشريط اللون.
 - وفي شاشة المواقع صار اسم الموقع وعنوانه يبدآن من اليمين، والسهم يشير إلى اليسار مثل بقية الشاشات.
@@ -31,6 +32,7 @@
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
+- Pasting and submitting a YouTube playlist link in the search field opens the playlist page, even with Quick Download enabled.
 - In Arabic, the SoundCloud rows (title and artist) now start from the right beside the thumbnail, and so do SoundCloud's own section headers and card titles; SoundCloud's own English words stay English.
 - In Settings, a category header's title now starts from the right, so it no longer sits at the opposite end from its accent bar.
 - On the sites screen, a site's name and address now start from the right, and the chevron points left like the rest of the app.

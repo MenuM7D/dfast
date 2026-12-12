@@ -548,6 +548,13 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
 
     private fun submitTyped() {
         val typed = searchView!!.editText.text.toString().trim()
+        if ((queriesChipGroup?.childCount ?: 0) == 0) {
+            dfast.app.ui.play.SearchResultsActivity.pastedPlaylistIntent(requireContext(), typed)?.let {
+                startActivity(it)
+                searchView!!.hide()
+                return
+            }
+        }
         val engine = dfast.app.util.TabSearch.engineFor(HomeTabs.active, sharedPreferences?.getString("search_engine", "ytsearch"))
         if (typed.isNotEmpty() && !typed.contains("\n") && !Patterns.WEB_URL.matcher(typed).matches() && !typed.startsWith("http") &&
             (queriesChipGroup?.childCount ?: 0) == 0 &&

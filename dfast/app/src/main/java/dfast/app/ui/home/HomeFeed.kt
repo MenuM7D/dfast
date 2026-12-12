@@ -366,6 +366,8 @@ object HomeFeed {
         load("")
     }
 
+    // Shared by Music and SoundCloud chart rows. Align each TextView to the view start;
+    // positioning the text column alone does not align English text inside it in Arabic.
     private fun songRows(ctx: Context, box: LinearLayout, songs: List<ResultItem>) {
         val d = ctx.resources.displayMetrics.density
         val queue = songs.map { MediaRef(it.url, it.title, it.author, it.thumb, it.duration, true) }

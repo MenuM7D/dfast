@@ -146,6 +146,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     clearFocus(); root.requestFocus() // root takes the focus so the field does not grab it back
                 }
                 if (q.isNotEmpty()) {
+                    pastedPlaylistIntent(this@SearchResultsActivity, q)?.let {
+                        startActivity(it)
+                        return@setOnEditorActionListener true
+                    }
                     query = q; load()
                     val app = applicationContext
                     // through the repository, like the home panel: a direct insert adds a second row for a query that
@@ -1526,6 +1530,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             return Intent(c, SearchResultsActivity::class.java).putExtra("query", q)
                 .putExtra("engine", eng)
                 .putExtra("audio", dfast.app.util.SearchEngines.isMusicPlatform(eng))
+        }
+        fun pastedPlaylistIntent(c: Context, text: String): Intent? {
+            val url = dfast.app.util.PastedLink.playlistUrl(text) ?: return null
+            return playlistIntent(c, url, c.getString(R.string.o_playlist), audio = url.startsWith("https://music.youtube.com/"))
         }
         fun playlistIntent(c: Context, url: String, name: String, audio: Boolean = false) =
             Intent(c, SearchResultsActivity::class.java).putExtra("playlist_url", url).putExtra("channel_name", name).putExtra("audio", audio)
