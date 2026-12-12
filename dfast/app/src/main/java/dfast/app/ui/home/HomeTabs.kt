@@ -160,19 +160,26 @@ object HomeTabs {
         fun show() {
             val from = lastShown
             lastShown = selected
+            // A second tap can land while a cross-fade is still running. Keep only the page on top and drop
+            // anything an earlier animation left behind, so a stranded page tree can never stack up here.
+            while (content.childCount > 1) content.removeViewAt(0)
             val old = if (content.childCount > 0) content.getChildAt(0) else null
             val w = content.width
             if (old == null || w <= 0 || !still()) { swap(); paint(); return }
             val dir = if (order.indexOf(selected) >= order.indexOf(from)) 1 else -1
             val span = w * 0.30f
             val ease = android.view.animation.DecelerateInterpolator()
+            // The two pages overlap instead of taking turns: the incoming one is attached above the outgoing one
+            // and starts moving in the same frame, so the area is never empty, and the outgoing view is removed
+            // when its own slide ends. Durations, distance and direction are the ones already approved.
+            val fresh = page()
+            content.addView(fresh)
+            fresh.translationX = dir * span
+            fresh.alpha = 0f
             old.animate().translationX(-dir * span).alpha(0f).setDuration(140).setInterpolator(ease).withEndAction {
-                swap()
-                val fresh = content.getChildAt(0)
-                fresh.translationX = dir * span
-                fresh.alpha = 0f
-                fresh.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(ease).start()
+                content.removeView(old)
             }.start()
+            fresh.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(ease).start()
             paint()
         }
         tabs.forEach { (k, label) ->
