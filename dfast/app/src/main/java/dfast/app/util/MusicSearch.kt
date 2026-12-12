@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One playable row of a YouTube Music search. plays is 0 when the row carried no count. */
-data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String, val plays: Long = 0, val wide: Boolean = false)
+data class MusicRow(val title: String, val videoId: String, val artist: String, val duration: String, val thumb: String, val plays: Long = 0, val wide: Boolean = false, val countText: String = "")
 
 /**
  * The Music tab's search, read from InnerTube's music/search.
@@ -111,6 +111,8 @@ object MusicSearch {
     private val durRe = Regex("""^\d{1,2}(:\d{2}){1,2}$""")
     private val noiseRe = Regex("""(views|monthly audience|songs)$""", RegexOption.IGNORE_CASE)
     private val playsRe = Regex("""^([\d.,]+)\s*([KMB])?\s+(plays|views)$""", RegexOption.IGNORE_CASE)
+    /** a count phrase in any language the reply may be written in: "682 views", "9.8K plays", "٦٨٢ مشاهدة", "9.8 ألف مشاهدة" */
+    private val countRe = Regex("""^[\d\u0660-\u0669][\d\u0660-\u0669.,\u066B]*\s*(K|M|B|ألف|مليون|مليار)?\s*(plays|views|مشاهدة|مشاهدات|استماع|استماعات)$""", RegexOption.IGNORE_CASE)
 
     /** "266K plays" -> 266000, "2.5K plays" -> 2500, "1.2M views" -> 1200000, anything else -> 0. */
     fun playsCount(text: String): Long {
@@ -138,14 +140,17 @@ object MusicSearch {
         val duration = parts.firstOrNull { durRe.matches(it) }.orEmpty()
         val plays = playsCount(parts.firstOrNull { playsRe.matches(it) }.orEmpty())
         // the first part is the kind ("Song", "Video"); the next one that is neither a time nor a count is the artist
-        val artist = parts.drop(1).firstOrNull { !durRe.matches(it) && !noiseRe.containsMatchIn(it) }.orEmpty()
+        // a count phrase is a number, not the artist: it is drawn through the Arabic converter instead of keeping the
+        // service's Latin digits (the reply writes "682 مشاهدة" even when the whole screen is Arabic)
+        val countText = parts.firstOrNull { countRe.matches(it) }.orEmpty()
+        val artist = parts.drop(1).firstOrNull { !durRe.matches(it) && !noiseRe.containsMatchIn(it) && !countRe.matches(it) }.orEmpty()
         val thumbs = it.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
             ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
         val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
         // a video row's picture is 16:9 and a song's is square: the row draws the shape the service sent instead of
         // squeezing a wide picture into a square and banding it with black bars
         val wide = thumbs != null && thumbs.length() > 0 && thumbs.optJSONObject(thumbs.length() - 1).let { it.optInt("width") > it.optInt("height") }
-        return MusicRow(title, videoId, artist, duration, thumb, plays, wide)
+        return MusicRow(title, videoId, artist, duration, thumb, plays, wide, countText)
     }
 
     private fun runs(col: JSONObject?): List<JSONObject>? {

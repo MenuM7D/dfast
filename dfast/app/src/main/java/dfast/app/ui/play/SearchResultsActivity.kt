@@ -623,12 +623,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         // a reply with no row container is what the empty Songs chip looked like on device: the params and the head of
         // the body are the only way to tell a different request from a different answer, so both go to the log
-        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q code=${dfast.app.util.MusicSearch.lastResponseCode} params=${params.ifEmpty { "none" }} len=${body.toString().length} body=${body.toString().take(1200)}")
+        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q code=${dfast.app.util.MusicSearch.lastResponseCode} params=${params.ifEmpty { "none" }} hl=${java.util.Locale.getDefault().language} gl=US cv=${dfast.app.util.MusicSearch.CLIENT_VERSION} len=${body.toString().length} body=${body.toString().take(1200)}")
         android.util.Log.d("DFastMusic", "innertube q=$q items=$carried rows=${rows.size}")
         return rows.map { r ->
             StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                 if (r.wide) wideVideos.add(r.videoId)
-                it.uploaderName = r.artist
+                // the count phrase the reply wrote keeps the service's own word (مشاهدة) but its digits go through the
+                // Arabic converter: a Latin numeral beside an Arabic word is the one number on the screen we left unconverted
+                it.uploaderName = listOf(r.artist, arNum(r.countText)).filter { x -> x.isNotEmpty() }.joinToString(" · ")
                 it.duration = r.duration.split(":").mapNotNull { x -> x.toLongOrNull() }.fold(0L) { a, x -> a * 60 + x }
                 it.viewCount = r.plays
                 if (r.thumb.isNotEmpty()) runCatching { it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(r.thumb, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM)) }

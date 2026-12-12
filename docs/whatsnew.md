@@ -1,4 +1,4 @@
-<!-- whatsnew-for: 1.0.5.11-beta -->
+<!-- whatsnew-for: 1.0.5.12-beta -->
 <!-- whatsnew:ar -->
 - تبويب الموسيقى صار يعرض شرائح يوتيوب ميوزيك نفسها: الأغاني والفيديوهات والفنانون، وكل شريحة ترشّح النتائج بالطريقة التي ترشّح بها الخدمة نفسها.
 - تبويب ساوند كلاود صار يعرض قائمة ساوند كلاود نفسها: الكل والمقاطع وقوائم التشغيل وأشخاص، وكل واحدة تعرض نوعها من النتائج.
@@ -6,6 +6,7 @@
 - صور الفنانين في تبويب الموسيقى صارت تظهر من الرد نفسه بدل دائرة فارغة.
 - الأرقام التي نكتبها في التطبيق بالعربية صارت أرقامًا عربية: الآلاف بألف والملايين بمليون.
 - صفوف الفيديو في تبويب الموسيقى صارت تعرض مدة المقطع، وصورتها تظهر بعرضها الكامل بدل شريط أسود أعلاها وأسفلها.
+- عدّاد المشاهدات في تبويب الموسيقى صار بأرقام عربية مثل بقية الأرقام على الشاشة.
 - يوتيوب كما هو: لم يتغير شكله ولا ترتيبه ولا سلوكه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
@@ -15,5 +16,6 @@
 - Artist pictures in the Music tab now come from the reply itself instead of an empty circle.
 - Numbers the app writes in Arabic are Arabic-Indic now: thousands as ألف, millions as مليون.
 - Video rows in the Music tab now show the clip's length, and their picture keeps its full width instead of black bars above and below.
+- The view count on a Music tab row now draws Arabic-Indic numerals like every other number on the screen.
 - YouTube is unchanged: same shape, same order, same behaviour.
 <!-- /whatsnew -->
