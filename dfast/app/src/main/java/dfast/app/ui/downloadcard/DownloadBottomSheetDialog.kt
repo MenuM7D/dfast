@@ -1074,6 +1074,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 LedChartView.Col(l.label, compactSize(l.bytes, l.approx), frac, l.tag)
             }
             view.findViewById<LedChartView>(R.id.qk_chart).setColumns(cols, lvlIndex)
+            // one column that looks like a button is worse than no chart: hold the loading state until the real formats are in
+            val chartReady = !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") }))
+            view.findViewById<View>(R.id.qk_chart)?.visibility = if (chartReady) View.VISIBLE else View.INVISIBLE
 
             val lv = levels.getOrNull(lvlIndex)
             view.findViewById<View>(R.id.qk_download)?.apply { isEnabled = lv != null; alpha = if (lv != null) 1f else 0.5f }

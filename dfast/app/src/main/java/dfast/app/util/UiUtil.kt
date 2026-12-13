@@ -2225,7 +2225,8 @@ object UiUtil {
             errDialog.setNeutralButton(context.getString(R.string.get_cookies)) { d: DialogInterface?, _ : Int ->
                 cookieFetch()
             }
-        }else if (continueAnyway) {
+        }else if (continueAnyway && !protected) {
+            // a proven-protected track can never continue: offering the button there would only close the message and do nothing
             errDialog.setNeutralButton(R.string.continue_anyway) {d: DialogInterface?, _:Int ->
                 continued()
             }
