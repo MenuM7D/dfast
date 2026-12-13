@@ -1208,6 +1208,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private val chanYt get() = chanSvc.serviceId == ServiceList.YouTube.serviceId
     private val chanHomeKeys get() = dfast.app.util.extractors.newpipe.Services.homeKeys(chanSvc)
     private val chanTabs = ArrayList<ChanTab>()
+    /** the music client's carousels for this channel: a Topic channel's albums exist only in that answer */
+    private var chanMusic: List<dfast.app.util.ChanMusicHome.Shelf> = emptyList()
+    /** true once the music answer has arrived or was not asked for, so Home can tell "empty" from "still loading" */
+    private var chanMusicDone = false
     private var chanSel = 0
     private var chanPills: LinearLayout? = null
     private var chanBody: LinearLayout? = null
@@ -1260,8 +1264,37 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
             buildChannelFrame(info)
             selectChanTab(0)
+            loadChanMusic(info)
             // the Shows tab is read from YouTube's own browse response, so it only exists for YouTube
             if (chanYt) probeShows(info, my)
+        }
+    }
+
+    /**
+     * Home asks the music client for this channel once.
+     *
+     * A Topic channel's albums and singles are only in the music client's answer, so without this its Home tab has
+     * nothing to draw at all. It is additive: every channel keeps the page it draws today, and this only fills a Home
+     * that would otherwise be empty.
+     */
+    private fun loadChanMusic(info: ChannelInfo) {
+        chanMusic = emptyList()
+        chanMusicDone = false
+        val id = runCatching { info.id }.getOrNull().orEmpty()
+        if (!chanYt || !id.startsWith("UC")) {
+            chanMusicDone = true
+            return
+        }
+        val my = job
+        val lang = java.util.Locale.getDefault().language
+        lifecycleScope.launch {
+            val shelves = withContext(Dispatchers.IO) {
+                runCatching { dfast.app.util.ChanMusicHome.browse(id, lang) }.getOrNull()
+            }.orEmpty()
+            if (my != job) return@launch
+            chanMusic = shelves
+            chanMusicDone = true
+            if (chanTabs.getOrNull(chanSel)?.isHome == true) renderChanHome()
         }
     }
 
@@ -1516,6 +1549,35 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return tv
     }
 
+    /** a music shelf's own heading, in the service's words */
+    private fun musicShelfTitle(t: String): View = TextView(this).apply {
+        text = t; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(OrbitColors.ink(context)); setPadding(dp(16), dp(14), dp(16), dp(6))
+        textDirection = android.view.View.TEXT_DIRECTION_LOCALE
+        textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
+    }
+
+    /**
+     * One entry of a music shelf: a video plays, a playlist opens as a playlist, an album opens as a music search for
+     * itself, because this app has no album page and a tap that does nothing would be worse than a search that lands.
+     */
+    private fun musicShelfRow(it: dfast.app.util.ChanMusicHome.Item): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
+        row.addView(image(fixUrl(it.thumb), 64, 64, false), LinearLayout.LayoutParams(dp(64), dp(64)))
+        row.addView(texts(it.title, it.subtitle, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.setOnClickListener {
+            when {
+                it.watchUrl.isNotEmpty() -> {
+                    val ref = MediaRef(it.watchUrl, it.title, it.subtitle, it.thumb, "", audio = true)
+                    startActivity(PlayerActivity.intent(this, ref, listOf(ref)))
+                }
+                it.playlistUrl.isNotEmpty() -> startActivity(playlistIntent(this, it.playlistUrl, it.title, audio = true))
+                else -> startActivity(intent(this, (it.title + " " + it.subtitle).trim(), "ytsearchmusic"))
+            }
+        }
+        return row
+    }
+
     /** Home: one shelf per tab the service really has, in that service's own order, from the real first pages. */
     private fun renderChanHome() {
         val body = chanBody ?: return
@@ -1540,9 +1602,25 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 }
             }
         }
+        // the music client's carousels, drawn only when the page itself drew nothing: a Topic channel's albums and
+        // singles live only there, and an ordinary channel keeps exactly the Home it has today
+        if (!any && chanMusic.isNotEmpty()) {
+            for (sh in chanMusic) {
+                if (sh.items.isEmpty()) continue
+                any = true
+                if (sh.title.isNotEmpty()) body.addView(musicShelfTitle(sh.title))
+                for (i in 0 until minOf(5, sh.items.size)) body.addView(musicShelfRow(sh.items[i]))
+            }
+        }
         val pending = chanTabs.any { it.homeSource && (it.loading || !it.loaded) && !it.failed }
         if (pending) body.addView(statusLine("\u2026"))
-        else if (!any) body.addView(statusLine(getString(R.string.o_no_results)))
+        else if (!any && chanMusicDone) {
+            // Home must never open on nothing: when it has nothing to draw and the channel has another tab, stand
+            // there instead of showing an empty first tab
+            val other = chanTabs.indexOfFirst { !it.isHome }
+            if (other > 0) { selectChanTab(other); return }
+            body.addView(statusLine(getString(R.string.o_no_results)))
+        }
     }
     companion object {
         /** [engine] lets a search follow the tab he is on; without it this behaves exactly as before. */
