@@ -275,7 +275,7 @@ object MusicSearch {
     private val countRe = Regex("""^[\d\u0660-\u0669][\d\u0660-\u0669.,\u066B]*[\s\u00A0]*(K|M|B|ألف|مليون|مليار)?[\s\u00A0]*(plays|views|مشاهدة|مشاهدات|استماع|استماعات)$""", RegexOption.IGNORE_CASE)
 
     /** true when the text already ends in a count phrase, so a row does not print the same count twice */
-    fun carriesCount(text: String): Boolean = countRe.containsMatchIn(text.trim())
+    fun carriesCount(text: String): Boolean = text.split('\u00B7', '\u2022').any { countRe.matches(it.trim()) }
 
     /** "266K plays" -> 266000, "2.5K plays" -> 2500, "1.2M views" -> 1200000, anything else -> 0. */
     fun playsCount(text: String): Long {
