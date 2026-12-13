@@ -609,6 +609,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     it.duration = si.duration
                     it.thumbnails = si.thumbnails
                 })
+            }.getOrDefault(emptyList())
         }
         playlistUrl?.let { pu ->
             // the page answers with lockupViewModel rows now, which the bundled extractor's playlist parser does not
