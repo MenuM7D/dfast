@@ -1,8 +1,8 @@
 {
   "active": 0,
-  "next_index": 1,
-  "org_id": "d6517ca8-306e-4475-9731-da62096c2c2b",
-  "user_email": "mm3877464@gmail.com",
+  "next_index": 2,
+  "org_id": "e6042adb-9154-4ea6-a044-43671e731dfa",
+  "user_email": "revly1@pmtland.site",
   "sessions": [
     {
       "auto_git_branch_enabled": true,
@@ -20,28 +20,46 @@
       "screen_height": 2400,
       "device_ready": true,
       "started_at": "2026-12-05T16:25:30.349604911+02:00",
-      "last_activity": "2026-12-05T16:25:30.349604911+02:00",
+      "last_activity": "2026-12-13T21:20:51.870961959+02:00",
       "idle_timeout": 900000000000
-    }
-  ],
-  "ended_sessions": [
+    },
     {
-      "index": 0,
-      "session_id": "0b6b8b22-2c8e-4241-ae9f-1ad9e4a43c77",
-      "workflow_run_id": "7b2cfc86-50c3-4f21-ab01-c81f3e6082f6",
+      "auto_git_branch_enabled": true,
+      "build_id": "9c5fa805-5133-490b-8a37-8849cf59568a",
+      "branch_id": "15ca5681-318f-42b2-ad4e-b9c9e2783087",
+      "branch_name": "music-results-probe",
+      "index": 1,
+      "session_id": "e77c1ed4-e06a-400a-b92b-0099fa9c03c7",
+      "workflow_run_id": "cea7c84f-f786-409d-81f8-12a5baed8345",
+      "trace_id": "270e80f629ccad698545aa91ffcb0a39",
+      "worker_base_url": "https://cog-own-01a270d9b85f73e1bb859274f53a7967.revyl.ai",
+      "viewer_url": "https://app.revyl.ai/sessions/e77c1ed4-e06a-400a-b92b-0099fa9c03c7",
       "platform": "android",
-      "ended_at": "2026-12-05T14:16:00.838139Z",
-      "reason": "stopped",
-      "idle_timeout_seconds": 900
+      "device_model": "Pixel 7",
+      "os_version": "Android 14",
+      "screen_width": 1080,
+      "screen_height": 2400,
+      "device_ready": true,
+      "started_at": "2026-12-13T21:21:13.551956171+02:00",
+      "last_activity": "2026-12-13T21:21:13.551956171+02:00",
+      "idle_timeout": 900000000000
     }
   ],
   "started_here": [
     {
       "session_id": "8dd3dbbd-d49d-4a65-bbb5-84722dd305cf",
       "workflow_run_id": "605e4e8d-d9ac-4d8e-b5b8-8fa2c961211b"
+    },
+    {
+      "session_id": "e77c1ed4-e06a-400a-b92b-0099fa9c03c7",
+      "workflow_run_id": "cea7c84f-f786-409d-81f8-12a5baed8345"
     }
   ],
   "selected": {
+    "session_id": "e77c1ed4-e06a-400a-b92b-0099fa9c03c7",
+    "workflow_run_id": "cea7c84f-f786-409d-81f8-12a5baed8345"
+  },
+  "last_untargeted": {
     "session_id": "8dd3dbbd-d49d-4a65-bbb5-84722dd305cf",
     "workflow_run_id": "605e4e8d-d9ac-4d8e-b5b8-8fa2c961211b"
   }

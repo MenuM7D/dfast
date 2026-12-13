@@ -587,6 +587,19 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // a pasted watch link that also carries list= is the video that was pasted: ask for the video alone, the
             // same normalisation the playlist and video routes already do, so the row opens the video and not a list
             val target = if (engine == "ytsearch") dfast.app.util.PastedLink.withoutPlaylist(direct) else direct
+            // our own reader first, the extractor behind it: the extractor's surface answers some networks with nothing
+            if (engine == "ytsearch") {
+                val id = dfast.app.util.UrlIds.of(target)
+                val own = if (id.isEmpty()) null else dfast.app.util.YtVideoInfo.load(id, java.util.Locale.getDefault().language)
+                if (own != null) return listOf(StreamInfoItem(ServiceList.YouTube.serviceId, own.watchUrl, own.title,
+                    org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
+                    it.uploaderName = own.author
+                    it.duration = own.seconds
+                    if (own.thumb.isNotEmpty()) runCatching {
+                        it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(own.thumb, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM))
+                    }
+                })
+            }
             return runCatching {
                 val si = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(target)
                 listOf(StreamInfoItem(ServiceList.YouTube.serviceId,
