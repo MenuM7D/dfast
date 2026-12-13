@@ -1572,7 +1572,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     startActivity(PlayerActivity.intent(this, ref, listOf(ref)))
                 }
                 it.playlistUrl.isNotEmpty() -> startActivity(playlistIntent(this, it.playlistUrl, it.title, audio = true))
-                else -> startActivity(intent(this, (it.title + " " + it.subtitle).trim(), "ytsearchmusic"))
+                else -> startActivity(SearchResultsActivity.intent(this, (it.title + " " + it.subtitle).trim(), "ytsearchmusic"))
             }
         }
         return row
