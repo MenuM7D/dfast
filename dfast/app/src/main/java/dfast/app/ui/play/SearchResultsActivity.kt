@@ -592,7 +592,6 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 val id = dfast.app.util.UrlIds.of(target)
                 val own = if (id.isEmpty()) null else dfast.app.util.YtVideoInfo.load(id, java.util.Locale.getDefault().language)
                 // logged so a frame and its logcat together say which reader answered for a pasted video
-                android.util.Log.d("DFastPasted", "watch id=$id own=${if (own == null) "null" else own.title} url=$target")
                 if (own != null) return listOf(StreamInfoItem(ServiceList.YouTube.serviceId, own.watchUrl, own.title,
                     org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                     it.uploaderName = own.author
@@ -604,14 +603,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
             return runCatching {
                 val si = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(target)
-                android.util.Log.d("DFastPasted", "extractor url=$target name=${si.name}")
                 listOf(StreamInfoItem(ServiceList.YouTube.serviceId,
                     if (engine == "ytsearch") dfast.app.util.PastedLink.withoutPlaylist(si.url) else si.url, si.name, si.streamType).also {
                     it.uploaderName = si.uploaderName
                     it.duration = si.duration
                     it.thumbnails = si.thumbnails
                 })
-            }.onFailure { android.util.Log.d("DFastPasted", "extractor failed url=$target ${it.javaClass.simpleName}: ${it.message}") }.getOrDefault(emptyList())
         }
         playlistUrl?.let { pu ->
             // the page answers with lockupViewModel rows now, which the bundled extractor's playlist parser does not
