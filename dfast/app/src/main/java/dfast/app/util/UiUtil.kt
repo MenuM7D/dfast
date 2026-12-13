@@ -2214,7 +2214,9 @@ object UiUtil {
         // stated in plain language and the raw line stays one tap away behind Copy log
         val errDialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.failed_download)
-            .setMessage(if (protected) context.getString(R.string.o_download_protected) else context.getString(R.string.error_updating_formats))
+            // a non-protected failure carries the title only: any second sentence we could write here can contradict
+            // what the sheet behind it already shows (formats present, a solid Download now), and the real line is in Copy log
+            .setMessage(if (protected) context.getString(R.string.o_download_protected) else null)
 
         errDialog.setPositiveButton(R.string.copy_log, null)
 
