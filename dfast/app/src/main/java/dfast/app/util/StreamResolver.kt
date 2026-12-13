@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
 object StreamResolver {
     private const val TTL_MS = 25 * 60_000L
     private const val PATIENCE_MS = 9_000L
-    private class Entry(val urls: List<String>, val at: Long)
+    private class Entry(val urls: List<String>, val at: Long, val via: String = "")
     private val cache = ConcurrentHashMap<String, Entry>()
     private fun key(url: String, audioOnly: Boolean) = (if (audioOnly) "a|" else "v|") + url
 
@@ -151,8 +151,14 @@ object StreamResolver {
     suspend fun resolve(ctx: Context, url: String, audioOnly: Boolean, newPipeForAll: Boolean, skipNewPipe: Boolean = false, progressive: Boolean = false, pairAudioTier: String = PlayQuality.AUTO): List<String> {
         // a song opened at a chosen quality is cached apart from the auto pick, so changing the setting or the network never serves the wrong stream
         val tq = if (audioOnly) PlayQuality.audioTier(ctx) else pairAudioTier
-        val k = (if (tq != PlayQuality.AUTO) "q$tq" else "") + key(url, audioOnly) + (if (progressive) "|p" else if (skipNewPipe) "|y" else "")
-        cache[k]?.let { if (SystemClock.elapsedRealtime() - it.at < TTL_MS) { StartupTrace.mark("resolve-end", "cache"); return it.urls } }
+        val k = (if (tq != PlayQuality.AUTO) "q$tq" else "") + key(url, audioOnly) + (if (progressive) "|p" else "")
+        cache[k]?.let {
+            // one entry per stream, not one per path: a play that must skip NewPipe may reuse an entry only
+            // when yt-dlp produced it, so a NewPipe link that did not play is never served to it
+            if (SystemClock.elapsedRealtime() - it.at < TTL_MS && (!skipNewPipe || it.via.startsWith("ytdlp"))) {
+                StartupTrace.mark("resolve-end", "cache"); return it.urls
+            }
+        }
         StartupTrace.mark("resolve-start")
         val app = ctx.applicationContext
         val scope = CoroutineScope(Dispatchers.IO) // detached: a slow NewPipe call can be abandoned without blocking us
@@ -186,7 +192,7 @@ object StreamResolver {
         }
         if (urls.isNotEmpty() && via.startsWith("ytdlp") && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
         StartupTrace.mark("resolve-end", via.ifEmpty { "failed" })
-        if (urls.isNotEmpty()) cache[k] = Entry(urls, SystemClock.elapsedRealtime())
+        if (urls.isNotEmpty()) cache[k] = Entry(urls, SystemClock.elapsedRealtime(), via)
         return urls
     }
 }
