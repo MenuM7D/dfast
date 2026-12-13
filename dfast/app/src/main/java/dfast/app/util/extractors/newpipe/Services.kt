@@ -31,6 +31,13 @@ object Services {
         return host.endsWith("youtube.com") || host.endsWith("youtu.be") || host.endsWith("soundcloud.com") || host.endsWith("snd.sc")
     }
 
+    /** Hosts where NewPipe has not answered inside PATIENCE_MS: there yt-dlp starts at the same moment. */
+    fun newPipeSlow(url: String?): Boolean {
+        val u = url.orEmpty().trim().lowercase()
+        val host = if (u.contains("://")) u.substringAfter("://").substringBefore('/').substringBefore('?') else ""
+        return host.endsWith("soundcloud.com") || host.endsWith("snd.sc")
+    }
+
     /** Tabs whose first page the channel Home is composed from, in the order Home draws them. */
     fun homeKeys(service: StreamingService): List<String> =
         if (service.serviceId == ServiceList.YouTube.serviceId) listOf("videos", "shorts", "playlists")

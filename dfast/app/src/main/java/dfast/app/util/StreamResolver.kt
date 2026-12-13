@@ -163,7 +163,10 @@ object StreamResolver {
             val np = scope.async {
                 runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
             }
-            val r = withTimeoutOrNull(PATIENCE_MS) { np.await() }
+            // on a host NewPipe has never answered for inside our patience, do not sit out the wait:
+            // start yt-dlp at the same moment and take the first answer, so the fallback costs no extra
+            val slowHost = Services.newPipeSlow(url)
+            val r = if (slowHost) null else withTimeoutOrNull(PATIENCE_MS) { np.await() }
             if (!r.isNullOrEmpty()) { urls = r; via = "newpipe" }
             else if (r == null) {
                 // slow, not failed: ask yt-dlp as well, first answer wins
