@@ -28,51 +28,51 @@ object MusicSearch {
     private const val SESSION_PREFS = "dfast_music_session"
     private const val KEY_VISITOR = "visitor_data"
 
-    /** the request headers of the last search, so an empty answer can be compared with a call that works */
-    @Volatile var lastRequestHeaders: String = ""
-
-    /**
-     * The chips YouTube Music draws on its search page carry the search filter in an InnerTube params string.
-     * They were read off the live page's own chips (2026-12-13) from each chip's navigationEndpoint.searchEndpoint,
-     * so a chip sends the filter the service itself sends instead of a guess:
-     *   Songs               EgWKAQIIAWoOEAQQBRAKEAMQCRAOEBA=
-     *   Videos              EgWKAQIQAWoOEAQQBRAKEAMQCRAOEBA=
-     *   Albums              EgWKAQIYAWoOEAQQBRAKEAMQCRAOEBA=
-     *   Artists             EgWKAQIgAWoOEAQQBRAKEAMQCRAOEBA=
-     *   Episodes            EgWKAQJIAWoOEAQQBRAKEAMQCRAOEBA=
-     *   Community playlists EgeKAQQoAEABag4QBBAFEAoQAxAJEA4QEA==
-     *   Featured playlists  EgeKAQQoADgBag4QBBAFEAoQAxAJEA4QEA==
-     * An empty [params] is the no-chip search, which is the baseline this was captured against.
-     */
-    /**
-     * The three chips the Music tab ships, with the filter each one really sends.
-     *
-     * Read off the live page's own chips on 2026-12-13 (each chip's navigationEndpoint.searchEndpoint.params).
-     * The strings this replaced carried one extra value and a different order of the rest, so the service was
-     * answering a filter the page no longer sends; a stale filter is one of the reasons the shelf came back as a
-     * different list than the one the site draws for the same query.
-     */
-    const val SONGS = "EgWKAQIIAWoOEAQQBRAKEAMQCRAOEBA="
+    // Exact filter bytes captured on the signed-out Music site for these two chips.
+    const val SONGS = "EgWKAQIIAWoSEAUQChADEAQQCRAOEBUQEBAR"
+    const val ARTISTS = "EgWKAQIgAWoSEAUQChADEAQQCRAOEBUQEBAR"
     const val VIDEOS = "EgWKAQIQAWoOEAQQBRAKEAMQCRAOEBA="
-    const val ARTISTS = "EgWKAQIgAWoOEAQQBRAKEAMQCRAOEBA=="
+    private const val FILTER_CLIENT_VERSION = "1.20261208.11.00"
+    private const val FILTER_CLIENT_HEADER = "67"
+    internal fun usesSiteFilter(params: String) = params == SONGS || params == ARTISTS
 
-    /** name, channel id ("UC...") and avatar for the Artists chip; the channel page opens the id unchanged. */
-    fun parseArtists(root: JSONObject): List<Triple<String, String, String>> = renderers(root).mapNotNull { r ->
+    data class ArtistAction(val label: String, val playlistId: String = "", val params: String = "")
+    data class Artist(val name: String, val id: String, val thumb: String, val actions: List<ArtistAction> = emptyList())
+
+    fun parseArtists(root: JSONObject): List<Artist> = renderers(root).mapNotNull { r ->
         val name = runs(r.optJSONArray("flexColumns")?.optJSONObject(0))?.firstOrNull()?.optString("text")?.trim().orEmpty()
-        val id = r.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
+        val browse = r.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")
+        val type = browse?.optJSONObject("browseEndpointContextSupportedConfigs")
+            ?.optJSONObject("browseEndpointContextMusicConfig")?.optString("pageType")
+        val id = browse?.optString("browseId").orEmpty()
         // the artist row carries its avatar in the same thumbnail slot a song row uses; read it here or the row
         // draws an empty circle beside a name that came through fine
         val thumbs = r.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
             ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
         val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1)?.optString("url").orEmpty()
-        if (name.isEmpty() || !id.startsWith("UC")) null else Triple(name, id, thumb)
+        if (type != "MUSIC_PAGE_TYPE_ARTIST" || name.isEmpty() || !id.startsWith("UC")) return@mapNotNull null
+        val menu = r.optJSONObject("menu")?.optJSONObject("menuRenderer")?.optJSONArray("items")
+        val actions = (0 until (menu?.length() ?: 0)).mapNotNull action@{ index ->
+            val item = menu?.optJSONObject(index)?.optJSONObject("menuNavigationItemRenderer") ?: return@action null
+            val label = item.optJSONObject("text")?.optJSONArray("runs")?.optJSONObject(0)?.optString("text").orEmpty()
+            if (label.isBlank()) return@action null
+            val nav = item.optJSONObject("navigationEndpoint") ?: return@action null
+            val playlist = nav.optJSONObject("watchPlaylistEndpoint")
+            val playlistId = playlist?.optString("playlistId").orEmpty()
+            when {
+                playlistId.isNotBlank() -> ArtistAction(label, playlistId, playlist?.optString("params").orEmpty())
+                nav.has("shareEntityEndpoint") -> ArtistAction(label)
+                else -> null
+            }
+        }
+        Artist(name, id, thumb, actions)
     }
 
-    private fun clientContext(language: String, visitor: String): JSONObject = JSONObject().put(
+    private fun clientContext(language: String, visitor: String, siteFilter: Boolean = false): JSONObject = JSONObject().put(
         "client",
         JSONObject()
             .put("clientName", CLIENT)
-            .put("clientVersion", CLIENT_VERSION)
+            .put("clientVersion", if (siteFilter) FILTER_CLIENT_VERSION else CLIENT_VERSION)
             .put("hl", language.ifEmpty { "en" })
             .put("gl", "US")
             // the id the service issued us travels inside the client context, which is where InnerTube reads it. With
@@ -81,9 +81,28 @@ object MusicSearch {
     )
 
     fun requestBody(query: String, language: String, params: String = "", visitor: String = ""): JSONObject = JSONObject()
-        .put("context", clientContext(language, visitor))
+        .put("context", searchContext(language, visitor, usesSiteFilter(params)))
         .put("query", query)
         .apply { if (params.isNotEmpty()) put("params", params) }
+        .apply { if (usesSiteFilter(params)) put("inlineSettingStatus", "INLINE_SETTING_STATUS_ON") }
+
+    private fun searchContext(language: String, visitor: String, siteFilter: Boolean) =
+        clientContext(language, visitor, siteFilter).apply {
+            if (siteFilter) put("request", JSONObject().put("useSsl", true))
+        }
+
+    private fun sendSearchBody(conn: java.net.HttpURLConnection, body: JSONObject, siteFilter: Boolean) {
+        val bytes = body.toString().toByteArray(Charsets.UTF_8)
+        if (siteFilter) java.util.zip.GZIPOutputStream(conn.outputStream).use { it.write(bytes) }
+        else conn.outputStream.use { it.write(bytes) }
+    }
+
+    private fun setFilterHeaders(conn: java.net.HttpURLConnection, siteFilter: Boolean) {
+        if (!siteFilter) return
+        conn.setRequestProperty("X-YouTube-Client-Name", FILTER_CLIENT_HEADER)
+        conn.setRequestProperty("X-YouTube-Client-Version", FILTER_CLIENT_VERSION)
+        conn.setRequestProperty("Content-Encoding", "gzip")
+    }
 
     /** every row container the body carries, playable or not: this is what separates "no matches" from "shape changed" */
     fun itemCount(root: JSONObject): Int = renderers(root).size
@@ -99,7 +118,10 @@ object MusicSearch {
      * with its own artwork, a type line and its artist. The Songs shelf carries no such card, so this only answers for
      * the no-chip view, which is the view the tab opens on.
      */
-    data class MusicCard(val title: String, val subtitle: String, val videoId: String, val thumb: String)
+    data class MusicCard(
+        val title: String, val subtitle: String, val videoId: String, val thumb: String,
+        val artistId: String = "", val actions: List<ArtistAction> = emptyList(), val preview: List<MusicRow> = emptyList()
+    )
 
     fun parseCard(root: JSONObject): MusicCard? {
         var found: JSONObject? = null
@@ -127,7 +149,24 @@ object MusicSearch {
         val thumbs = card.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
             ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
         val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1).optString("url")
-        return MusicCard(title, sub, videoId, thumb)
+        val browse = card.optJSONObject("onTap")?.optJSONObject("browseEndpoint")
+        val artistId = browse?.takeIf {
+            it.optJSONObject("browseEndpointContextSupportedConfigs")?.optJSONObject("browseEndpointContextMusicConfig")
+                ?.optString("pageType") == "MUSIC_PAGE_TYPE_ARTIST"
+        }?.optString("browseId")?.takeIf { it.startsWith("UC") }.orEmpty()
+        val buttons = card.optJSONArray("buttons")
+        val actions = (0 until (buttons?.length() ?: 0)).mapNotNull { i ->
+            val b = buttons?.optJSONObject(i)?.optJSONObject("buttonRenderer") ?: return@mapNotNull null
+            val ep = b.optJSONObject("command")?.optJSONObject("watchPlaylistEndpoint") ?: return@mapNotNull null
+            val label = b.optJSONObject("text")?.optJSONArray("runs")?.optJSONObject(0)?.optString("text").orEmpty()
+            val id = ep.optString("playlistId")
+            if (label.isBlank() || id.isBlank()) null else ArtistAction(label, id, ep.optString("params"))
+        }
+        val contents = card.optJSONArray("contents")
+        val preview = (0 until (contents?.length() ?: 0)).mapNotNull { i ->
+            contents?.optJSONObject(i)?.optJSONObject("musicResponsiveListItemRenderer")?.let(::row)
+        }.take(3)
+        return MusicCard(title, sub, videoId, thumb, artistId, actions, preview)
     }
 
     /**
@@ -164,7 +203,7 @@ object MusicSearch {
     }
 
     /** Blocking: POST the anonymous music search and return the body, or null when the call itself failed. Call off the main thread. */
-    fun search(query: String, language: String, timeoutMs: Int = 12_000, params: String = "", visitor: String = ""): JSONObject? = try {
+    fun search(query: String, language: String, timeoutMs: Int = 12_000, params: String = "", visitor: String = "", trace: ((String) -> Unit)? = null): JSONObject? = try {
         val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true
         conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
@@ -173,11 +212,23 @@ object MusicSearch {
         conn.setRequestProperty("User-Agent", UA)
         // the same id travels in the header as well as in the client context: the web client sends both
         if (visitor.isNotEmpty()) conn.setRequestProperty("X-Goog-Visitor-Id", visitor)
-        // read before the body is written, because asking a connected connection for its properties throws
-        lastRequestHeaders = conn.requestProperties.entries.joinToString(", ") { e -> e.key + ": " + e.value.firstOrNull().orEmpty() }
-        conn.outputStream.use { it.write(requestBody(query, language, params, visitor).toString().toByteArray()) }
-        lastResponseCode = conn.responseCode
-        if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
+        val siteFilter = usesSiteFilter(params)
+        setFilterHeaders(conn, siteFilter)
+        val description = trace?.let {
+            val visitorMark = if (visitor.isEmpty()) "absent" else java.security.MessageDigest.getInstance("SHA-256")
+                .digest(visitor.toByteArray(Charsets.UTF_8)).take(6).joinToString("") { byte -> "%02x".format(byte.toInt() and 255) }
+            val headerFields = conn.requestProperties.entries.joinToString("; ") { (name, values) ->
+                "$name=${if (name.equals("X-Goog-Visitor-Id", true)) "sha256:$visitorMark" else values.joinToString(", ")}"
+            }
+            "${conn.requestMethod} ${conn.url}\nHeaders set by app: $headerFields\n" +
+                "Body client: $CLIENT ${if (siteFilter) FILTER_CLIENT_VERSION else CLIENT_VERSION} hl=${language.ifEmpty { "en" }} gl=US vis=$visitorMark"
+        }
+        if (description != null) trace?.invoke(description)
+        sendSearchBody(conn, requestBody(query, language, params, visitor), siteFilter)
+        val status = conn.responseCode
+        lastResponseCode = status
+        if (description != null) trace?.invoke("HTTP $status | $description")
+        if (status in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
     } catch (e: Exception) {
         null
     }
@@ -209,7 +260,7 @@ object MusicSearch {
     }
 
     /** Blocking: ask for the page a continuation token names. Call off the main thread. */
-    fun searchMore(token: String, language: String, visitor: String, timeoutMs: Int = 12_000): JSONObject? = try {
+    fun searchMore(token: String, language: String, visitor: String, timeoutMs: Int = 12_000, siteFilter: Boolean = false): JSONObject? = try {
         val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true
         conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
@@ -217,8 +268,9 @@ object MusicSearch {
         conn.setRequestProperty("Origin", "https://music.youtube.com")
         conn.setRequestProperty("User-Agent", UA)
         if (visitor.isNotEmpty()) conn.setRequestProperty("X-Goog-Visitor-Id", visitor)
-        val body = JSONObject().put("context", clientContext(language, visitor)).put("continuation", token)
-        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        setFilterHeaders(conn, siteFilter)
+        val body = JSONObject().put("context", searchContext(language, visitor, siteFilter)).put("continuation", token)
+        sendSearchBody(conn, body, siteFilter)
         if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
     } catch (e: Exception) {
         null
@@ -229,18 +281,17 @@ object MusicSearch {
      * [minRows] rows, in the service's own order, with no row repeated. A page that fails or carries nothing ends the
      * walk and keeps what already arrived, so a short list is drawn rather than an error.
      */
-    fun searchPaged(query: String, language: String, params: String, visitor: String, minRows: Int = 60, maxPages: Int = 4): List<MusicRow> {
-        val first = search(query, language, params = params, visitor = visitor) ?: return emptyList()
+    fun searchPaged(first: JSONObject, language: String, params: String, visitor: String, minRows: Int = 60, maxPages: Int = 4): List<MusicRow> {
         val out = ArrayList<MusicRow>()
         val seen = HashSet<String>()
         fun take(body: JSONObject) {
-            for (r in parse(body)) if (r.videoId.isNotEmpty() && seen.add(r.videoId)) out.add(r)
+            for (r in parse(body)) if (out.size < minRows && r.videoId.isNotEmpty() && seen.add(r.videoId)) out.add(r)
         }
         take(first)
         var token = nextToken(first)
         var pages = 0
         while (token.isNotEmpty() && out.size < minRows && pages < maxPages) {
-            val more = searchMore(token, language, visitor) ?: break
+            val more = searchMore(token, language, visitor, siteFilter = usesSiteFilter(params)) ?: break
             val before = out.size
             take(more)
             pages++

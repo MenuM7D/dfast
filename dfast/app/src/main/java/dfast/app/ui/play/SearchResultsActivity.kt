@@ -31,6 +31,7 @@ import dfast.app.ui.common.PlatformIndicator
 import dfast.app.receiver.ShareActivity
 import dfast.app.util.GoogleAccount
 import dfast.app.util.MediaRef
+import dfast.app.util.MusicSearch
 import dfast.app.util.OrbitColors
 import dfast.app.util.ThemeUtil
 import dfast.app.util.YtAccountApi
@@ -129,18 +130,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         musicSource = engine == "ytsearchmusic" || engine == "scsearch"
         // a pasted link belongs to its own service, so this page wears that service's clothes: the mark in
         // the field follows the link's host instead of whichever tab he searched on last
-        val typed = query.trim()
-        pastedLink = playlistUrl.isNullOrEmpty() && channelUrl.isNullOrEmpty() &&
-            (typed.startsWith("http") || android.util.Patterns.WEB_URL.matcher(typed).matches())
-        if (pastedLink) {
-            val host = runCatching { android.net.Uri.parse(typed).host ?: "" }.getOrDefault("")
-            engine = when {
-                host.contains("soundcloud.com") -> "scsearch"
-                host.contains("youtube.com") || host.contains("youtu.be") -> "ytsearch"
-                else -> engine
-            }
-            musicSource = engine == "ytsearchmusic" || engine == "scsearch"
-        }
+        applyPastedLink()
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_orbit); isFocusableInTouchMode = true }
 
         // search bar
@@ -163,10 +153,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     clearFocus(); root.requestFocus() // root takes the focus so the field does not grab it back
                 }
                 if (q.isNotEmpty()) {
+                    pastedAlbumIntent(this@SearchResultsActivity, q)?.let {
+                        startActivity(it)
+                        return@setOnEditorActionListener true
+                    }
                     pastedPlaylistIntent(this@SearchResultsActivity, q)?.let {
                         startActivity(it)
                         return@setOnEditorActionListener true
                     }
+                    // the field can change from a search to a pasted link, so load() re-reads which one this query is
                     query = q; load()
                     val app = applicationContext
                     // through the repository, like the home panel: a direct insert adds a second row for a query that
@@ -232,15 +227,6 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         chipRow = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
         chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }.fadeEdges()
         root.addView(chipScroll)
-        // developer mode only: the values a failed music call is judged by, on the screen, so a recording carries them
-        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false)) {
-            devLine = TextView(this).apply {
-                textSize = 10f; setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity))
-                setPadding(dp(12), dp(2), dp(12), dp(4))
-            }
-            root.addView(devLine)
-        }
-
         // sign-in banner (platform chips)
         banner = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL; visibility = View.GONE; setPadding(dp(14), dp(8), dp(10), dp(8))
@@ -300,7 +286,22 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         content.addView(suggestRecycler, FrameLayout.LayoutParams(-1, -1))
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
+        val screen = FrameLayout(this).apply { addView(root, FrameLayout.LayoutParams(-1, -1)) }
+        // A fixed-size sibling of the root cannot change measurement of the chips or results.
+        if (searchable && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false)) {
+            val panel = ScrollView(this).apply {
+                visibility = View.GONE
+                setBackgroundColor(OrbitColors.get(this@SearchResultsActivity, com.google.android.material.R.attr.colorSurface, OrbitColors.pill(this@SearchResultsActivity)))
+            }
+            devLine = TextView(this).apply {
+                textSize = 10f
+                setTextColor(OrbitColors.ink(this@SearchResultsActivity))
+                setPadding(dp(12), dp(4), dp(12), dp(4))
+            }
+            panel.addView(devLine)
+            screen.addView(panel, FrameLayout.LayoutParams(-1, dp(116), Gravity.BOTTOM).apply { bottomMargin = dp(30) })
+        }
+        setContentView(screen)
         // The window has to be opaque. While it was composited as a translucent window over black, every pixel of this
         // page came out multiplied by 0.9255: the page read #ECECEC instead of #FFFFFF and the selected chip read
         // (145,124,236) instead of (157,134,255). Proven with a probe that painted this root 0xFFFF0000: it sampled
@@ -521,6 +522,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun isWebChip() = chip == "google" || platformSites.any { it.first.lowercase() == chip }
 
     private fun load() {
+        // the query may have changed from words to a link in the field: the page wears the link's service and hides
+        // the chips for it, which used to be decided only once, at open
+        applyPastedLink()
         if (channelUrl != null) { startChannel(); return }
         val my = ++job
         if (playlistUrl == null && channelUrl == null && isWebChip()) { showWeb(); return }
@@ -529,15 +533,16 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         list.addView(TextView(this).apply { text = "…"; textSize = 22f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
         lifecycleScope.launch {
             musicFailure = false
-            val fetched = withContext(Dispatchers.IO) { runCatching { if (engine == "ytsearchmusic") fetchMusic(query) else fetch() } }
+            val fetched = withContext(Dispatchers.IO) { runCatching { if (engine == "ytsearchmusic") fetchMusic(query, my) else fetch() } }
             val items: List<InfoItem> = fetched.getOrDefault(emptyList())
-            musicFailure = engine == "ytsearchmusic" && fetched.isFailure
             val subIds = if (GoogleAccount.isSignedIn(this@SearchResultsActivity) && chip != "playlists")
                 withContext(Dispatchers.IO) { runCatching { YtAccountApi.listSubscriptions(this@SearchResultsActivity) }.getOrDefault(emptyList()) } else emptyList()
             downloadedIds = withContext(Dispatchers.IO) {
                 runCatching { dfast.app.database.DBManager.getInstance(this@SearchResultsActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
             }
             if (my != job) return@launch
+            musicFailure = engine == "ytsearchmusic" && fetched.isFailure
+            if (musicFailure) android.util.Log.w("DFastMusic", "Music search failed", fetched.exceptionOrNull())
             render(items)
         }
     }
@@ -553,6 +558,23 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private var musicFailure = false
 
+    /** true when the query is a link rather than words: it belongs to its own service, and one row is not a search */
+    private fun applyPastedLink(): Boolean {
+        val typed = query.trim()
+        pastedLink = playlistUrl.isNullOrEmpty() && channelUrl.isNullOrEmpty() &&
+            (typed.startsWith("http") || android.util.Patterns.WEB_URL.matcher(typed).matches())
+        if (pastedLink) {
+            val host = runCatching { android.net.Uri.parse(typed).host ?: "" }.getOrDefault("")
+            engine = when {
+                host.contains("soundcloud.com") -> "scsearch"
+                host.contains("youtube.com") || host.contains("youtu.be") -> "ytsearch"
+                else -> engine
+            }
+            musicSource = engine == "ytsearchmusic" || engine == "scsearch"
+        }
+        return pastedLink
+    }
+
     private fun fetch(): List<InfoItem> {
         NewPipeUtil(this)
         // each platform is searched by its own extractor service, the way its own app searches
@@ -562,9 +584,13 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         // results screen in the app; the old home list that used to show a pasted link is gone.
         val direct = query.trim()
         if (playlistUrl == null && channelUrl == null && (android.util.Patterns.WEB_URL.matcher(direct).matches() || direct.startsWith("http"))) {
+            // a pasted watch link that also carries list= is the video that was pasted: ask for the video alone, the
+            // same normalisation the playlist and video routes already do, so the row opens the video and not a list
+            val target = if (engine == "ytsearch") dfast.app.util.PastedLink.withoutPlaylist(direct) else direct
             return runCatching {
-                val si = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(direct)
-                listOf(StreamInfoItem(ServiceList.YouTube.serviceId, si.url, si.name, si.streamType).also {
+                val si = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(target)
+                listOf(StreamInfoItem(ServiceList.YouTube.serviceId,
+                    if (engine == "ytsearch") dfast.app.util.PastedLink.withoutPlaylist(si.url) else si.url, si.name, si.streamType).also {
                     it.uploaderName = si.uploaderName
                     it.duration = si.duration
                     it.thumbnails = si.thumbnails
@@ -667,9 +693,20 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      * fails a unit test instead of answering every query with nothing. Items in the body but no rows parsed is a
      * parser failure: it is thrown, logged, and drawn as a failure with a retry, never as "no results".
      */
-    private fun fetchMusic(q: String): List<InfoItem> {
+    private fun showMusicTrace(owner: Int, text: String) {
+        runOnUiThread {
+            if (owner != job || isDestroyed || engine != "ytsearchmusic") return@runOnUiThread
+            devLine?.let { line ->
+                line.text = text
+                (line.parent as? ScrollView)?.apply { visibility = View.VISIBLE; scrollTo(0, 0) }
+            }
+        }
+    }
+
+    private fun fetchMusic(q: String, owner: Int): List<InfoItem> {
+        val requestedChip = chip
         // each chip sends the filter YouTube Music itself sends; songs is the no-chip baseline behaviour
-        val params = when (chip) {
+        val params = when (requestedChip) {
             "videos" -> dfast.app.util.MusicSearch.VIDEOS
             "artists" -> dfast.app.util.MusicSearch.ARTISTS
             "songs" -> dfast.app.util.MusicSearch.SONGS
@@ -677,29 +714,31 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         // the id the service issued us: presented on every search so the request stops looking like a brand new client
         val visitor = dfast.app.util.MusicSearch.visitor()
-        val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language, params = params, visitor = visitor)
-            ?: throw IllegalStateException("music search: the request failed")
-        devLine?.let { d ->
-            val rows = dfast.app.util.MusicSearch.parse(body)
-            val first = rows.take(2).joinToString(" | ") { r -> r.title.take(18) + "/" + r.videoId.take(4) }
-            d.text = "q=$q chip=${chip.ifEmpty { "none" }} params=${params.ifEmpty { "none" }} code=${dfast.app.util.MusicSearch.lastResponseCode} vis=${visitor.take(6)} items=${dfast.app.util.MusicSearch.itemCount(body)} rows=${rows.size} first=$first"
+        val language = java.util.Locale.getDefault().language
+        var request = ""
+        val body = dfast.app.util.MusicSearch.search(q, language, params = params, visitor = visitor,
+            trace = if (devLine == null) null else { value -> request = value })
+        if (body == null) {
+            if (devLine != null) showMusicTrace(owner, request + "\nNo readable response")
+            throw IllegalStateException("music search: the request failed")
         }
-        if (chip == "artists") {
+        if (devLine != null) {
+            val rows = dfast.app.util.MusicSearch.parse(body)
+            val artists = if (requestedChip == "artists") " artists=" + dfast.app.util.MusicSearch.parseArtists(body).size else ""
+            showMusicTrace(owner, "q=$q chip=${requestedChip.ifEmpty { "none" }} params=${params.ifEmpty { "none" }}" +
+                " items=${dfast.app.util.MusicSearch.itemCount(body)} rows=${rows.size}$artists\n$request")
+        }
+        if (requestedChip == "artists") {
             val list = ArrayList<InfoItem>()
             dfast.app.util.MusicSearch.parseArtists(body).forEach { a ->
-                list.add(org.schabi.newpipe.extractor.channel.ChannelInfoItem(ServiceList.YouTube.serviceId,
-                    "https://www.youtube.com/channel/" + a.second, a.first).also {
+                list.add(MusicArtistItem(a).also {
                     // the avatar the reply carries, so the row shows the artist's picture instead of an empty circle
-                    if (a.third.isNotEmpty()) runCatching {
-                        it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(a.third, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM))
+                    if (a.thumb.isNotEmpty()) runCatching {
+                        it.thumbnails = listOf(org.schabi.newpipe.extractor.Image(a.thumb, 0, 0, org.schabi.newpipe.extractor.Image.ResolutionLevel.MEDIUM))
                     }
                 })
             }
             android.util.Log.d("DFastMusic", "innertube artists q=$q rows=${list.size}")
-            devLine?.let { d ->
-                val a = dfast.app.util.MusicSearch.parseArtists(body)
-                d.text = d.text.toString() + " artists=${a.size} ids=" + a.take(3).joinToString(",") { it.second.take(6) + "/" + it.first.take(12) }
-            }
             return list
         }
         wideVideos.clear()
@@ -708,15 +747,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         // the site keeps asking for the next page until the shelf holds sixty rows; the first answer carries twenty
         // and one continuation, so the rest of the shelf is read here rather than drawn as a single window
         val firstRows = dfast.app.util.MusicSearch.parse(body)
-        val paged = dfast.app.util.MusicSearch.searchPaged(q, java.util.Locale.getDefault().language, params, visitor)
+        val paged = dfast.app.util.MusicSearch.searchPaged(body, language, params, visitor)
         val rows = if (paged.size > firstRows.size) paged else firstRows
         if (rows.isEmpty() && carried > 0) {
             android.util.Log.e("DFastMusic", "parser failure q=$q items=$carried parsed=0")
             throw IllegalStateException("music search: parser failure, items=$carried parsed=0")
         }
-        // a reply with no row container is what the empty Songs chip looked like on device: the params and the head of
-        // the body are the only way to tell a different request from a different answer, so both go to the log
-        if (carried == 0) android.util.Log.d("DFastMusic", "innertube empty q=$q code=${dfast.app.util.MusicSearch.lastResponseCode} params=${params.ifEmpty { "none" }} hl=${java.util.Locale.getDefault().language} gl=US cv=${dfast.app.util.MusicSearch.CLIENT_VERSION} visitor=${visitor.take(16)} len=${body.toString().length} hdr=${dfast.app.util.MusicSearch.lastRequestHeaders} body=${body.toString().take(1200)}")
         android.util.Log.d("DFastMusic", "innertube q=$q items=$carried rows=${rows.size}")
         return rows.map { r ->
             StreamInfoItem(ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=" + r.videoId, r.title, org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
@@ -833,7 +869,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val queue = streams.map { MediaRef(it.url, it.name, it.uploaderName.removeSuffix(" - Topic"), thumbOf(it), fmtDur(it.duration), audioOrigin) }
         when (chip) {
             "playlists" -> if (playlistUrl == null) items.filterIsInstance<PlaylistInfoItem>().forEach { list.addView(playlistRow(it)) }
-            "channels", "artists" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
+            "artists" -> items.filterIsInstance<MusicArtistItem>().forEach { list.addView(musicArtistRow(it)) }
+            "channels" -> items.filterIsInstance<ChannelInfoItem>().forEach { list.addView(channelRow(it)) }
             else -> {
                 if (channelUrl == null && kind == dfast.app.util.SearchFilter.Kind.ALL) items.filterIsInstance<ChannelInfoItem>().firstOrNull()?.let { list.addView(channelCard(it)) }
                 if (streams.isEmpty() && kind != dfast.app.util.SearchFilter.Kind.ALL) list.addView(TextView(this).apply { text = getString(R.string.o_no_results); textSize = 14f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
@@ -841,7 +878,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 // a music search is a playable list the way a playlist page is, so it carries the same play-all (the
                 // comp for the music lists shows it under the platform row); YouTube results stay without it
                 if (playlistUrl == null && channelUrl == null && musicSource && chip.isEmpty()) musicCard?.let { list.addView(musicTopCard(it)) }
-                if (playlistUrl == null && channelUrl == null && musicSource && queue.isNotEmpty()) list.addView(musicPlayBar(queue))
+                if (playlistUrl == null && channelUrl == null && musicSource && queue.isNotEmpty() &&
+                    (engine != "ytsearchmusic" || chip.isNotEmpty() || musicCard?.actions.isNullOrEmpty())) list.addView(musicPlayBar(queue))
                 streams.forEachIndexed { i, s ->
                     val row = when {
                         playlistUrl != null && audioOrigin && !selecting -> musicRow(s, queue, i)
@@ -1191,6 +1229,53 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             if (c.subscriberCount >= 0) getString(if (sc) R.string.o_followers_fmt else R.string.o_subscribers_fmt, compact(c.subscriberCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
     }
 
+    private class MusicArtistItem(val artist: MusicSearch.Artist) :
+        ChannelInfoItem(ServiceList.YouTube.serviceId, "https://music.youtube.com/channel/" + artist.id, artist.name)
+
+    private fun musicArtistRow(c: MusicArtistItem): View {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        row.addView(image(fixUrl(c.artist.thumb), 52, 52, true), LinearLayout.LayoutParams(dp(52), dp(52)))
+        row.addView(texts(c.name, "", blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        if (c.artist.actions.isNotEmpty()) {
+            val anchor = dfast.app.util.OIcons.view(this, R.drawable.ic_o_more, 22, OrbitColors.inkSoft(this), 13)
+            anchor.contentDescription = getString(R.string.more)
+            anchor.setOnClickListener {
+                android.widget.PopupMenu(this, anchor).apply {
+                    c.artist.actions.forEachIndexed { index, action -> menu.add(0, index, index, action.label) }
+                    setOnMenuItemClickListener { item ->
+                        val action = c.artist.actions[item.itemId]
+                        if (action.playlistId.isEmpty()) {
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, c.url), getString(R.string.share)))
+                        } else playArtistQueue(action)
+                        true
+                    }
+                    show()
+                }
+            }
+            row.addView(anchor, LinearLayout.LayoutParams(dp(48), dp(48)))
+        }
+        row.setOnClickListener {
+            startActivity(channelIntent(this, "https://www.youtube.com/channel/" + c.artist.id, c.name))
+        }
+        return row
+    }
+
+    private fun playArtistQueue(action: MusicSearch.ArtistAction) {
+        val owner = job
+        lifecycleScope.launch {
+            val queue = withContext(Dispatchers.IO) {
+                dfast.app.util.YtRelatedFeed.artistQueue(action.playlistId, action.params).map {
+                    MediaRef(it.url, it.title, it.author, it.thumb, fmtDur(it.durationSec), audio = true)
+                }
+            }
+            if (owner != job || isFinishing) return@launch
+            val first = queue.firstOrNull()
+            if (first == null) Toast.makeText(this@SearchResultsActivity, R.string.o_load_fail, Toast.LENGTH_SHORT).show()
+            else startActivity(PlayerActivity.intent(this@SearchResultsActivity, first, queue))
+        }
+    }
+
     private fun channelRow(c: ChannelInfoItem): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(8), dp(14), dp(8)) }
         row.addView(image(fixUrl(c.thumbnails.lastOrNull()?.url), 52, 52, true), LinearLayout.LayoutParams(dp(52), dp(52)))
@@ -1258,7 +1343,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanMusicDone = false
     /** the site's Top result card for the Music tab's default view; null on any chip view */
     private var musicCard: dfast.app.util.MusicSearch.MusicCard? = null
-    /** the developer line under the chips: what the last music call sent and what came back, off unless developer mode is on */
+    /** The temporary Music trace. Only developer mode can show it. */
     private var devLine: TextView? = null
     private var chanSel = 0
     private var chanPills: LinearLayout? = null
@@ -1622,7 +1707,28 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
             row.addView(play, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
         }
-        return row
+        if (c.artistId.isNotEmpty()) row.setOnClickListener {
+            startActivity(channelIntent(this, "https://www.youtube.com/channel/" + c.artistId, c.title))
+        }
+        if (c.actions.isEmpty() && c.preview.isEmpty()) return row
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        card.addView(row)
+        if (c.actions.isNotEmpty()) {
+            val buttons = LinearLayout(this).apply { setPadding(dp(16), dp(6), dp(12), dp(4)) }
+            c.actions.forEachIndexed { i, action ->
+                val pill = PlayUi.pill(this, action.label, i == 0) { playArtistQueue(action) }
+                buttons.addView(pill, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            }
+            card.addView(buttons)
+        }
+        val preview = c.preview.map { song ->
+            MediaRef("https://www.youtube.com/watch?v=" + song.videoId, song.title,
+                song.artist.ifBlank { c.title }, song.thumb, song.duration, audio = true)
+        }
+        preview.forEach { ref ->
+            card.addView(PlayUi.row(this, ref) { startActivity(PlayerActivity.intent(this, ref, preview)) })
+        }
+        return card
     }
 
     /** a music shelf's own heading, in the service's words */
@@ -1709,6 +1815,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 .putExtra("engine", eng)
                 .putExtra("audio", dfast.app.util.SearchEngines.isMusicPlatform(eng))
         }
+        fun pastedAlbumIntent(c: Context, text: String): Intent? =
+            dfast.app.util.PastedLink.musicAlbumId(text)?.let { MusicAlbumActivity.intent(c, it) }
         fun pastedPlaylistIntent(c: Context, text: String): Intent? {
             val url = dfast.app.util.PastedLink.playlistUrl(text) ?: return null
             return playlistIntent(c, url, c.getString(R.string.o_playlist), audio = url.startsWith("https://music.youtube.com/"))

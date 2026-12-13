@@ -18,6 +18,17 @@ object PastedLink {
         return "https://$host/playlist?list=$id"
     }
 
+    /** Only an explicit YouTube Music album browse link can open the album screen. */
+    fun musicAlbumId(text: String): String? {
+        val raw = text.trim()
+        val uri = runCatching { java.net.URI(if (raw.contains("://")) raw else "https://$raw") }.getOrNull() ?: return null
+        if (!uri.scheme.equals("https", true) && !uri.scheme.equals("http", true)) return null
+        if (!uri.host.equals("music.youtube.com", true) || uri.rawUserInfo != null || uri.port != -1) return null
+        val path = uri.rawPath?.trimEnd('/') ?: return null
+        if (!path.startsWith("/browse/")) return null
+        return path.substringAfter("/browse/").takeIf { it.matches(Regex("MPREb[A-Za-z0-9_-]+")) }
+    }
+
     /** Drops every list= parameter, whether it comes first (?list=) or after the video id (&list=). Other parameters stay. */
     fun withoutPlaylist(url: String): String {
         val q = url.indexOf('?')

@@ -549,6 +549,11 @@ class HomeFragment : Fragment(), SearchSuggestionsAdapter.OnItemClickListener,
     private fun submitTyped() {
         val typed = searchView!!.editText.text.toString().trim()
         if ((queriesChipGroup?.childCount ?: 0) == 0) {
+            dfast.app.ui.play.SearchResultsActivity.pastedAlbumIntent(requireContext(), typed)?.let {
+                startActivity(it)
+                searchView!!.hide()
+                return
+            }
             dfast.app.ui.play.SearchResultsActivity.pastedPlaylistIntent(requireContext(), typed)?.let {
                 startActivity(it)
                 searchView!!.hide()

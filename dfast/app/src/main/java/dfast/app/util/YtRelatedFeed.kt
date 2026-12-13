@@ -100,6 +100,14 @@ object YtRelatedFeed {
         if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()).also { r -> if (visitor.isEmpty()) visitorOf(r).let { if (it.isNotEmpty()) visitor = it } } else null
     } catch (e: Exception) { null }
 
+    /** Start the queue the site's artist action actually named, preserving its returned order. */
+    fun artistQueue(playlistId: String, params: String): List<AutoCand> {
+        if (playlistId.isBlank()) return emptyList()
+        val body = JSONObject().put("playlistId", playlistId).put("isAudioOnly", true)
+        if (params.isNotEmpty()) body.put("params", params)
+        return post("music.youtube.com", body, "WEB_REMIX", "1.20250120.01.00")?.let { parseRadio(it) }.orEmpty()
+    }
+
     /** blocking; call off the main thread. null when both reads fail or come back empty (the caller then keeps the current list). */
     fun load(videoId: String): Feed? {
         if (videoId.length != 11) return null

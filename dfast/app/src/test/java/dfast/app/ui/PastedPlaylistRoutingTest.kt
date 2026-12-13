@@ -18,6 +18,15 @@ class PastedPlaylistRoutingTest {
             route >= 0 && route < submit.indexOf("SearchResultsActivity.intent(") && route < submit.indexOf("val quick"))
     }
 
+    @Test fun pastedWatchLinkIsNormalisedOnBothPaths() {
+        val results = src("ui/play/SearchResultsActivity.kt")
+        val direct = results.substringAfter("private fun fetch()").substringBefore("playlistUrl?.let")
+        assertTrue("the pasted-link branch must ask for the video without its list= part",
+            direct.contains("PastedLink.withoutPlaylist(") && direct.indexOf("withoutPlaylist(") < direct.indexOf("StreamInfo.getInfo("))
+        val repository = src("database/repository/ResultRepository.kt")
+        assertTrue(repository.contains("PastedLink.withoutPlaylist("))
+    }
+
     @Test fun resultsFieldCallsTheSamePlaylistPageRouteBeforeReloadingSearch() {
         val source = src("ui/play/SearchResultsActivity.kt")
         val submit = source.substringAfter("setOnEditorActionListener").substringBefore("bar.addView(queryBox")

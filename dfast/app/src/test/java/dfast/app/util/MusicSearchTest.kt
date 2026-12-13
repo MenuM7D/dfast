@@ -69,6 +69,40 @@ class MusicSearchTest {
         assertFalse("no cookies, no visitor id: the call works signed out", b.has("visitorData"))
     }
 
+    @Test fun songsAndArtistsUseTheCapturedSiteClientWithoutChangingUnfilteredSearch() {
+        for (filter in listOf(MusicSearch.SONGS, MusicSearch.ARTISTS)) {
+            val body = MusicSearch.requestBody("coldplay", "ar", filter, "test-visitor")
+            val context = body.getJSONObject("context")
+            val client = context.getJSONObject("client")
+            assertEquals(filter, body.getString("params"))
+            assertEquals("INLINE_SETTING_STATUS_ON", body.getString("inlineSettingStatus"))
+            assertEquals("1.20261208.11.00", client.getString("clientVersion"))
+            assertEquals("ar", client.getString("hl"))
+            assertEquals("test-visitor", client.getString("visitorData"))
+            assertTrue(context.getJSONObject("request").getBoolean("useSsl"))
+        }
+        assertFalse(MusicSearch.requestBody("coldplay", "en").has("inlineSettingStatus"))
+    }
+
+    @Test fun artistsRejectAUserChannelEvenWhenItHasAChannelId() {
+        fun row(title: String, id: String, type: String) = JSONObject(
+            """{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"$title"}]}}}],"navigationEndpoint":{"browseEndpoint":{"browseId":"$id","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"$type"}}}}}}"""
+        )
+        val body = JSONObject().put("contents", org.json.JSONArray()
+            .put(row("Fan account", "UCfan", "MUSIC_PAGE_TYPE_USER_CHANNEL"))
+            .put(row("Coldplay", "UCartist", "MUSIC_PAGE_TYPE_ARTIST")))
+        assertEquals(listOf(MusicSearch.Artist("Coldplay", "UCartist", "")), MusicSearch.parseArtists(body))
+        val artist = body.getJSONArray("contents").getJSONObject(1).getJSONObject("musicResponsiveListItemRenderer")
+        artist.put("menu", JSONObject("""{"menuRenderer":{"items":[
+            {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Shuffle play"}]},"navigationEndpoint":{"watchPlaylistEndpoint":{"playlistId":"RDAOtest","params":"shuffle"}}}},
+            {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Start mix"}]},"navigationEndpoint":{"watchPlaylistEndpoint":{"playlistId":"RDEMtest","params":"mix"}}}},
+            {"menuNavigationItemRenderer":{"text":{"runs":[{"text":"Share"}]},"navigationEndpoint":{"shareEntityEndpoint":{}}}}
+        ]}}"""))
+        assertEquals(listOf(MusicSearch.ArtistAction("Shuffle play", "RDAOtest", "shuffle"),
+            MusicSearch.ArtistAction("Start mix", "RDEMtest", "mix"), MusicSearch.ArtistAction("Share")),
+            MusicSearch.parseArtists(body).single().actions)
+    }
+
     @Test fun theMusicTabSearchesWithInnerTubeAndAParserFailureIsNeverNoResults() {
         val main = File("src/main").let { if (it.exists()) it else File("app/src/main") }
         val s = File(main, "java/dfast/app/ui/play/SearchResultsActivity.kt").readText()

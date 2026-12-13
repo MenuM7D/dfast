@@ -17,6 +17,13 @@ class ExplicitPlaylistUrlTest {
         assertEquals("https://www.youtube.com/playlist?list=PL_a-123", PastedLink.playlistUrl(urls[3]))
     }
 
+    @Test fun onlyExplicitMusicAlbumLinksOpenTheAlbumPage() {
+        assertEquals("MPREb_YJxrZdhPD1C", PastedLink.musicAlbumId("https://music.youtube.com/browse/MPREb_YJxrZdhPD1C?si=test"))
+        listOf("https://music.youtube.com/watch?v=abc", "https://music.youtube.com/playlist?list=MPREb_fake",
+            "https://music.youtube.com.evil.invalid/browse/MPREb_fake", "https://music.youtube.com/browse/UCartist")
+            .forEach { assertNull(it, PastedLink.musicAlbumId(it)) }
+    }
+
     @Test fun watchLinksAndOtherInputsKeepTheirExistingRoutes() {
         listOf(
             "https://www.youtube.com/watch?v=video&list=PL123",

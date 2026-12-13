@@ -143,15 +143,27 @@ object HomeTabs {
                 }
             }
         }
+        // Keep only the YouTube page for this home view. Pull-to-refresh and recreation build a new HomeTabs.
+        var youtubePage: View? = null
         fun page(): View = when (selected) {
             "search" -> searchPage(ctx)
-            "yt" -> HomeFeed.build(ctx, owner, onTopic, "yt")
+            "yt" -> youtubePage ?: HomeFeed.build(ctx, owner, onTopic, "yt").also { youtubePage = it }
             "music" -> HomeFeed.build(ctx, owner, onTopic, "music")
             "sc" -> HomeFeed.build(ctx, owner, onTopic, "sc")
             "subs" -> HomeFeed.build(ctx, owner, onTopic, "subs")
             else -> morePage(ctx)
         }
-        fun swap() { content.removeAllViews(); content.addView(page()) }
+        fun resetPage(view: View) {
+            view.animate().withEndAction(null).cancel()
+            view.translationX = 0f
+            view.alpha = 1f
+        }
+        fun swap() {
+            val next = page()
+            resetPage(next)
+            content.removeAllViews()
+            content.addView(next)
+        }
         fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
         // OPTION B, directional slide. The pages move sideways the way the strip runs: the incoming
         // page comes in from the side its own tab sits on and the outgoing one leaves the other way, each
@@ -162,7 +174,11 @@ object HomeTabs {
             lastShown = selected
             // A second tap can land while a cross-fade is still running. Keep only the page on top and drop
             // anything an earlier animation left behind, so a stranded page tree can never stack up here.
-            while (content.childCount > 1) content.removeViewAt(0)
+            while (content.childCount > 1) {
+                val obsolete = content.getChildAt(0)
+                resetPage(obsolete)
+                content.removeView(obsolete)
+            }
             val old = if (content.childCount > 0) content.getChildAt(0) else null
             val w = content.width
             if (old == null || w <= 0 || !still()) { swap(); paint(); return }
@@ -173,11 +189,14 @@ object HomeTabs {
             // and starts moving in the same frame, so the area is never empty, and the outgoing view is removed
             // when its own slide ends. Durations, distance and direction are the ones already approved.
             val fresh = page()
+            if (fresh === old) { resetPage(fresh); paint(); return }
+            resetPage(fresh)
             content.addView(fresh)
             fresh.translationX = dir * span
             fresh.alpha = 0f
             old.animate().translationX(-dir * span).alpha(0f).setDuration(140).setInterpolator(ease).withEndAction {
                 content.removeView(old)
+                resetPage(old)
             }.start()
             fresh.animate().translationX(0f).alpha(1f).setDuration(200).setInterpolator(ease).start()
             paint()
