@@ -2210,16 +2210,13 @@ object UiUtil {
 
     fun handleNoResults(context: Activity, message: String, url: String? = null, continueAnyway: Boolean = false, continued: () -> Unit, closed: () -> Unit, cookieFetch: () -> Unit) {
         val protected = ProtectedDownload.isSoundCloudDrm(message)
+        // a failure is never "nothing here yet", and the extractor's own words never reach the screen: the reason is
+        // stated in plain language and the raw line stays one tap away behind Copy log
         val errDialog = MaterialAlertDialogBuilder(context)
-            .setTitle(if (protected) R.string.failed_download else R.string.no_results)
-            .setMessage(if (protected) context.getString(R.string.o_download_protected) else message)
+            .setTitle(R.string.failed_download)
+            .setMessage(if (protected) context.getString(R.string.o_download_protected) else context.getString(R.string.error_updating_formats))
 
-        errDialog.setPositiveButton(R.string.copy_log) { _:DialogInterface?, _:Int ->
-            // copy is a copy: it must not take the explanation away with it. He copies the log to report the failure,
-            // and dismissing here left him with a blank panel and no reason on screen.
-            val clipboard: ClipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setText(message)
-        }
+        errDialog.setPositiveButton(R.string.copy_log, null)
 
         val cookieRelated = message.contains("cookie", true) || message.contains("sign in", true)
         if (cookieRelated && !url.isNullOrBlank()) {
@@ -2235,11 +2232,17 @@ object UiUtil {
 
 
 
-        errDialog.setOnCancelListener {
+        // AlertDialog closes itself on any button click, so Copy log cannot keep the card standing through the builder:
+        // the click is attached after show, where it replaces the built-in dismiss handler.
+        val dialog = errDialog.create()
+        dialog.setOnCancelListener {
             closed()
         }
-
-        errDialog.show()
+        dialog.show()
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            val clipboard: ClipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setText(message)
+        }
     }
 
     fun showErrorDialog(context: Context, it: String){
