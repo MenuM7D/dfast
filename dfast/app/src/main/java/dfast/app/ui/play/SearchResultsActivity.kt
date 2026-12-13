@@ -232,6 +232,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         chipRow = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
         chipScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }.fadeEdges()
         root.addView(chipScroll)
+        // developer mode only: the values a failed music call is judged by, on the screen, so a recording carries them
+        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("developer_mode", false)) {
+            devLine = TextView(this).apply {
+                textSize = 10f; setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity))
+                setPadding(dp(12), dp(2), dp(12), dp(4))
+            }
+            root.addView(devLine)
+        }
 
         // sign-in banner (platform chips)
         banner = LinearLayout(this).apply {
@@ -671,6 +679,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val visitor = dfast.app.util.MusicSearch.visitor()
         val body = dfast.app.util.MusicSearch.search(q, java.util.Locale.getDefault().language, params = params, visitor = visitor)
             ?: throw IllegalStateException("music search: the request failed")
+        devLine?.let { d ->
+            val rows = dfast.app.util.MusicSearch.parse(body)
+            val first = rows.take(2).joinToString(" | ") { r -> r.title.take(18) + "/" + r.videoId.take(4) }
+            d.text = "q=$q chip=${chip.ifEmpty { "none" }} params=${params.ifEmpty { "none" }} code=${dfast.app.util.MusicSearch.lastResponseCode} vis=${visitor.take(6)} items=${dfast.app.util.MusicSearch.itemCount(body)} rows=${rows.size} first=$first"
+        }
         if (chip == "artists") {
             val list = ArrayList<InfoItem>()
             dfast.app.util.MusicSearch.parseArtists(body).forEach { a ->
@@ -683,6 +696,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 })
             }
             android.util.Log.d("DFastMusic", "innertube artists q=$q rows=${list.size}")
+            devLine?.let { d ->
+                val a = dfast.app.util.MusicSearch.parseArtists(body)
+                d.text = d.text.toString() + " artists=${a.size} ids=" + a.take(3).joinToString(",") { it.second.take(6) + "/" + it.first.take(12) }
+            }
             return list
         }
         wideVideos.clear()
@@ -1241,6 +1258,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanMusicDone = false
     /** the site's Top result card for the Music tab's default view; null on any chip view */
     private var musicCard: dfast.app.util.MusicSearch.MusicCard? = null
+    /** the developer line under the chips: what the last music call sent and what came back, off unless developer mode is on */
+    private var devLine: TextView? = null
     private var chanSel = 0
     private var chanPills: LinearLayout? = null
     private var chanBody: LinearLayout? = null
