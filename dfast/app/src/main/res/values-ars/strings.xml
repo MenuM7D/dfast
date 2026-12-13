@@ -377,7 +377,7 @@
     <string name="enable_mtime">تمكين الطابع الزمني المعدّل</string>
     <string name="enable_mtime_summary">ضبط تاريخ ووقت التعديل استنادًا للرابط</string>
     <string name="update_formats">تحديث التنسيقات</string>
-    <string name="error_updating_formats">هنالك مشكلة في تحيين التنسيقات!</string>
+    <string name="error_updating_formats">تعذّر تحديث الصيغ!</string>
     <string name="log_downloads">تقارير التنزيل</string>
     <string name="download_queue">قائمة التنزيلات</string>
     <string name="running">الجارية</string>

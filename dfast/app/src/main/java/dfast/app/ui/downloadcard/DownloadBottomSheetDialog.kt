@@ -651,6 +651,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             resultViewModel.updateFormatsResultData.collectLatest { formats ->
                 if (formats == null) return@collectLatest
                 kotlin.runCatching {
+                    if (formats.isEmpty()) {
+                        // the format fetch finished with nothing: say it plainly and offer the retry, never leave the sheet silent
+                        Snackbar.make(view, getString(R.string.error_updating_formats), Snackbar.LENGTH_LONG)
+                            .setAction(R.string.retry) { initUpdateFormats(downloadCardViewModel.resultItem ?: result) }
+                            .show()
+                        resultViewModel.updateFormatsResultData.emit(null)
+                        return@runCatching
+                    }
                     isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
                     if (isAudioOnly){
                         (tabLayout.getChildAt(0) as? ViewGroup)?.getChildAt(1)?.isClickable = true
@@ -1037,7 +1045,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val res = downloadCardViewModel.resultItem ?: result
             val audio = type == DownloadType.audio
             val updating = resultViewModel.updatingData.value
-            val title = if (res.title.isNotBlank()) res.title else if (updating) getString(R.string.loading) else res.url
+            // the title slot does a title's job: the track, or the link until the track is known. The loading words belong to the body only.
+            val title = if (res.title.isNotBlank()) res.title else res.url
             view.findViewById<TextView>(R.id.qk_title)?.text = title
             val sub = listOf(dfast.app.util.ArtistText.clean(res.author), res.duration).filter { it.isNotBlank() }.joinToString(" · ")
             view.findViewById<TextView>(R.id.qk_sub)?.text = if (updating && sub.isBlank()) getString(R.string.please_wait) else sub

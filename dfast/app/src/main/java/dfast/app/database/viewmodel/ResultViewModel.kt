@@ -517,6 +517,9 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                         update(this)
                     }
                     updateFormatsResultData.emit(formats.toMutableList())
+                } else {
+                    // nothing came back from either source: the sheet says so and offers the retry instead of staying silent
+                    updateFormatsResultData.emit(mutableListOf())
                 }
             } catch (e: CancellationException) {
 
