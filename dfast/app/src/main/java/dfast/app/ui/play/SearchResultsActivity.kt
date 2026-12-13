@@ -1616,6 +1616,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         row.addView(texts(item.title, item.subtitle, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.setOnClickListener {
             when {
+                // an album row opens the album page; before this it opened a music search for its own title, which is
+                // a placeholder, not the album the row names
+                item.albumId.isNotEmpty() -> startActivity(MusicAlbumActivity.intent(this, item.albumId, item.title, item.subtitle, item.thumb))
                 item.watchUrl.isNotEmpty() -> {
                     val ref = MediaRef(item.watchUrl, item.title, item.subtitle, item.thumb, "", audio = true)
                     startActivity(PlayerActivity.intent(this, ref, listOf(ref)))
