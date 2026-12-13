@@ -31,6 +31,13 @@ object Services {
         return host.endsWith("youtube.com") || host.endsWith("youtu.be") || host.endsWith("soundcloud.com") || host.endsWith("snd.sc")
     }
 
+    /** SoundCloud pages, where the service's own JSON API answers before any extractor runs. */
+    fun isSoundCloud(url: String?): Boolean {
+        val u = url.orEmpty().trim().lowercase()
+        val host = if (u.contains("://")) u.substringAfter("://").substringBefore('/').substringBefore('?') else ""
+        return host.endsWith("soundcloud.com") || host.endsWith("snd.sc")
+    }
+
     /** Hosts where NewPipe has not answered inside PATIENCE_MS: there yt-dlp starts at the same moment. */
     fun newPipeSlow(url: String?): Boolean {
         val u = url.orEmpty().trim().lowercase()

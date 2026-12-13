@@ -26,6 +26,8 @@ import java.util.concurrent.ConcurrentHashMap
 object StreamResolver {
     private const val TTL_MS = 25 * 60_000L
     private const val PATIENCE_MS = 9_000L
+    /** how long SoundCloud's own streams call gets before the old path takes over */
+    private const val SC_PATIENCE_MS = 4_000L
     private class Entry(val urls: List<String>, val at: Long, val via: String = "")
     private val cache = ConcurrentHashMap<String, Entry>()
     private fun key(url: String, audioOnly: Boolean) = (if (audioOnly) "a|" else "v|") + url
@@ -165,7 +167,17 @@ object StreamResolver {
         var urls: List<String> = emptyList()
         var via = ""
         var triedYtdlp = false
-        if (!progressive && !skipNewPipe && (newPipeForAll || Services.newPipeServes(url))) {
+        // SoundCloud's own streams first: two small JSON answers instead of a full extraction. Everything below stays
+        // exactly where it was, so a change on SoundCloud's side costs the old wait and never the playback.
+        if (urls.isEmpty() && !progressive && Services.isSoundCloud(url)) {
+            val sc = withTimeoutOrNull(SC_PATIENCE_MS) {
+                kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    runCatching { SoundCloudApi.streamUrls(url) }.getOrNull().orEmpty()
+                }
+            }.orEmpty()
+            if (sc.isNotEmpty()) { urls = sc; via = "scstreams" }
+        }
+        if (urls.isEmpty() && !progressive && !skipNewPipe && (newPipeForAll || Services.newPipeServes(url))) {
             val np = scope.async {
                 runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
             }
