@@ -110,10 +110,11 @@
     <string name="o_earlier">پہلے</string>
     <string name="o_all">سب</string>
     <string name="o_albums">البمز</string>
-    <string name="o_artists">فنکار</string>
+    <string name="o_artists">آرٹسٹس</string>
     <string name="o_song">گانا</string>
     <string name="o_songs">گانے</string>
     <string name="o_videos">ویڈیوز</string>
+    <string name="o_chip_songs">گانے</string>
     <string name="o_community_playlists">کمیونٹی پلے لسٹس</string>
     <string name="o_featured_playlists">متصف پلے لسٹس</string>
     <string name="o_episodes">ایپی سوڈز</string>

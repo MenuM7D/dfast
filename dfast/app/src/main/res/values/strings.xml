@@ -735,6 +735,7 @@
     <string name="o_song">Song</string>
     <string name="o_songs">Songs</string>
     <string name="o_videos">Videos</string>
+    <string name="o_chip_songs">Songs</string>
     <string name="o_community_playlists">Community playlists</string>
     <string name="o_featured_playlists">Featured playlists</string>
     <string name="o_episodes">Episodes</string>

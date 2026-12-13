@@ -640,6 +640,7 @@
     <string name="o_song">Titre</string>
     <string name="o_songs">Chansons</string>
     <string name="o_videos">Vidéos</string>
+    <string name="o_chip_songs">Titres</string>
     <string name="o_community_playlists">Playlists de la communauté</string>
     <string name="o_featured_playlists">Sélection de playlists</string>
     <string name="o_episodes">Épisodes</string>

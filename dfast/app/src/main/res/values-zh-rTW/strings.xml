@@ -545,6 +545,7 @@
     <string name="o_song">單曲</string>
     <string name="o_songs">歌曲</string>
     <string name="o_videos">影片</string>
+    <string name="o_chip_songs">歌曲</string>
     <string name="o_community_playlists">社群播放清單</string>
     <string name="o_featured_playlists">精選播放清單</string>
     <string name="o_episodes">單集節目</string>

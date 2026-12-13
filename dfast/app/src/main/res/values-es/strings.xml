@@ -671,6 +671,7 @@
     <string name="o_song">Canción</string>
     <string name="o_songs">Canciones</string>
     <string name="o_videos">Vídeos</string>
+    <string name="o_chip_songs">Canciones</string>
     <string name="o_community_playlists">Listas de la comunidad</string>
     <string name="o_featured_playlists">Listas de reproducción destacadas</string>
     <string name="o_episodes">Episodios</string>

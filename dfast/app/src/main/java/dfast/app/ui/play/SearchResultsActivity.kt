@@ -429,8 +429,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // the site's own chip row, and it carries no All chip: the page opens with nothing selected, and that is
             // the view that carries the Top result card. Picking a chip grows a clear button at the start of the row
             // (the site's own label for it is "Clear filters"), and that button is the way back to the default view.
+            // the chip's own Songs key, not o_songs: that one also names the library and player pills, so a chip label
+            // change there would have moved a word on a screen nobody asked about
             val music = arrayListOf("videos" to getString(R.string.o_videos),
-                "artists" to getString(R.string.o_artists), "songs" to getString(R.string.o_songs))
+                "artists" to getString(R.string.o_artists), "songs" to getString(R.string.o_chip_songs))
             if (music.none { it.first == chip }) chip = ""
             if (chip.isNotEmpty()) {
                 chipRow.addView(ImageView(this).apply {

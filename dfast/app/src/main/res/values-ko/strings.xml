@@ -718,6 +718,7 @@
     <string name="o_song">곡</string>
     <string name="o_songs">노래</string>
     <string name="o_videos">동영상</string>
+    <string name="o_chip_songs">노래</string>
     <string name="o_community_playlists">커뮤니티 재생목록</string>
     <string name="o_featured_playlists">추천 재생목록</string>
     <string name="o_episodes">에피소드</string>
