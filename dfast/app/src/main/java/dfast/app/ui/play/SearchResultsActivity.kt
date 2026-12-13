@@ -591,6 +591,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             if (engine == "ytsearch") {
                 val id = dfast.app.util.UrlIds.of(target)
                 val own = if (id.isEmpty()) null else dfast.app.util.YtVideoInfo.load(id, java.util.Locale.getDefault().language)
+                // logged so a frame and its logcat together say which reader answered for a pasted video
+                android.util.Log.d("DFastPasted", "watch id=$id own=${if (own == null) "null" else own.title} url=$target")
                 if (own != null) return listOf(StreamInfoItem(ServiceList.YouTube.serviceId, own.watchUrl, own.title,
                     org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
                     it.uploaderName = own.author
@@ -602,13 +604,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             }
             return runCatching {
                 val si = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(target)
+                android.util.Log.d("DFastPasted", "extractor url=$target name=${si.name}")
                 listOf(StreamInfoItem(ServiceList.YouTube.serviceId,
                     if (engine == "ytsearch") dfast.app.util.PastedLink.withoutPlaylist(si.url) else si.url, si.name, si.streamType).also {
                     it.uploaderName = si.uploaderName
                     it.duration = si.duration
                     it.thumbnails = si.thumbnails
                 })
-            }.getOrDefault(emptyList())
+            }.onFailure { android.util.Log.d("DFastPasted", "extractor failed url=$target ${it.javaClass.simpleName}: ${it.message}") }.getOrDefault(emptyList())
         }
         playlistUrl?.let { pu ->
             // the page answers with lockupViewModel rows now, which the bundled extractor's playlist parser does not
@@ -872,7 +875,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         // filter that keeps YouTube rows (duration > 0) would therefore drop every music row and leave the page blank.
         var streams = if (engine == "ytsearchmusic") items.filterIsInstance<StreamInfoItem>()
         else items.filterIsInstance<StreamInfoItem>().filter {
-            if (channelUrl != null || playlistUrl != null) true else dfast.app.util.SearchFilter.keep(kind, it.duration, isLive(it), upMs(it), now)
+            // a pasted link is one row the person asked for by name, not a search answer to filter: the length filter
+            // would drop it whenever the service did not send a length with the row
+            if (channelUrl != null || playlistUrl != null || pastedLink) true else dfast.app.util.SearchFilter.keep(kind, it.duration, isLive(it), upMs(it), now)
         }
         if (kind == dfast.app.util.SearchFilter.Kind.RECENT) streams = streams.sortedByDescending { upMs(it) ?: 0L }
         // the same song uploaded twice (re-uploads, "official"/"lyrics" copies) shows once; a channel or playlist list is shown as it is
