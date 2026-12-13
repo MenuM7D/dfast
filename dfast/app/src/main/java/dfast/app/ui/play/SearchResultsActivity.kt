@@ -1568,9 +1568,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         row.addView(image(fixUrl(c.thumb), 112, 63, false), LinearLayout.LayoutParams(dp(112), dp(63)))
         row.addView(texts(c.title, c.subtitle, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         if (c.videoId.isNotEmpty()) {
+            // the site's card carries a play control with the service's own artwork beside it; here it is the app's
+            // play glyph on the same accent pill, so no new string is introduced for it
             val play = TextView(this).apply {
-                text = getString(R.string.o_play); textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(0xFF14102E.toInt()); setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(14), dp(9), dp(14), dp(9))
+                dfast.app.util.OIcons.start(this, R.drawable.ic_o_play, 0xFF14102E.toInt(), 18, 0)
                 background = GradientDrawable().apply { cornerRadius = 1000f; setColor(0xFF9D86FF.toInt()) }
                 setOnClickListener {
                     val ref = MediaRef("https://www.youtube.com/watch?v=" + c.videoId, c.title, c.subtitle, c.thumb, "", audio = true)
