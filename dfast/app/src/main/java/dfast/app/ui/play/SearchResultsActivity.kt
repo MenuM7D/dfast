@@ -1561,18 +1561,18 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      * One entry of a music shelf: a video plays, a playlist opens as a playlist, an album opens as a music search for
      * itself, because this app has no album page and a tap that does nothing would be worse than a search that lands.
      */
-    private fun musicShelfRow(it: dfast.app.util.ChanMusicHome.Item): View {
+    private fun musicShelfRow(item: dfast.app.util.ChanMusicHome.Item): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
-        row.addView(image(fixUrl(it.thumb), 64, 64, false), LinearLayout.LayoutParams(dp(64), dp(64)))
-        row.addView(texts(it.title, it.subtitle, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        row.addView(image(fixUrl(item.thumb), 64, 64, false), LinearLayout.LayoutParams(dp(64), dp(64)))
+        row.addView(texts(item.title, item.subtitle, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
         row.setOnClickListener {
             when {
-                it.watchUrl.isNotEmpty() -> {
-                    val ref = MediaRef(it.watchUrl, it.title, it.subtitle, it.thumb, "", audio = true)
+                item.watchUrl.isNotEmpty() -> {
+                    val ref = MediaRef(item.watchUrl, item.title, item.subtitle, item.thumb, "", audio = true)
                     startActivity(PlayerActivity.intent(this, ref, listOf(ref)))
                 }
-                it.playlistUrl.isNotEmpty() -> startActivity(playlistIntent(this, it.playlistUrl, it.title, audio = true))
-                else -> startActivity(SearchResultsActivity.intent(this, (it.title + " " + it.subtitle).trim(), "ytsearchmusic"))
+                item.playlistUrl.isNotEmpty() -> startActivity(playlistIntent(this, item.playlistUrl, item.title, audio = true))
+                else -> startActivity(SearchResultsActivity.intent(this, (item.title + " " + item.subtitle).trim(), "ytsearchmusic"))
             }
         }
         return row
