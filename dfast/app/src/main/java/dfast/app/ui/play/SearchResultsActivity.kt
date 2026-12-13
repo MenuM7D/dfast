@@ -941,7 +941,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         row.addView(box, LinearLayout.LayoutParams(dp(tw), dp(th)))
         // the count keeps its word the way the service writes it ("139M views"); on a channel's own page the service
         // drops the channel name from the row, because the page already says whose videos these are
-        val sub = listOf(if (noAuthor) "" else queue[i].author, if (s.viewCount > 0) getString(R.string.o_views_fmt, compact(s.viewCount)) else "").filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
+        // a music row's author already carries the service's own count phrase ("Dan Music · 86M views"), so the row
+        // prints the count once: the phrase the service wrote wins, and ours is only added when it is not there
+        val author = queue[i].author
+        val countText = if (s.viewCount > 0 && !dfast.app.util.MusicSearch.carriesCount(author)) getString(R.string.o_views_fmt, compact(s.viewCount)) else ""
+        val sub = listOf(if (noAuthor) "" else author, countText).filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
         row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
