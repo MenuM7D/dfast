@@ -426,11 +426,23 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         // real InnerTube filter (see MusicSearch). A music list is not a YouTube list, so it never borrows these.
         if (engine == "ytsearchmusic" && channelUrl == null && playlistUrl == null) {
             chipScroll.visibility = View.VISIBLE
-            // the site's own chip row, in its order, and its first chip is the unfiltered view: that is the view the
-            // page opens on, and it is the one that carries the Top result card
-            val music = arrayListOf("" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
+            // the site's own chip row, and it carries no All chip: the page opens with nothing selected, and that is
+            // the view that carries the Top result card. Picking a chip grows a clear button at the start of the row
+            // (the site's own label for it is "Clear filters"), and that button is the way back to the default view.
+            val music = arrayListOf("videos" to getString(R.string.o_videos),
                 "artists" to getString(R.string.o_artists), "songs" to getString(R.string.o_songs))
             if (music.none { it.first == chip }) chip = ""
+            if (chip.isNotEmpty()) {
+                chipRow.addView(ImageView(this).apply {
+                    setImageResource(R.drawable.ic_o_close)
+                    imageTintList = android.content.res.ColorStateList.valueOf(OrbitColors.ink(context))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setPadding(dp(9), dp(9), dp(9), dp(9))
+                    contentDescription = getString(R.string.clear)
+                    background = GradientDrawable().apply { cornerRadius = 1000f; setColor(OrbitColors.glass2(context)); setStroke(dp(1), OrbitColors.stroke(context)) }
+                    setOnClickListener { chip = ""; buildChips(); load() }
+                }, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(8) })
+            }
             music.forEach { (k, label) ->
                 val on = k == chip
                 chipRow.addView(TextView(this).apply {
