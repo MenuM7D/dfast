@@ -565,7 +565,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         if (canUseWriteInfoJson) {
             val infoJsonFile = getInfoJsonFile(url)
             //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
-            if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+            //and ignore an empty or half-written one: loading it fails in under a second and returns no formats at all
+            if (infoJsonFile != null && infoJsonFile.length() > 1024 && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
                 request.addOption("--load-info-json", infoJsonFile.absolutePath)
             }else {
                 request.addWriteInfoJson(url)
