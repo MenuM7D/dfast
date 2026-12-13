@@ -93,6 +93,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     private var updateResultDataJob : Job? = null
 
     val updatingFormats: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    // true only when a format fetch finished with nothing: the sheet must not offer a chart or a download for that state
+    val formatsEmpty: MutableStateFlow<Boolean> = MutableStateFlow(false)
     var updateFormatsResultData: MutableStateFlow<MutableList<Format>?> = MutableStateFlow(null)
     private var updateFormatsResultDataJob: Job? = null
 
@@ -491,6 +493,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
         if (updateFormatsResultDataJob?.isActive == true) return
         updateFormatsResultData.emit(null)
         updateFormatsResultData.value = null
+        formatsEmpty.value = false
 
         updateFormatsResultDataJob = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -516,9 +519,11 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                         this.formats = formats.toMutableList()
                         update(this)
                     }
+                    formatsEmpty.value = false
                     updateFormatsResultData.emit(formats.toMutableList())
                 } else {
                     // nothing came back from either source: the sheet says so and offers the retry instead of staying silent
+                    formatsEmpty.value = true
                     updateFormatsResultData.emit(mutableListOf())
                 }
             } catch (e: CancellationException) {

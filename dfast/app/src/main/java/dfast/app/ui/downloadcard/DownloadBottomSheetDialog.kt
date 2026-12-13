@@ -983,6 +983,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         view.findViewById<View>(R.id.qk_seg_audio).setOnClickListener { switchMode(true) }
 
         fun queue(startTime: Long?) {
+            if (resultViewModel.formatsEmpty.value) {
+                // the format fetch came back with nothing: say so and offer the retry, never dismiss the sheet as if a download started
+                Snackbar.make(view, getString(R.string.error_updating_formats), Snackbar.LENGTH_LONG)
+                    .setAction(R.string.retry) { initUpdateFormats(downloadCardViewModel.resultItem ?: result) }
+                    .show()
+                return
+            }
             lifecycleScope.launch {
                 resultViewModel.cancelUpdateItemData()
                 resultViewModel.cancelUpdateFormatsItemData()
@@ -1074,15 +1081,19 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 LedChartView.Col(l.label, compactSize(l.bytes, l.approx), frac, l.tag)
             }
             view.findViewById<LedChartView>(R.id.qk_chart).setColumns(cols, lvlIndex)
-            // one column that looks like a button is worse than no chart: hold the loading state until the real formats are in
-            val chartReady = !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") }))
+            // one column that looks like a button is worse than no chart: hold the loading state until the real formats are in,
+            // and when a fetch comes back with nothing keep the chart away entirely instead of falling back to the generic level
+            val emptyFetch = resultViewModel.formatsEmpty.value
+            val chartReady = !emptyFetch && !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") }))
             view.findViewById<View>(R.id.qk_chart)?.visibility = if (chartReady) View.VISIBLE else View.INVISIBLE
 
             val lv = levels.getOrNull(lvlIndex)
-            view.findViewById<View>(R.id.qk_download)?.apply { isEnabled = lv != null; alpha = if (lv != null) 1f else 0.5f }
+            val canDownload = lv != null && !emptyFetch
+            view.findViewById<View>(R.id.qk_download)?.apply { isEnabled = canDownload; alpha = if (canDownload) 1f else 0.5f }
             val fmtName = (lv?.container?.takeIf { it.isNotBlank() } ?: targetContainer(audio)).ifBlank { lv?.fmt?.container?.takeIf { it.isNotBlank() } ?: if (audio) "MP3" else "MP4" }
             val sizeTxt = view.findViewById<TextView>(R.id.qk_size_sub)
             sizeTxt.text = when {
+                emptyFetch -> ""
                 lv == null -> if (loadingFormats) getString(R.string.loading) else ""
                 lv.bytes <= 0 -> lv.label + " · " + fmtName.uppercase() + if (loadingFormats) " · " + getString(R.string.dl_measuring) else ""
                 else -> lv.label + " · " + fmtName.uppercase() + " · " + compactSize(lv.bytes, lv.approx) + if (loadingFormats) " · " + getString(R.string.dl_measuring) else ""
