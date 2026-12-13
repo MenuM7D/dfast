@@ -93,6 +93,26 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private var disableUpdateData : Boolean = false
     private var currentDownloadItem: DownloadItem? = null
     private var incognito: Boolean = false
+    // the reason the last format fetch gave up, kept so a dead Download now tap can restate it
+    private var lastFetchError: String? = null
+
+    private fun showNoResultsCard(message: String) {
+        kotlin.runCatching {
+            UiUtil.handleNoResults(requireActivity(), message,
+                url = result.url,
+                continueAnyway = true,
+                continued = {},
+                cookieFetch = {
+                    val myIntent = Intent(requireContext(), WebViewActivity::class.java)
+                    myIntent.putExtra("url", "https://${URL(result.url).host}")
+                    cookiesFetchedResultLauncher.launch(myIntent)
+                },
+                closed = {
+                    dismiss()
+                }
+            )
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -490,21 +510,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.uiState.collectLatest { res ->
                 if (res.errorMessage != null){
-                    kotlin.runCatching {
-                        UiUtil.handleNoResults(requireActivity(), res.errorMessage!!,
-                            url = result.url,
-                            continueAnyway =  true,
-                            continued = {},
-                            cookieFetch = {
-                                val myIntent = Intent(requireContext(), WebViewActivity::class.java)
-                                myIntent.putExtra("url", "https://${URL(result.url).host}")
-                                cookiesFetchedResultLauncher.launch(myIntent)
-                            },
-                            closed = {
-                                dismiss()
-                            }
-                        )
-                    }
+                    // remember the reason: a Download now tap on an empty fetch restates it instead of a retry that cannot work
+                    lastFetchError = res.errorMessage
+                    showNoResultsCard(res.errorMessage!!)
 
                     resultViewModel.uiState.update {it.copy(errorMessage  = null) }
                 }
@@ -984,6 +992,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
         fun queue(startTime: Long?) {
             if (resultViewModel.formatsEmpty.value) {
+                // a fetch that came back with nothing. when the failure has a known reason, that reason is the message and a
+                // generic retry on it can never succeed, so the card is restated instead of the formats Snackbar.
+                val known = lastFetchError
+                if (known != null && dfast.app.util.ProtectedDownload.isSoundCloudDrm(known)) {
+                    showNoResultsCard(known)
+                    return
+                }
                 // the format fetch came back with nothing: say so and offer the retry, never dismiss the sheet as if a download started
                 Snackbar.make(view, getString(R.string.error_updating_formats), Snackbar.LENGTH_LONG)
                     .setAction(R.string.retry) { initUpdateFormats(downloadCardViewModel.resultItem ?: result) }
