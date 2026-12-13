@@ -566,7 +566,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             val infoJsonFile = getInfoJsonFile(url)
             //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
             //and ignore an empty or half-written one: loading it fails in under a second and returns no formats at all
-            if (infoJsonFile != null && infoJsonFile.length() > 1024 && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+            if (infoJsonFile != null && dfast.app.util.InfoJsonGuard.usable(infoJsonFile.length(), infoJsonFile.lastModified(), System.currentTimeMillis())) {
                 request.addOption("--load-info-json", infoJsonFile.absolutePath)
             }else {
                 request.addWriteInfoJson(url)
