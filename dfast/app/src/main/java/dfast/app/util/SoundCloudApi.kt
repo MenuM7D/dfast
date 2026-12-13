@@ -96,17 +96,18 @@ object SoundCloudApi {
         val t = track(url) ?: return emptyList()
         val media = t.optJSONObject("media") ?: return emptyList()
         val transcodings = media.optJSONArray("transcodings") ?: return emptyList()
+        // Only a progressive transcoding is a file the player can open directly. Measured on 2026-12-13: every
+        // transcoding SoundCloud offered for a trending track was an encrypted HLS manifest (SAMPLE-AES), and the
+        // legacy /tracks/{id}/stream endpoint answers 404. Handing the player that manifest would look like a fix and
+        // fail at play time, so anything that is not progressive leaves this empty and yt-dlp takes the track.
         var progressive: String? = null
-        var any: String? = null
         for (i in 0 until transcodings.length()) {
             val tr = transcodings.optJSONObject(i) ?: continue
             val u = tr.optString("url").orEmpty()
             if (u.isEmpty()) continue
-            val preset = tr.optString("preset").orEmpty()
-            if (any == null) any = u
-            if (tr.optBoolean("is_legacy_transcoding") && preset.startsWith("mp3")) { progressive = u; break }
+            if (tr.optString("protocol").equals("progressive", true)) { progressive = u; break }
         }
-        val chosen = progressive ?: any ?: return emptyList()
+        val chosen = progressive ?: return emptyList()
         val joiner = if (chosen.contains("?")) "&" else "?"
         val raw = get("$chosen${joiner}client_id=$cid", timeout) ?: return emptyList()
         val direct = runCatching { JSONObject(raw).optString("url") }.getOrNull().orEmpty()
