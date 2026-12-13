@@ -33,22 +33,28 @@ object MusicSearch {
 
     /**
      * The chips YouTube Music draws on its search page carry the search filter in an InnerTube params string.
-     * They were read off the live page (2026-12-12) from each chip's own navigationEndpoint, so a chip sends the
-     * filter the service itself sends instead of a guess:
-     *   Songs               EgWKAQIIAWoQEAUQBBADEAoQCRAVEA4QEA==
-     *   Videos              EgWKAQIQAWoQEAUQBBADEAoQCRAVEA4QEA==
-     *   Albums              EgWKAQIYAWoQEAUQBBADEAoQCRAVEA4QEA==
-     *   Artists             EgWKAQIgAWoQEAUQBBADEAoQCRAVEA4QEA==
-     *   Profiles            EgWKAQJYAWoQEAUQBBADEAoQCRAVEA4QEA==
-     *   Episodes            EgWKAQJIAWoQEAUQBBADEAoQCRAVEA4QEA==
-     *   Community playlists EgeKAQQoAEABahAQBRAEEAMQChAJEBUQDhAQ
-     *   Featured playlists  EgeKAQQoADgBahAQBRAEEAMQChAJEBUQDhAQ
+     * They were read off the live page's own chips (2026-12-13) from each chip's navigationEndpoint.searchEndpoint,
+     * so a chip sends the filter the service itself sends instead of a guess:
+     *   Songs               EgWKAQIIAWoOEAQQBRAKEAMQCRAOEBA=
+     *   Videos              EgWKAQIQAWoOEAQQBRAKEAMQCRAOEBA=
+     *   Albums              EgWKAQIYAWoOEAQQBRAKEAMQCRAOEBA=
+     *   Artists             EgWKAQIgAWoOEAQQBRAKEAMQCRAOEBA=
+     *   Episodes            EgWKAQJIAWoOEAQQBRAKEAMQCRAOEBA=
+     *   Community playlists EgeKAQQoAEABag4QBBAFEAoQAxAJEA4QEA==
+     *   Featured playlists  EgeKAQQoADgBag4QBBAFEAoQAxAJEA4QEA==
      * An empty [params] is the no-chip search, which is the baseline this was captured against.
      */
-    /** The three chips the Music tab ships, with the filter each one really sends. */
-    const val SONGS = "EgWKAQIIAWoQEAUQBBADEAoQCRAVEA4QEA=="
-    const val VIDEOS = "EgWKAQIQAWoQEAUQBBADEAoQCRAVEA4QEA=="
-    const val ARTISTS = "EgWKAQIgAWoQEAUQBBADEAoQCRAVEA4QEA=="
+    /**
+     * The three chips the Music tab ships, with the filter each one really sends.
+     *
+     * Read off the live page's own chips on 2026-12-13 (each chip's navigationEndpoint.searchEndpoint.params).
+     * The strings this replaced carried one extra value and a different order of the rest, so the service was
+     * answering a filter the page no longer sends; a stale filter is one of the reasons the shelf came back as a
+     * different list than the one the site draws for the same query.
+     */
+    const val SONGS = "EgWKAQIIAWoOEAQQBRAKEAMQCRAOEBA="
+    const val VIDEOS = "EgWKAQIQAWoOEAQQBRAKEAMQCRAOEBA="
+    const val ARTISTS = "EgWKAQIgAWoOEAQQBRAKEAMQCRAOEBA=="
 
     /** name, channel id ("UC...") and avatar for the Artists chip; the channel page opens the id unchanged. */
     fun parseArtists(root: JSONObject): List<Triple<String, String, String>> = renderers(root).mapNotNull { r ->
