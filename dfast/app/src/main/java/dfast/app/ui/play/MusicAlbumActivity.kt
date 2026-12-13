@@ -111,7 +111,10 @@ class MusicAlbumActivity : AppCompatActivity() {
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(rows)
 
-        setContentView(ScrollView(this).apply { addView(col) })
+        // the album wears the same backdrop as the results and playlist screens: this screen used to inherit the
+        // window's ambient gradient, which turns a saturated blue-purple in dark and reads as a different app
+        col.setBackgroundResource(R.drawable.bg_orbit)
+        setContentView(ScrollView(this).apply { setBackgroundResource(R.drawable.bg_orbit); addView(col) })
         load()
     }
 
