@@ -426,9 +426,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         // real InnerTube filter (see MusicSearch). A music list is not a YouTube list, so it never borrows these.
         if (engine == "ytsearchmusic" && channelUrl == null && playlistUrl == null) {
             chipScroll.visibility = View.VISIBLE
-            val music = arrayListOf("songs" to getString(R.string.o_songs), "videos" to getString(R.string.o_videos),
-                "artists" to getString(R.string.o_artists))
-            if (music.none { it.first == chip }) chip = "songs"
+            // the site's own chip row, in its order, and its first chip is the unfiltered view: that is the view the
+            // page opens on, and it is the one that carries the Top result card
+            val music = arrayListOf("" to getString(R.string.o_chip_all), "videos" to getString(R.string.o_videos),
+                "artists" to getString(R.string.o_artists), "songs" to getString(R.string.o_songs))
+            if (music.none { it.first == chip }) chip = ""
             music.forEach { (k, label) ->
                 val on = k == chip
                 chipRow.addView(TextView(this).apply {
@@ -648,7 +650,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val params = when (chip) {
             "videos" -> dfast.app.util.MusicSearch.VIDEOS
             "artists" -> dfast.app.util.MusicSearch.ARTISTS
-            else -> dfast.app.util.MusicSearch.SONGS
+            "songs" -> dfast.app.util.MusicSearch.SONGS
+            else -> "" // the unfiltered search, which is what the site's first chip sends
         }
         // the id the service issued us: presented on every search so the request stops looking like a brand new client
         val visitor = dfast.app.util.MusicSearch.visitor()
@@ -669,6 +672,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             return list
         }
         wideVideos.clear()
+        musicCard = if (params.isEmpty()) dfast.app.util.MusicSearch.parseCard(body) else null
         val carried = dfast.app.util.MusicSearch.itemCount(body)
         val rows = dfast.app.util.MusicSearch.parse(body)
         if (rows.isEmpty() && carried > 0) {
@@ -801,6 +805,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 if (playlistUrl != null) { list.addView(playlistHeader(queue)); list.addView(playlistBar()) }
                 // a music search is a playable list the way a playlist page is, so it carries the same play-all (the
                 // comp for the music lists shows it under the platform row); YouTube results stay without it
+                if (playlistUrl == null && channelUrl == null && musicSource && chip.isEmpty()) musicCard?.let { list.addView(musicTopCard(it)) }
                 if (playlistUrl == null && channelUrl == null && musicSource && queue.isNotEmpty()) list.addView(musicPlayBar(queue))
                 streams.forEachIndexed { i, s ->
                     val row = when {
@@ -1212,6 +1217,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanMusic: List<dfast.app.util.ChanMusicHome.Shelf> = emptyList()
     /** true once the music answer has arrived or was not asked for, so Home can tell "empty" from "still loading" */
     private var chanMusicDone = false
+    /** the site's Top result card for the Music tab's default view; null on any chip view */
+    private var musicCard: dfast.app.util.MusicSearch.MusicCard? = null
     private var chanSel = 0
     private var chanPills: LinearLayout? = null
     private var chanBody: LinearLayout? = null
@@ -1547,6 +1554,32 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             setOnClickListener { val i = chanTabs.indexOfFirst { it.key == key }; if (i >= 0) selectChanTab(i) }
         }
         return tv
+    }
+
+    /**
+     * The site's Top result card: artwork, the match's own title, its type line and artist, and a play control.
+     * It is the service's card, drawn from the service's own answer, never a match we picked ourselves.
+     */
+    private fun musicTopCard(c: dfast.app.util.MusicSearch.MusicCard): View {
+        val row = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(OrbitColors.glass2(this@SearchResultsActivity)) }
+        }
+        row.addView(image(fixUrl(c.thumb), 112, 63, false), LinearLayout.LayoutParams(dp(112), dp(63)))
+        row.addView(texts(c.title, c.subtitle, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(12) })
+        if (c.videoId.isNotEmpty()) {
+            val play = TextView(this).apply {
+                text = getString(R.string.o_play); textSize = 13f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(0xFF14102E.toInt()); setPadding(dp(14), dp(8), dp(14), dp(8))
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(0xFF9D86FF.toInt()) }
+                setOnClickListener {
+                    val ref = MediaRef("https://www.youtube.com/watch?v=" + c.videoId, c.title, c.subtitle, c.thumb, "", audio = true)
+                    startActivity(PlayerActivity.intent(this@SearchResultsActivity, ref, listOf(ref)))
+                }
+            }
+            row.addView(play, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
+        }
+        return row
     }
 
     /** a music shelf's own heading, in the service's words */

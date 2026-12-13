@@ -93,6 +93,44 @@ object MusicSearch {
     fun parse(root: JSONObject): List<MusicRow> = renderers(root).mapNotNull { row(it) }
 
     /**
+     * The site's Top result card.
+     *
+     * YouTube Music's search page opens on a no-chip search that draws one card above a mixed list: the best match,
+     * with its own artwork, a type line and its artist. The Songs shelf carries no such card, so this only answers for
+     * the no-chip view, which is the view the tab opens on.
+     */
+    data class MusicCard(val title: String, val subtitle: String, val videoId: String, val thumb: String)
+
+    fun parseCard(root: JSONObject): MusicCard? {
+        var found: JSONObject? = null
+        fun walk(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    val c = o.optJSONObject("musicCardShelfRenderer")
+                    if (c != null) { if (found == null) found = c }
+                    else { val k = o.keys(); while (k.hasNext()) walk(o.opt(k.next())) }
+                }
+                is org.json.JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(root)
+        val card = found ?: return null
+        val title = card.optJSONObject("title")?.optJSONArray("runs")?.let { r ->
+            (0 until r.length()).mapNotNull { r.optJSONObject(it)?.optString("text") }.joinToString("").trim()
+        }.orEmpty()
+        if (title.isEmpty()) return null
+        val sub = card.optJSONObject("subtitle")?.optJSONArray("runs")?.let { r ->
+            (0 until r.length()).mapNotNull { r.optJSONObject(it)?.optString("text") }
+                .filter { it.isNotBlank() && it.trim() != "\u2022" }.joinToString(" \u00B7 ").trim()
+        }.orEmpty()
+        val videoId = card.optJSONObject("onTap")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty()
+        val thumbs = card.optJSONObject("thumbnail")?.optJSONObject("musicThumbnailRenderer")
+            ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+        val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1).optString("url")
+        return MusicCard(title, sub, videoId, thumb)
+    }
+
+    /**
      * The visitor id the service handed us, kept across runs.
      *
      * Every reply mints a fresh visitorData, which means the app presented none and each search looked like a brand new
