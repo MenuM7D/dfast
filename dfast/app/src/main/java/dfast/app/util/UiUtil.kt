@@ -2214,10 +2214,11 @@ object UiUtil {
             .setTitle(if (protected) R.string.failed_download else R.string.no_results)
             .setMessage(if (protected) context.getString(R.string.o_download_protected) else message)
 
-        errDialog.setPositiveButton(R.string.copy_log) { d:DialogInterface?, _:Int ->
+        errDialog.setPositiveButton(R.string.copy_log) { _:DialogInterface?, _:Int ->
+            // copy is a copy: it must not take the explanation away with it. He copies the log to report the failure,
+            // and dismissing here left him with a blank panel and no reason on screen.
             val clipboard: ClipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setText(message)
-            d?.dismiss()
         }
 
         val cookieRelated = message.contains("cookie", true) || message.contains("sign in", true)
