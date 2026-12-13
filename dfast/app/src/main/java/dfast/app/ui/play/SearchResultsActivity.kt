@@ -688,7 +688,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         wideVideos.clear()
         musicCard = if (params.isEmpty()) dfast.app.util.MusicSearch.parseCard(body) else null
         val carried = dfast.app.util.MusicSearch.itemCount(body)
-        val rows = dfast.app.util.MusicSearch.parse(body)
+        // the site keeps asking for the next page until the shelf holds sixty rows; the first answer carries twenty
+        // and one continuation, so the rest of the shelf is read here rather than drawn as a single window
+        val firstRows = dfast.app.util.MusicSearch.parse(body)
+        val paged = dfast.app.util.MusicSearch.searchPaged(q, java.util.Locale.getDefault().language, params, visitor)
+        val rows = if (paged.size > firstRows.size) paged else firstRows
         if (rows.isEmpty() && carried > 0) {
             android.util.Log.e("DFastMusic", "parser failure q=$q items=$carried parsed=0")
             throw IllegalStateException("music search: parser failure, items=$carried parsed=0")

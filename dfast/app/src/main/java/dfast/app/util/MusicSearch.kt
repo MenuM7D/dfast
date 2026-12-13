@@ -182,6 +182,74 @@ object MusicSearch {
         null
     }
 
+    /**
+     * The next page of the same search, or "" when the answer carries none.
+     *
+     * The site does not draw one 20-row window: it keeps asking for the next page while the list is on screen. The
+     * token lives in a continuation item, and the service writes it in one of two shapes depending on the surface,
+     * so both are read here.
+     */
+    fun nextToken(root: JSONObject): String {
+        var found = ""
+        fun walk(o: Any?) {
+            when (o) {
+                is JSONObject -> {
+                    if (found.isNotEmpty()) return
+                    o.optJSONObject("nextContinuationData")?.optString("continuation")?.takeIf { it.isNotEmpty() }?.let { found = it; return }
+                    o.optJSONObject("continuationCommand")?.optString("token")?.takeIf { it.isNotEmpty() }?.let { found = it; return }
+                    o.optJSONObject("continuationEndpoint")?.let { walk(it) }
+                    val k = o.keys()
+                    while (k.hasNext()) walk(o.opt(k.next()))
+                }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+            }
+        }
+        walk(root)
+        return found
+    }
+
+    /** Blocking: ask for the page a continuation token names. Call off the main thread. */
+    fun searchMore(token: String, language: String, visitor: String, timeoutMs: Int = 12_000): JSONObject? = try {
+        val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"; conn.doOutput = true
+        conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("Origin", "https://music.youtube.com")
+        conn.setRequestProperty("User-Agent", UA)
+        if (visitor.isNotEmpty()) conn.setRequestProperty("X-Goog-Visitor-Id", visitor)
+        val body = JSONObject().put("context", clientContext(language, visitor)).put("continuation", token)
+        conn.outputStream.use { it.write(body.toString().toByteArray()) }
+        if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
+    } catch (e: Exception) {
+        null
+    }
+
+    /**
+     * One search, paged the way the site pages it: the first answer plus as many continuations as it takes to reach
+     * [minRows] rows, in the service's own order, with no row repeated. A page that fails or carries nothing ends the
+     * walk and keeps what already arrived, so a short list is drawn rather than an error.
+     */
+    fun searchPaged(query: String, language: String, params: String, visitor: String, minRows: Int = 60, maxPages: Int = 4): List<MusicRow> {
+        val first = search(query, language, params = params, visitor = visitor) ?: return emptyList()
+        val out = ArrayList<MusicRow>()
+        val seen = HashSet<String>()
+        fun take(body: JSONObject) {
+            for (r in parse(body)) if (r.videoId.isNotEmpty() && seen.add(r.videoId)) out.add(r)
+        }
+        take(first)
+        var token = nextToken(first)
+        var pages = 0
+        while (token.isNotEmpty() && out.size < minRows && pages < maxPages) {
+            val more = searchMore(token, language, visitor) ?: break
+            val before = out.size
+            take(more)
+            pages++
+            token = nextToken(more)
+            if (out.size == before) break
+        }
+        return out
+    }
+
     private fun renderers(root: JSONObject): List<JSONObject> {
         val out = ArrayList<JSONObject>()
         fun walk(o: Any?) {
