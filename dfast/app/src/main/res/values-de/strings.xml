@@ -553,6 +553,11 @@
     <string name="o_song">Titel</string>
     <string name="o_songs">Songs</string>
     <string name="o_videos">Videos</string>
+    <string name="o_community_playlists">Community-Playlists</string>
+    <string name="o_featured_playlists">Angesagte Playlists</string>
+    <string name="o_episodes">Folgen</string>
+    <string name="o_profiles">Profile</string>
+    <string name="o_podcasts">Podcasts</string>
     <string name="o_fav_empty">Tippe bei einem Video auf das Herz, um es hier zu behalten.</string>
     <string name="o_remove">Entfernen</string>
     <string name="o_play_all">Alle abspielen</string>

@@ -718,6 +718,11 @@
     <string name="o_song">곡</string>
     <string name="o_songs">노래</string>
     <string name="o_videos">동영상</string>
+    <string name="o_community_playlists">커뮤니티 재생목록</string>
+    <string name="o_featured_playlists">추천 재생목록</string>
+    <string name="o_episodes">에피소드</string>
+    <string name="o_profiles">프로필</string>
+    <string name="o_podcasts">팟캐스트</string>
     <string name="o_fav_empty">동영상의 하트를 누르면 여기에 보관됩니다.</string>
     <string name="o_remove">제거</string>
     <string name="o_play_all">모두 재생</string>

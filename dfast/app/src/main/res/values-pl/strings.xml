@@ -568,6 +568,11 @@
     <string name="o_song">Utwór</string>
     <string name="o_songs">Piosenki</string>
     <string name="o_videos">Filmy</string>
+    <string name="o_community_playlists">Playlisty tworzone przez społeczność</string>
+    <string name="o_featured_playlists">Polecane playlisty</string>
+    <string name="o_episodes">Odcinki</string>
+    <string name="o_profiles">Profile</string>
+    <string name="o_podcasts">Podcasty</string>
     <string name="o_fav_empty">Stuknij serce przy dowolnym filmie, aby zachować go tutaj.</string>
     <string name="o_remove">Usuń</string>
     <string name="o_play_all">Odtwórz wszystko</string>

@@ -545,6 +545,11 @@
     <string name="o_song">單曲</string>
     <string name="o_songs">歌曲</string>
     <string name="o_videos">影片</string>
+    <string name="o_community_playlists">社群播放清單</string>
+    <string name="o_featured_playlists">精選播放清單</string>
+    <string name="o_episodes">單集節目</string>
+    <string name="o_profiles">個人資料</string>
+    <string name="o_podcasts">Podcast</string>
     <string name="o_fav_empty">點一下任何影片上的愛心即可保留在這裡。</string>
     <string name="o_remove">移除</string>
     <string name="o_play_all">全部播放</string>

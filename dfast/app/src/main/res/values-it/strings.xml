@@ -719,6 +719,11 @@
     <string name="o_song">Brano</string>
     <string name="o_songs">Brani</string>
     <string name="o_videos">Video</string>
+    <string name="o_community_playlists">Playlist della community</string>
+    <string name="o_featured_playlists">Playlist in primo piano</string>
+    <string name="o_episodes">Puntate</string>
+    <string name="o_profiles">Profili</string>
+    <string name="o_podcasts">Podcast</string>
     <string name="o_fav_empty">Tocca il cuore su un video per tenerlo qui.</string>
     <string name="o_remove">Rimuovi</string>
     <string name="o_play_all">Riproduci tutto</string>

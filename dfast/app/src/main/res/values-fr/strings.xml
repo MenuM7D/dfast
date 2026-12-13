@@ -640,6 +640,11 @@
     <string name="o_song">Titre</string>
     <string name="o_songs">Chansons</string>
     <string name="o_videos">Vidéos</string>
+    <string name="o_community_playlists">Playlists de la communauté</string>
+    <string name="o_featured_playlists">Sélection de playlists</string>
+    <string name="o_episodes">Épisodes</string>
+    <string name="o_profiles">Profils</string>
+    <string name="o_podcasts">Podcasts</string>
     <string name="o_fav_empty">Touchez le cœur sur une vidéo pour la garder ici.</string>
     <string name="o_remove">Retirer</string>
     <string name="o_play_all">Tout lire</string>

@@ -729,6 +729,11 @@
     <string name="o_song">单曲</string>
     <string name="o_songs">歌曲</string>
     <string name="o_videos">视频</string>
+    <string name="o_community_playlists">社区播放列表</string>
+    <string name="o_featured_playlists">精选播放列表</string>
+    <string name="o_episodes">分集</string>
+    <string name="o_profiles">个人资料</string>
+    <string name="o_podcasts">播客</string>
     <string name="o_fav_empty">点击任意视频上的心形即可保存在这里。</string>
     <string name="o_remove">移除</string>
     <string name="o_play_all">全部播放</string>

@@ -756,6 +756,11 @@
     <string name="o_song">Песня</string>
     <string name="o_songs">Песни</string>
     <string name="o_videos">Видео</string>
+    <string name="o_community_playlists">Пользовательские плейлисты</string>
+    <string name="o_featured_playlists">Плейлисты YouTube Music</string>
+    <string name="o_episodes">Выпуски</string>
+    <string name="o_profiles">Профили</string>
+    <string name="o_podcasts">Подкасты</string>
     <string name="o_fav_empty">Нажмите на сердечко у любого видео, чтобы оставить его здесь.</string>
     <string name="o_remove">Убрать</string>
     <string name="o_play_all">Воспроизвести всё</string>

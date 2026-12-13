@@ -756,6 +756,11 @@
     <string name="o_song">Пісня</string>
     <string name="o_songs">Пісні</string>
     <string name="o_videos">Відео</string>
+    <string name="o_community_playlists">Списки від спільноти</string>
+    <string name="o_featured_playlists">Вибрані списки відтворення</string>
+    <string name="o_episodes">Серії</string>
+    <string name="o_profiles">Профілі</string>
+    <string name="o_podcasts">Подкасти</string>
     <string name="o_fav_empty">Торкніться серця на будь-якому відео, щоб залишити його тут.</string>
     <string name="o_remove">Прибрати</string>
     <string name="o_play_all">Відтворити все</string>

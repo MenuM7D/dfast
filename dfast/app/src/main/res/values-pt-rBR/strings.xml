@@ -682,6 +682,11 @@
     <string name="o_song">Música</string>
     <string name="o_songs">Músicas</string>
     <string name="o_videos">Vídeos</string>
+    <string name="o_community_playlists">Playlists da comunidade</string>
+    <string name="o_featured_playlists">Playlists em destaque</string>
+    <string name="o_episodes">Episódios</string>
+    <string name="o_profiles">Perfis</string>
+    <string name="o_podcasts">Podcasts</string>
     <string name="o_fav_empty">Toque no coração em qualquer vídeo para guardá-lo aqui.</string>
     <string name="o_remove">Remover</string>
     <string name="o_play_all">Tocar tudo</string>

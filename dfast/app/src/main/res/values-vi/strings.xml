@@ -560,6 +560,11 @@
     <string name="o_song">Bài hát</string>
     <string name="o_songs">Bài hát</string>
     <string name="o_videos">Video</string>
+    <string name="o_community_playlists">Danh sách phát của cộng đồng</string>
+    <string name="o_featured_playlists">Danh sách phát nổi bật</string>
+    <string name="o_episodes">Tập podcast</string>
+    <string name="o_profiles">Hồ sơ</string>
+    <string name="o_podcasts">Podcast</string>
     <string name="o_fav_empty">Chạm vào trái tim trên video bất kỳ để giữ nó ở đây.</string>
     <string name="o_remove">Xóa</string>
     <string name="o_play_all">Phát tất cả</string>

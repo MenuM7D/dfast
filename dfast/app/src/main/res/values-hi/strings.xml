@@ -535,6 +535,11 @@
     <string name="o_song">गाना</string>
     <string name="o_songs">गाने</string>
     <string name="o_videos">वीडियो</string>
+    <string name="o_community_playlists">कम्यूनिटी प्लेलिस्ट</string>
+    <string name="o_featured_playlists">चुनिंदा प्लेलिस्ट</string>
+    <string name="o_episodes">एपिसोड</string>
+    <string name="o_profiles">प्रोफ़ाइलें</string>
+    <string name="o_podcasts">पॉडकास्ट</string>
     <string name="o_fav_empty">किसी भी वीडियो पर दिल दबाएँ, वह यहाँ रखा जाएगा।</string>
     <string name="o_remove">हटाएँ</string>
     <string name="o_play_all">सभी चलाएँ</string>

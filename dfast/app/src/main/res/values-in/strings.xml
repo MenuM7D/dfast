@@ -729,6 +729,11 @@
     <string name="o_song">Lagu</string>
     <string name="o_songs">Lagu</string>
     <string name="o_videos">Video</string>
+    <string name="o_community_playlists">Playlist komunitas</string>
+    <string name="o_featured_playlists">Playlist unggulan</string>
+    <string name="o_episodes">Episode</string>
+    <string name="o_profiles">Profil</string>
+    <string name="o_podcasts">Podcast</string>
     <string name="o_fav_empty">Ketuk hati pada video mana pun untuk menyimpannya di sini.</string>
     <string name="o_remove">Hapus</string>
     <string name="o_play_all">Putar semua</string>

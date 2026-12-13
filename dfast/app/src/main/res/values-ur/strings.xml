@@ -114,6 +114,11 @@
     <string name="o_song">گانا</string>
     <string name="o_songs">گانے</string>
     <string name="o_videos">ویڈیوز</string>
+    <string name="o_community_playlists">کمیونٹی پلے لسٹس</string>
+    <string name="o_featured_playlists">متصف پلے لسٹس</string>
+    <string name="o_episodes">ایپی سوڈز</string>
+    <string name="o_profiles">پروفائلز</string>
+    <string name="o_podcasts">پوڈکاسٹس</string>
     <string name="o_fav_empty">کسی بھی ویڈیو پر دل دبائیں، وہ یہاں رہے گی۔</string>
     <string name="o_remove">ہٹائیں</string>
     <string name="o_play_all">سب چلائیں</string>

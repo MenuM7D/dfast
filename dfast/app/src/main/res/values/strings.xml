@@ -735,6 +735,11 @@
     <string name="o_song">Song</string>
     <string name="o_songs">Songs</string>
     <string name="o_videos">Videos</string>
+    <string name="o_community_playlists">Community playlists</string>
+    <string name="o_featured_playlists">Featured playlists</string>
+    <string name="o_episodes">Episodes</string>
+    <string name="o_profiles">Profiles</string>
+    <string name="o_podcasts">Podcasts</string>
     <string name="o_fav_empty">Tap the heart on any video to keep it here.</string>
     <string name="o_remove">Remove</string>
     <string name="o_play_all">Play all</string>

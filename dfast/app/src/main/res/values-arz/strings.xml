@@ -262,6 +262,11 @@
     <string name="o_song">أغنية</string>
     <string name="o_songs">الأغاني</string>
     <string name="o_videos">الفيديوهات</string>
+    <string name="o_community_playlists">قوائم تشغيل من إنشاء المنتدى</string>
+    <string name="o_featured_playlists">قوائم التشغيل المميّزة</string>
+    <string name="o_episodes">الحلقات</string>
+    <string name="o_profiles">الملفات الشخصية</string>
+    <string name="o_podcasts">برامج البودكاست</string>
     <string name="o_fav_empty">اضغط على القلب في أي فيديو لتحتفظ به هنا.</string>
     <string name="o_remove">إزالة</string>
     <string name="o_play_all">تشغيل الكل</string>
