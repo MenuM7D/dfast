@@ -323,6 +323,8 @@ class PlayerActivity : AppCompatActivity() {
 
     // --- health: a picture that never comes, a stream that errors, a player that never binds ---
     private lateinit var failBox: LinearLayout
+    // the sentence inside failBox that promises a download, registered so a proven protected track can rewrite it
+    private var failLine: TextView? = null
     private var skipLocal = false          // a saved file failed or has no picture: use the stream
     private var forceYtdlp = false         // NewPipe stream had no usable picture: use yt-dlp (h264 pick)
     private var healthOn: androidx.media3.common.Player? = null
@@ -1212,7 +1214,9 @@ class PlayerActivity : AppCompatActivity() {
         failBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE; setBackgroundColor(0xE6000000.toInt()); setPadding(dp(20), dp(10), dp(20), dp(10))
             elevation = 6 * resources.displayMetrics.density; isClickable = true
-            addView(TextView(this@PlayerActivity).apply { text = getString(R.string.o_load_fail); setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER })
+            failLine = TextView(this@PlayerActivity).apply { text = getString(R.string.o_load_fail); setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER }
+            addView(failLine)
+            failLine?.let { dfast.app.util.FailLine.attach(it) }
             addView(TextView(this@PlayerActivity).apply {
                 text = getString(R.string.retry); textSize = 14f; setTextColor(0xFF14141C.toInt()); gravity = Gravity.CENTER
                 setPadding(dp(22), dp(9), dp(22), dp(9)); background = GradientDrawable().apply { cornerRadius = 1000f; setColor(Color.WHITE) }
@@ -1774,6 +1778,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        failLine?.let { dfast.app.util.FailLine.detach(it) }
         handler.removeCallbacks(statusTick)
         dfast.app.util.PlayNavHook.unregister(this)
         dfast.app.util.PlayState.shuffle.unlisten(stateListener); dfast.app.util.PlayState.repeat.unlisten(stateListener)

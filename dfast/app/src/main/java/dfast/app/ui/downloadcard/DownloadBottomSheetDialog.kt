@@ -97,6 +97,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private var lastFetchError: String? = null
 
     private fun showNoResultsCard(message: String) {
+        // a proven protected track also makes the player's "you can still download it" false. The player registers
+        // its line in FailLine, so this works whatever activity hosts this sheet.
+        if (dfast.app.util.ProtectedDownload.isSoundCloudDrm(message)) {
+            runCatching { dfast.app.util.FailLine.showProtected(R.string.o_download_protected) }
+        }
         kotlin.runCatching {
             UiUtil.handleNoResults(requireActivity(), message,
                 url = result.url,
