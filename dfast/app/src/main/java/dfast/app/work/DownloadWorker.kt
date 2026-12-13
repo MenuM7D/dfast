@@ -598,7 +598,9 @@ class DownloadWorker(
                             notificationUtil.createDownloadErrored(
                                 downloadItem.id,
                                 name,
-                                protectedMessage ?: it.message,
+                                // the protected case states the reason once, in the title: the body stays
+                                // empty so the same sentence is never printed twice on one card
+                                if (protectedMessage != null) null else (protectedMessage ?: it.message),
                                 downloadItem.logID,
                                 resources,
                                 // the name and the reason in one line: the body line this shade never draws
