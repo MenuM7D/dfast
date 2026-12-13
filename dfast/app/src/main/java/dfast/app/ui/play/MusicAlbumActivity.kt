@@ -17,6 +17,7 @@ import dfast.app.util.MusicAlbum
 import dfast.app.util.MusicSearch
 import dfast.app.util.OIcons
 import dfast.app.util.OrbitColors
+import dfast.app.util.ThemeUtil
 import java.util.Locale
 
 /**
@@ -50,6 +51,9 @@ class MusicAlbumActivity : AppCompatActivity() {
     private lateinit var stateLine: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // the user's own theme, the way the results and playlist screens take it: without this the screen resolved its
+        // colours against the manifest palette and came out as the indigo-to-purple gradient in dark
+        ThemeUtil.updateTheme(this)
         super.onCreate(savedInstanceState)
         albumId = intent.getStringExtra("album_id").orEmpty()
         titleText = intent.getStringExtra("title").orEmpty()
