@@ -26,7 +26,14 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object StreamResolver {
     private const val TTL_MS = 25 * 60_000L
-    private const val PATIENCE_MS = 9_000L
+    /**
+     * How long NewPipe gets before yt-dlp is started as well. It used to be 9 s, which is what made starts bimodal:
+     * a fast answer took about a second, and a slow one sat on this constant first. The race below takes the first
+     * non-empty answer, so starting it earlier cannot make a start later - the only cost is one extraction started
+     * and abandoned when NewPipe was merely slow. The recorder's rows measure that cost (via counts and playing_ms on
+     * the fast path); if it turns out to be real, an adaptive value with the data behind it is the follow-up, not a guess.
+     */
+    private const val PATIENCE_MS = 3_000L
     /** how long SoundCloud's own streams call gets before the old path takes over */
     private const val SC_PATIENCE_MS = 4_000L
 
