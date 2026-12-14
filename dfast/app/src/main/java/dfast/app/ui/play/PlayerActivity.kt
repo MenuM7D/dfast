@@ -1299,7 +1299,8 @@ class PlayerActivity : AppCompatActivity() {
         col.addView(titleTv)
         // TEMPORARY INSTRUMENT for the SoundCloud start-time work: long-press the title to read the last start traces.
         // It reads StartupTrace only and changes nothing on the play path. Remove before any official release.
-        titleTv.setOnLongClickListener {
+        // developer mode only: a normal user must never meet this sheet
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(this@PlayerActivity).getBoolean("developer_mode", false)) titleTv.setOnLongClickListener {
             val trace = dfast.app.util.StartupTrace.lines().ifEmpty { listOf("لا يوجد تتبّع مسجّل بعد") }
             AlertDialog.Builder(this@PlayerActivity)
                 .setTitle("تتبّع البدء")

@@ -150,10 +150,30 @@ object MusicSearch {
             ?.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
         val thumb = if (thumbs == null || thumbs.length() == 0) "" else thumbs.optJSONObject(thumbs.length() - 1).optString("url")
         val browse = card.optJSONObject("onTap")?.optJSONObject("browseEndpoint")
-        val artistId = browse?.takeIf {
+        val onTapArtist = browse?.takeIf {
             it.optJSONObject("browseEndpointContextSupportedConfigs")?.optJSONObject("browseEndpointContextMusicConfig")
                 ?.optString("pageType") == "MUSIC_PAGE_TYPE_ARTIST"
         }?.optString("browseId")?.takeIf { it.startsWith("UC") }.orEmpty()
+        // a card that has a video to play taps through to the video, so its own tap carries no artist page; the artist
+        // link is already in the answer this card came from (the subtitle's artist run, or the card's own rows), so it
+        // is read from there rather than asked for again
+        fun artistIn(o: Any?): String {
+            if (o is JSONObject) {
+                val b = o.optJSONObject("browseEndpoint")
+                if (b != null) {
+                    val cfg = b.optJSONObject("browseEndpointContextSupportedConfigs")
+                        ?.optJSONObject("browseEndpointContextMusicConfig")
+                    val id = b.optString("browseId")
+                    if (cfg?.optString("pageType") == "MUSIC_PAGE_TYPE_ARTIST" && id.startsWith("UC")) return id
+                }
+                val keys = o.keys()
+                while (keys.hasNext()) { val v = artistIn(o.opt(keys.next())); if (v.isNotEmpty()) return v }
+            } else if (o is org.json.JSONArray) {
+                for (i in 0 until o.length()) { val v = artistIn(o.opt(i)); if (v.isNotEmpty()) return v }
+            }
+            return ""
+        }
+        val artistId = onTapArtist.ifEmpty { artistIn(card) }
         val buttons = card.optJSONArray("buttons")
         val actions = (0 until (buttons?.length() ?: 0)).mapNotNull { i ->
             val b = buttons?.optJSONObject(i)?.optJSONObject("buttonRenderer") ?: return@mapNotNull null
