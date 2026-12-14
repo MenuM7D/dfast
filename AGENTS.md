@@ -55,3 +55,10 @@ Applies to every future beta and release. This is permanent, not a one-time requ
 6. If Linear is not reachable, say so in the report and keep the same list in the report so nothing is lost. Do not skip the log.
 7. Nothing is left out. The official notes must cover everything that happened across all the betas of that version: go through every comment in the issue and make sure each change appears either as a highlighted key point or inside the one grouped last bullet (`تحسينات في الأداء وإصلاحات متنوعة.` / `Some performance improvements and some fixes.`). Present the important ones professionally as key points, summarize the rest, and never drop a user-visible change because it seems small or because it was forgotten. This is how version 1.0.2 went wrong (many changes were not remembered), and it must not repeat.
 8. Logging starts with the version after 1.0.2. There is no back-fill for 1.0.2.
+
+## Version numbers when a run goes red (standing instruction from the owner, Dec 14 2026)
+
+1. A beta tag whose build or test gate failed may keep its number only when the retry runs on the byte-identical commit. In that case delete the tag, push it again on the same commit, and change nothing else; the number then still points at exactly one tree and one artifact. 1.0.5.39-beta is the example: the gate failed on the runner, five runs on the same commit were green, the tag was re-pushed on the same commit and the release came out under the same number.
+2. If anything in the code changed, the failed number is skipped and never reused. The next beta takes the following number, as 1.0.5.5 did on Dec 10 2026.
+3. A published release is never re-pointed. Reusing a number is only for a run that failed before anything was published under it.
+4. Say which case it was in the report, so the owner never has to ask.
