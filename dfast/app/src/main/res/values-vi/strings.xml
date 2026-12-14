@@ -587,7 +587,9 @@
     <string name="o_audio_only">Chỉ âm thanh</string>
     <string name="o_related">Liên quan</string>
     <string name="o_saved">Đã lưu</string>
-    <string name="o_load_fail">Không tải được video này. Bạn vẫn có thể tải xuống.</string>
+    <string name="o_load_fail">Không phát được mục này. Bạn vẫn có thể tải xuống.</string>
+    <string name="o_load_fail_audio">Không phát được bản âm thanh này. Bạn vẫn có thể tải xuống.</string>
+    <string name="o_load_fail_video">Không phát được video này. Bạn vẫn có thể tải xuống.</string>
     <string name="o_no_related">Chưa có nội dung liên quan.</string>
     <string name="o_fav_added">Đã thêm vào Yêu thích</string>
     <string name="o_fav_removed">Đã xóa khỏi Yêu thích</string>

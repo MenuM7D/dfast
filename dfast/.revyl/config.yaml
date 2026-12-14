@@ -1,5 +1,5 @@
 project:
-    id: e268dc9d-cc01-47ae-8f7e-735fe96d3f91
+    id: e797a53a-5cf7-4e2c-bf23-979b997e7a5f
 session:
     idle_timeout_seconds: 1800
 build:
@@ -7,14 +7,14 @@ build:
     profiles:
         development:
             android:
-                app_id: 42e061dc-e7d5-43d0-8847-3d342bd0c69e
+                app_id: e797a53a-5cf7-4e2c-bf23-979b997e7a5f
                 build_commands:
                     - touch local.properties
                     - ./gradlew assembleGithubDebug -PdfastAbis=x86_64
                 output_path: app/build/outputs/apk/github/debug/*x86_64*.apk
         test:
             android:
-                app_id: 42e061dc-e7d5-43d0-8847-3d342bd0c69e
+                app_id: e797a53a-5cf7-4e2c-bf23-979b997e7a5f
                 build_commands:
                     - touch local.properties
                     - rm -rf app/build/test-results app/build/reports/tests

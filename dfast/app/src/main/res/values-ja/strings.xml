@@ -585,7 +585,9 @@
     <string name="o_audio_only">音声のみ</string>
     <string name="o_related">関連</string>
     <string name="o_saved">保存済み</string>
-    <string name="o_load_fail">この動画を読み込めませんでした。ダウンロードはできます。</string>
+    <string name="o_load_fail">この項目を再生できませんでした。ダウンロードはできます。</string>
+    <string name="o_load_fail_audio">この音声トラックを再生できませんでした。ダウンロードはできます。</string>
+    <string name="o_load_fail_video">この動画を再生できませんでした。ダウンロードはできます。</string>
     <string name="o_no_related">関連する項目はまだありません。</string>
     <string name="o_fav_added">お気に入りに追加しました</string>
     <string name="o_fav_removed">お気に入りから削除しました</string>

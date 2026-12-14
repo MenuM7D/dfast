@@ -756,7 +756,9 @@
     <string name="o_audio_only">Audio saja</string>
     <string name="o_related">Terkait</string>
     <string name="o_saved">Tersimpan</string>
-    <string name="o_load_fail">Video ini tidak dapat dimuat. Kamu masih bisa mengunduhnya.</string>
+    <string name="o_load_fail">Item ini tidak dapat diputar. Kamu masih bisa mengunduhnya.</string>
+    <string name="o_load_fail_audio">Trek audio ini tidak dapat diputar. Kamu masih bisa mengunduhnya.</string>
+    <string name="o_load_fail_video">Video ini tidak dapat diputar. Kamu masih bisa mengunduhnya.</string>
     <string name="o_no_related">Belum ada yang terkait.</string>
     <string name="o_fav_added">Ditambahkan ke Favorit</string>
     <string name="o_fav_removed">Dihapus dari Favorit</string>

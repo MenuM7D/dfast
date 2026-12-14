@@ -595,7 +595,9 @@
     <string name="o_audio_only">Tylko dźwięk</string>
     <string name="o_related">Podobne</string>
     <string name="o_saved">Zapisano</string>
-    <string name="o_load_fail">Nie udało się wczytać tego filmu. Nadal możesz go pobrać.</string>
+    <string name="o_load_fail">Nie udało się odtworzyć tego elementu. Nadal możesz go pobrać.</string>
+    <string name="o_load_fail_audio">Nie udało się odtworzyć tej ścieżki audio. Nadal możesz ją pobrać.</string>
+    <string name="o_load_fail_video">Nie udało się odtworzyć tego filmu. Nadal możesz go pobrać.</string>
     <string name="o_no_related">Na razie brak podobnych.</string>
     <string name="o_fav_added">Dodano do ulubionych</string>
     <string name="o_fav_removed">Usunięto z ulubionych</string>

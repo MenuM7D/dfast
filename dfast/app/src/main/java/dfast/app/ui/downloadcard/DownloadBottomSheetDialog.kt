@@ -761,11 +761,22 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private fun targetContainer(audio: Boolean): String =
         (if (audio) sharedPreferences.getString("audio_format", "") else sharedPreferences.getString("video_format", "")).orEmpty()
 
-    /** Real size when the source gives one (exact), else the source's own estimate, else bitrate x duration. approx = not exact. */
+    /**
+     * Real size when the source gives one (exact), else the source's own estimate, else bitrate x duration.
+     * A reported size that contradicts the duration and the declared bitrate is not shown: SoundCloud reports a
+     * fragment-sized file for its progressive m4a (about 0.1MB for a four-minute track), and a wrong number under a
+     * real quality label is worse than an honest estimate. approx = not exact.
+     */
     private fun sizeOf(f: dfast.app.database.models.Format, dur: Long): Pair<Long, Boolean> {
-        if (f.filesize > 1000) return Pair(f.filesize, f.isFilesizeApprox)
-        val tbr = f.tbr?.toDoubleOrNull() ?: f.tbr?.removeSuffix("k")?.toDoubleOrNull()
-        if (tbr != null && tbr > 0 && dur > 0) return Pair((tbr * 1000 / 8 * dur).toLong(), true)
+        val tbr = f.tbr?.removeSuffix("k")?.toDoubleOrNull() ?: f.tbr?.toDoubleOrNull()
+        val byBitrate = if (tbr != null && tbr > 0 && dur > 0) (tbr * 1000 / 8 * dur).toLong() else 0L
+        if (f.filesize > 1000) {
+            // keep the reported size only when it is within a factor of four of what the bitrate and length imply
+            val plausible = byBitrate <= 0 || (f.filesize >= byBitrate / 4 && f.filesize <= byBitrate * 4)
+            if (plausible) return Pair(f.filesize, f.isFilesizeApprox)
+            if (byBitrate > 0) return Pair(byBitrate, true)
+        }
+        if (byBitrate > 0) return Pair(byBitrate, true)
         return Pair(0L, false)
     }
 
@@ -823,6 +834,16 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 }
             } else if (!resultViewModel.updatingFormats.value) {
                 fu.getGenericAudioFormats(resources).firstOrNull { it.format_id == "ba" }?.let { out.add(Lvl(getString(R.string.best_quality), it, 0, false)) }
+            } else {
+                // No formats yet, and for SoundCloud they may take a full yt-dlp extraction (its own endpoints only
+                // hand out encrypted HLS, so there is no fast JSON answer for a file). The bitrate ladder does not need
+                // a source stream to be drawn - the sizes are arithmetic and the download resolves the audio itself -
+                // so the sheet shows it now instead of an empty chart for ten seconds.
+                val src = dfast.app.database.models.Format(format_id = "ba", container = "mp3", acodec = "mp3")
+                for ((br, tag) in listOf(70 to getString(R.string.tag_low), 128 to "", 160 to "", 320 to getString(R.string.tag_slow))) {
+                    val sz = if (dur > 0) br * 1000L / 8 * dur else 0L
+                    out.add(Lvl("${br}k mp3", src, sz, true, tag, "mp3", "${br}K"))
+                }
             }
         }
         return if (out.size > 8) out.takeLast(8) else out
@@ -1086,6 +1107,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             if (audio) styleSeg(sa, sv) else styleSeg(sv, sa)
 
             val loadingFormats = resultViewModel.updatingFormats.value
+            // an item with no video stream does not get offered Video: the switch states what the item has, it is not a
+            // mode picker. Held back while the formats are still loading so it does not flicker.
+            val hasVideoStream = res.formats.any { !isGeneric(it) && !noVideo(it) }
+            if (!loadingFormats) sv.visibility = if (hasVideoStream) View.VISIBLE else View.GONE
             if (rebuild) {
                 val sig = "$audio|${res.formats.size}|${res.duration}|${resultViewModel.updatingFormats.value}"
                 if (sig != lvlSig) {
@@ -1104,7 +1129,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // one column that looks like a button is worse than no chart: hold the loading state until the real formats are in,
             // and when a fetch comes back with nothing keep the chart away entirely instead of falling back to the generic level
             val emptyFetch = resultViewModel.formatsEmpty.value
-            val chartReady = !emptyFetch && !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") }))
+            // the audio bitrate ladder is arithmetic from the duration, so it is a real answer the moment the duration is
+            // known: show it while the extractor is still out instead of an empty chart (the extractor then confirms or fails)
+            val ladderNow = audio && levels.isNotEmpty() && res.formats.isEmpty()
+            val chartReady = !emptyFetch && (ladderNow || !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") })))
             view.findViewById<View>(R.id.qk_chart)?.visibility = if (chartReady) View.VISIBLE else View.INVISIBLE
 
             val lv = levels.getOrNull(lvlIndex)

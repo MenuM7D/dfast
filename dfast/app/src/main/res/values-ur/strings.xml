@@ -141,7 +141,9 @@
     <string name="o_audio_only">صرف آڈیو</string>
     <string name="o_related">متعلقہ</string>
     <string name="o_saved">محفوظ ہو گیا</string>
-    <string name="o_load_fail">یہ ویڈیو لوڈ نہیں ہو سکی۔ آپ اسے پھر بھی ڈاؤن لوڈ کر سکتے ہیں۔</string>
+    <string name="o_load_fail">یہ آئٹم چلایا نہیں جا سکا۔ آپ اسے پھر بھی ڈاؤن لوڈ کر سکتے ہیں۔</string>
+    <string name="o_load_fail_audio">یہ آئٹم چلایا نہیں جا سکا۔ آپ اسے پھر بھی ڈاؤن لوڈ کر سکتے ہیں۔</string>
+    <string name="o_load_fail_video">یہ آئٹم چلایا نہیں جا سکا۔ آپ اسے پھر بھی ڈاؤن لوڈ کر سکتے ہیں۔</string>
     <string name="o_no_related">ابھی کوئی متعلقہ نہیں ہے۔</string>
     <string name="o_fav_added">پسندیدہ میں شامل کیا گیا</string>
     <string name="o_fav_removed">پسندیدہ سے ہٹایا گیا</string>

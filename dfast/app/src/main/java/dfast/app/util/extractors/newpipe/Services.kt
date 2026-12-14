@@ -38,6 +38,12 @@ object Services {
         return host.endsWith("soundcloud.com") || host.endsWith("snd.sc")
     }
 
+    /**
+     * Services that cannot carry video at all (SoundCloud). One fact for every surface that would otherwise offer
+     * video there: the player's Video chip, the failure line, and the download mode picker. None of them may drift.
+     */
+    fun carriesNoVideo(url: String?): Boolean = isSoundCloud(url)
+
     /** Hosts where NewPipe has not answered inside PATIENCE_MS: there yt-dlp starts at the same moment. */
     fun newPipeSlow(url: String?): Boolean {
         val u = url.orEmpty().trim().lowercase()

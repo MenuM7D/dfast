@@ -522,7 +522,9 @@
     <string name="o_audio_only">Alleen audio</string>
     <string name="o_related">Gerelateerd</string>
     <string name="o_saved">Opgeslagen</string>
-    <string name="o_load_fail">Deze video kon niet worden geladen. Je kunt hem nog wel downloaden.</string>
+    <string name="o_load_fail">Dit item kon niet worden afgespeeld. Je kunt het nog wel downloaden.</string>
+    <string name="o_load_fail_audio">Deze audiotrack kon niet worden afgespeeld. Je kunt hem nog wel downloaden.</string>
+    <string name="o_load_fail_video">Deze video kon niet worden afgespeeld. Je kunt hem nog wel downloaden.</string>
     <string name="o_no_related">Nog niets gerelateerds.</string>
     <string name="o_fav_added">Toegevoegd aan Favorieten</string>
     <string name="o_fav_removed">Verwijderd uit Favorieten</string>

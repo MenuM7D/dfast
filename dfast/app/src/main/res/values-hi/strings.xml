@@ -562,7 +562,9 @@
     <string name="o_audio_only">केवल ऑडियो</string>
     <string name="o_related">संबंधित</string>
     <string name="o_saved">सहेजा गया</string>
-    <string name="o_load_fail">यह वीडियो लोड नहीं हो सका। आप इसे फिर भी डाउनलोड कर सकते हैं।</string>
+    <string name="o_load_fail">यह आइटम चलाया नहीं जा सका। आप इसे फिर भी डाउनलोड कर सकते हैं।</string>
+    <string name="o_load_fail_audio">यह आइटम चलाया नहीं जा सका। आप इसे फिर भी डाउनलोड कर सकते हैं।</string>
+    <string name="o_load_fail_video">यह आइटम चलाया नहीं जा सका। आप इसे फिर भी डाउनलोड कर सकते हैं।</string>
     <string name="o_no_related">अभी कोई संबंधित नहीं है।</string>
     <string name="o_fav_added">पसंदीदा में जोड़ा गया</string>
     <string name="o_fav_removed">पसंदीदा से हटाया गया</string>

@@ -667,7 +667,9 @@
     <string name="o_audio_only">Audio seulement</string>
     <string name="o_related">Similaires</string>
     <string name="o_saved">Enregistré</string>
-    <string name="o_load_fail">Impossible de charger cette vidéo. Vous pouvez quand même la télécharger.</string>
+    <string name="o_load_fail">Impossible de lire cet élément. Vous pouvez quand même le télécharger.</string>
+    <string name="o_load_fail_audio">Impossible de lire cette piste audio. Vous pouvez quand même la télécharger.</string>
+    <string name="o_load_fail_video">Impossible de lire cette vidéo. Vous pouvez quand même la télécharger.</string>
     <string name="o_no_related">Rien de similaire pour l\'instant.</string>
     <string name="o_fav_added">Ajouté aux favoris</string>
     <string name="o_fav_removed">Retiré des favoris</string>

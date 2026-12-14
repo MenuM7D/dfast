@@ -698,7 +698,9 @@
     <string name="o_audio_only">Solo audio</string>
     <string name="o_related">Relacionados</string>
     <string name="o_saved">Guardado</string>
-    <string name="o_load_fail">No se pudo cargar este vídeo. Aún puedes descargarlo.</string>
+    <string name="o_load_fail">No se pudo reproducir este elemento. Aún puedes descargarlo.</string>
+    <string name="o_load_fail_audio">No se pudo reproducir esta pista de audio. Aún puedes descargarla.</string>
+    <string name="o_load_fail_video">No se pudo reproducir este vídeo. Aún puedes descargarlo.</string>
     <string name="o_no_related">Aún no hay nada relacionado.</string>
     <string name="o_fav_added">Añadido a Favoritos</string>
     <string name="o_fav_removed">Quitado de Favoritos</string>

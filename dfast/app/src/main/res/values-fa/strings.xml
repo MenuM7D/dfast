@@ -444,7 +444,9 @@
     <string name="o_audio_only">فقط صدا</string>
     <string name="o_related">مرتبط</string>
     <string name="o_saved">ذخیره شد</string>
-    <string name="o_load_fail">این ویدیو بارگیری نشد. هنوز می‌توانید آن را دانلود کنید.</string>
+    <string name="o_load_fail">پخش این مورد ممکن نشد. هنوز می‌توانید آن را دانلود کنید.</string>
+    <string name="o_load_fail_audio">پخش این مورد ممکن نشد. هنوز می‌توانید آن را دانلود کنید.</string>
+    <string name="o_load_fail_video">پخش این مورد ممکن نشد. هنوز می‌توانید آن را دانلود کنید.</string>
     <string name="o_no_related">هنوز مورد مرتبطی نیست.</string>
     <string name="o_fav_added">به علاقه‌مندی‌ها اضافه شد</string>
     <string name="o_fav_removed">از علاقه‌مندی‌ها حذف شد</string>

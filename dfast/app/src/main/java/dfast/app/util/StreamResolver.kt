@@ -9,6 +9,7 @@ import dfast.app.util.extractors.newpipe.NewPipeUtil
 import dfast.app.util.extractors.newpipe.Services
 import dfast.app.util.extractors.ytdlp.YTDLPUtil
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.selects.select
@@ -28,6 +29,16 @@ object StreamResolver {
     private const val PATIENCE_MS = 9_000L
     /** how long SoundCloud's own streams call gets before the old path takes over */
     private const val SC_PATIENCE_MS = 4_000L
+
+    /** URLs that are HLS manifests, so the player builds an HLS media source for them: their paths carry no .m3u8. */
+    private val hlsUrls = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    fun markHls(url: String) {
+        if (hlsUrls.size > 64) hlsUrls.clear()
+        hlsUrls.add(url)
+    }
+
+    fun isHls(url: String): Boolean = hlsUrls.contains(url)
     private class Entry(val urls: List<String>, val at: Long, val via: String = "")
     private val cache = ConcurrentHashMap<String, Entry>()
     private fun key(url: String, audioOnly: Boolean) = (if (audioOnly) "a|" else "v|") + url
@@ -167,16 +178,17 @@ object StreamResolver {
         var urls: List<String> = emptyList()
         var via = ""
         var triedYtdlp = false
-        // SoundCloud's own streams first: two small JSON answers instead of a full extraction. Everything below stays
-        // exactly where it was, so a change on SoundCloud's side costs the old wait and never the playback.
-        if (urls.isEmpty() && !progressive && Services.isSoundCloud(url)) {
-            val sc = withTimeoutOrNull(SC_PATIENCE_MS) {
+        // SoundCloud's own answer, first and in parallel: two small JSON calls give a plain progressive file or an HLS
+        // variant, and Media3 plays the variant once the item is marked as HLS. It races the extractors rather than
+        // standing in front of them, so a track with no plain answer (the DRM ones) costs nothing and the extractors
+        // keep their turn exactly as they did.
+        val scJob = if (!progressive && Services.isSoundCloud(url)) scope.async {
+            withTimeoutOrNull(SC_PATIENCE_MS) {
                 kotlinx.coroutines.withContext(Dispatchers.IO) {
                     runCatching { SoundCloudApi.streamUrls(url) }.getOrNull().orEmpty()
                 }
             }.orEmpty()
-            if (sc.isNotEmpty()) { urls = sc; via = "scstreams" }
-        }
+        } else null
         if (urls.isEmpty() && !progressive && !skipNewPipe && (newPipeForAll || Services.newPipeServes(url))) {
             val np = scope.async {
                 runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
@@ -190,13 +202,29 @@ object StreamResolver {
                 // slow, not failed: ask yt-dlp as well, first answer wins
                 triedYtdlp = true
                 val yt = scope.async { viaYtdlp(app, url, audioOnly) }
-                val first = select<Pair<String, List<String>>> { np.onAwait { "newpipe" to it }; yt.onAwait { "ytdlp" to it } }
+                val first = select<Pair<String, List<String>>> {
+                    np.onAwait { "newpipe" to it }
+                    yt.onAwait { "ytdlp" to it }
+                    if (scJob != null) scJob.onAwait { "scstreams" to it }
+                }
                 if (first.second.isNotEmpty()) { urls = first.second; via = first.first }
                 else {
-                    val other = if (first.first == "newpipe") yt.await() else np.await()
-                    if (other.isNotEmpty()) { urls = other; via = if (first.first == "newpipe") "ytdlp" else "newpipe" }
+                    val rest = ArrayList<Pair<String, Deferred<List<String>>>>()
+                    if (first.first != "newpipe") rest.add("newpipe" to np)
+                    if (first.first != "ytdlp") rest.add("ytdlp" to yt)
+                    if (scJob != null && first.first != "scstreams") rest.add("scstreams" to scJob)
+                    for ((name, d) in rest) {
+                        val u = d.await()
+                        if (u.isNotEmpty()) { urls = u; via = name; break }
+                    }
                 }
             }
+        }
+        // the extractor block above can be skipped (skipNewPipe); SoundCloud's answer is still ours to take, and by
+        // now it has had the same wall time, so this costs only whatever is left of its own budget.
+        if (urls.isEmpty() && scJob != null) {
+            val sc = scJob.await()
+            if (sc.isNotEmpty()) { urls = sc; via = "scstreams" }
         }
         if (urls.isEmpty() && !triedYtdlp) {
             val y = viaYtdlp(app, url, audioOnly, progressive)

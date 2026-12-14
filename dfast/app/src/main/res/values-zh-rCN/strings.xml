@@ -756,7 +756,9 @@
     <string name="o_audio_only">仅音频</string>
     <string name="o_related">相关</string>
     <string name="o_saved">已保存</string>
-    <string name="o_load_fail">无法加载此视频。你仍可以下载它。</string>
+    <string name="o_load_fail">无法播放此项目。你仍可以下载它。</string>
+    <string name="o_load_fail_audio">无法播放此音轨。你仍可以下载它。</string>
+    <string name="o_load_fail_video">无法播放此视频。你仍可以下载它。</string>
     <string name="o_no_related">暂时没有相关内容。</string>
     <string name="o_fav_added">已添加到收藏</string>
     <string name="o_fav_removed">已从收藏中移除</string>

@@ -762,7 +762,9 @@
     <string name="o_audio_only">Audio only</string>
     <string name="o_related">Related</string>
     <string name="o_saved">Saved</string>
-    <string name="o_load_fail">Could not load this video. You can still download it.</string>
+    <string name="o_load_fail">Couldn\'t play this item. You can still download it.</string>
+    <string name="o_load_fail_audio">Couldn\'t play this audio track. You can still download it.</string>
+    <string name="o_load_fail_video">Couldn\'t play this video. You can still download it.</string>
     <string name="o_no_related">Nothing related yet.</string>
     <string name="o_fav_added">Added to Favorites</string>
     <string name="o_fav_removed">Removed from Favorites</string>

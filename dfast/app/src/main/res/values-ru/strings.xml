@@ -783,7 +783,9 @@
     <string name="o_audio_only">Только звук</string>
     <string name="o_related">Похожие</string>
     <string name="o_saved">Сохранено</string>
-    <string name="o_load_fail">Не удалось загрузить видео. Его всё равно можно скачать.</string>
+    <string name="o_load_fail">Не удалось воспроизвести этот элемент. Его всё равно можно скачать.</string>
+    <string name="o_load_fail_audio">Не удалось воспроизвести эту аудиодорожку. Её всё равно можно скачать.</string>
+    <string name="o_load_fail_video">Не удалось воспроизвести это видео. Его всё равно можно скачать.</string>
     <string name="o_no_related">Похожего пока нет.</string>
     <string name="o_fav_added">Добавлено в избранное</string>
     <string name="o_fav_removed">Удалено из избранного</string>

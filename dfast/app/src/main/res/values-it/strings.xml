@@ -746,7 +746,9 @@
     <string name="o_audio_only">Solo audio</string>
     <string name="o_related">Correlati</string>
     <string name="o_saved">Salvato</string>
-    <string name="o_load_fail">Impossibile caricare questo video. Puoi comunque scaricarlo.</string>
+    <string name="o_load_fail">Impossibile riprodurre questo elemento. Puoi comunque scaricarlo.</string>
+    <string name="o_load_fail_audio">Impossibile riprodurre questa traccia audio. Puoi comunque scaricarla.</string>
+    <string name="o_load_fail_video">Impossibile riprodurre questo video. Puoi comunque scaricarlo.</string>
     <string name="o_no_related">Ancora nulla di correlato.</string>
     <string name="o_fav_added">Aggiunto ai Preferiti</string>
     <string name="o_fav_removed">Rimosso dai Preferiti</string>

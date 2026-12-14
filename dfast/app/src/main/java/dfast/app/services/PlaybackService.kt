@@ -288,7 +288,7 @@ class PlaybackService : MediaSessionService() {
             val authors = intent.getStringArrayListExtra("q_authors") ?: arrayListOf()
             val arts = intent.getStringArrayListExtra("q_arts") ?: arrayListOf()
             val items = queue.mapIndexed { i, u ->
-                MediaItem.Builder().setUri(Uri.parse(u)).setMediaMetadata(
+                MediaItem.Builder().setUri(Uri.parse(u)).apply { if (dfast.app.util.StreamResolver.isHls(u)) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }.setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(titles.getOrNull(i).orEmpty())
                         .setArtist(authors.getOrNull(i).orEmpty())
@@ -323,7 +323,7 @@ class PlaybackService : MediaSessionService() {
                 .apply { intent.getStringExtra("art")?.takeIf { it.isNotBlank() }?.let { setArtworkUri(Uri.parse(it)) } }
                 .build()
             val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dfast.app.util.VideoPlayerUtil.cacheFactory(this))
-            val first = factory.createMediaSource(MediaItem.Builder().setMediaId(intent.getStringExtra("page").orEmpty().ifBlank { streams[0] }).setUri(Uri.parse(streams[0])).setMediaMetadata(meta).build())
+            val first = factory.createMediaSource(MediaItem.Builder().setMediaId(intent.getStringExtra("page").orEmpty().ifBlank { streams[0] }).setUri(Uri.parse(streams[0])).setMediaMetadata(meta).apply { if (dfast.app.util.StreamResolver.isHls(streams[0])) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }.build())
             player?.let { p ->
                 val exo = p as androidx.media3.exoplayer.ExoPlayer
                 val src = if (streams.size >= 2) androidx.media3.exoplayer.source.MergingMediaSource(first, factory.createMediaSource(MediaItem.fromUri(Uri.parse(streams[1])))) else first

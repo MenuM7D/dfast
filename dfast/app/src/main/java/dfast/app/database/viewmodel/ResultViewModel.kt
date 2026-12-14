@@ -97,6 +97,8 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     val formatsEmpty: MutableStateFlow<Boolean> = MutableStateFlow(false)
     var updateFormatsResultData: MutableStateFlow<MutableList<Format>?> = MutableStateFlow(null)
     private var updateFormatsResultDataJob: Job? = null
+    /** Which item's format request is the current one: a late answer for an older item must not write over the new item's state. */
+    private var formatGen = 0
 
     private var parsingQueries: Job? = null
     private var parsingQueriesJobList : MutableList<Job> = Collections.synchronizedList(mutableListOf())
@@ -490,10 +492,12 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     }
 
     suspend fun updateFormatItemData(result: ResultItem){
-        if (updateFormatsResultDataJob?.isActive == true) return
+        // a new item always gets its own answer: the old request is cancelled, never left to finish over this one
+        updateFormatsResultDataJob?.cancel()
         updateFormatsResultData.emit(null)
         updateFormatsResultData.value = null
         formatsEmpty.value = false
+        val gen = ++formatGen
 
         updateFormatsResultDataJob = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -514,6 +518,7 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                     }.getOrNull().orEmpty()
                 }
                 ensureActive()
+                if (gen != formatGen) return@launch // the sheet moved to another item while this one was fetching
                 if (formats.isNotEmpty()) {
                     getItemByURL(result.url)?.apply {
                         this.formats = formats.toMutableList()
@@ -534,8 +539,10 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
                 }
                 Log.e(tag, "Error updating formats: $e")
             } finally {
-                updatingFormats.emit(false)
-                updatingFormats.value = false
+                if (gen == formatGen) { // an older request must not clear the newer item's loading state
+                    updatingFormats.emit(false)
+                    updatingFormats.value = false
+                }
             }
         }
     }

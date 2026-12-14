@@ -580,7 +580,9 @@
     <string name="o_audio_only">Nur Audio</string>
     <string name="o_related">Ähnlich</string>
     <string name="o_saved">Gespeichert</string>
-    <string name="o_load_fail">Dieses Video konnte nicht geladen werden. Du kannst es trotzdem herunterladen.</string>
+    <string name="o_load_fail">Dieser Inhalt konnte nicht abgespielt werden. Du kannst ihn trotzdem herunterladen.</string>
+    <string name="o_load_fail_audio">Dieser Audiotitel konnte nicht abgespielt werden. Du kannst ihn trotzdem herunterladen.</string>
+    <string name="o_load_fail_video">Dieses Video konnte nicht abgespielt werden. Du kannst es trotzdem herunterladen.</string>
     <string name="o_no_related">Noch nichts Ähnliches.</string>
     <string name="o_fav_added">Zu Favoriten hinzugefügt</string>
     <string name="o_fav_removed">Aus Favoriten entfernt</string>

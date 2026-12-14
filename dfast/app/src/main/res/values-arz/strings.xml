@@ -289,7 +289,9 @@
     <string name="o_audio_only">صوت فقط</string>
     <string name="o_related">ذات صلة</string>
     <string name="o_saved">تم الحفظ</string>
-    <string name="o_load_fail">تعذّر تحميل هذا الفيديو. ما زال بإمكانك تنزيله.</string>
+    <string name="o_load_fail">تعذّر تشغيل هذا المقطع. ما زال بإمكانك تنزيله.</string>
+    <string name="o_load_fail_audio">تعذّر تشغيل هذا المقطع. ما زال بإمكانك تنزيله.</string>
+    <string name="o_load_fail_video">تعذّر تشغيل هذا المقطع. ما زال بإمكانك تنزيله.</string>
     <string name="o_no_related">لا يوجد محتوى ذو صلة بعد.</string>
     <string name="o_fav_added">تمت الإضافة إلى المفضلة</string>
     <string name="o_fav_removed">تمت الإزالة من المفضلة</string>

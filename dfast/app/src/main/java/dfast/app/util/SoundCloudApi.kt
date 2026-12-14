@@ -91,26 +91,47 @@ object SoundCloudApi {
      * The track's own progressive stream, from /tracks/{id}/streams and the transcoding it points at. Empty when
      * SoundCloud does not offer a progressive one or either call fails, which is the signal to fall back to yt-dlp.
      */
+
     fun streamUrls(url: String, timeout: Int = 8_000): List<String> {
         val cid = id() ?: return emptyList()
         val t = track(url) ?: return emptyList()
         val media = t.optJSONObject("media") ?: return emptyList()
         val transcodings = media.optJSONArray("transcodings") ?: return emptyList()
-        // Only a progressive transcoding is a file the player can open directly. Measured on 2026-12-13: every
-        // transcoding SoundCloud offered for a trending track was an encrypted HLS manifest (SAMPLE-AES), and the
-        // legacy /tracks/{id}/stream endpoint answers 404. Handing the player that manifest would look like a fix and
-        // fail at play time, so anything that is not progressive leaves this empty and yt-dlp takes the track.
+        // Plain answers only: a progressive file, or an HLS variant. Measured on the emulator 2026-12-14: a trending
+        // track offered aac_160k and aac_96k as protocol "hls" with mime audio/mp4, and abr_sq as an audio/mpegurl
+        // master; Media3 plays those manifests once the item is marked as HLS, and the protocol lives at
+        // format.protocol, not on the transcoding itself. A DRM track offers no plain entry at all: this stays empty
+        // and the extractors keep their turn, so the failure those tracks show today does not change.
         var progressive: String? = null
+        var hls: String? = null
+        var hlsRank = -1
         for (i in 0 until transcodings.length()) {
             val tr = transcodings.optJSONObject(i) ?: continue
             val u = tr.optString("url").orEmpty()
             if (u.isEmpty()) continue
-            if (tr.optString("protocol").equals("progressive", true)) { progressive = u; break }
+            val f = tr.optJSONObject("format")
+            val proto = f?.optString("protocol").orEmpty().ifEmpty { tr.optString("protocol") }
+            val mime = f?.optString("mime_type").orEmpty()
+            val preset = tr.optString("preset")
+            when {
+                proto.equals("progressive", true) -> if (progressive == null) progressive = u
+                proto.equals("hls", true) && !mime.contains("mpegurl") -> {
+                    // best available audio by name, never a fixed one: a track may offer only aac_96k
+                    val rank = when {
+                        preset.startsWith("aac_160") -> 3
+                        preset.startsWith("aac_96") -> 2
+                        else -> 1
+                    }
+                    if (rank > hlsRank) { hlsRank = rank; hls = u }
+                }
+            }
         }
-        val chosen = progressive ?: return emptyList()
+        val chosen = progressive ?: hls ?: return emptyList()
         val joiner = if (chosen.contains("?")) "&" else "?"
         val raw = get("$chosen${joiner}client_id=$cid", timeout) ?: return emptyList()
         val direct = runCatching { JSONObject(raw).optString("url") }.getOrNull().orEmpty()
-        return if (direct.isEmpty()) emptyList() else listOf(direct)
+        if (direct.isEmpty()) return emptyList()
+        if (progressive == null) StreamResolver.markHls(direct)
+        return listOf(direct)
     }
 }

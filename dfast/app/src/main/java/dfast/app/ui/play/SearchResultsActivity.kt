@@ -508,14 +508,29 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      *  on the chosen platform and is saved as the app's search platform. */
     private fun showEngineMenu() {
         PlatformIndicator.showMenu(engineIndicator, engine) { v ->
+            if (v == engine) { PlatformIndicator.refresh(engineIndicator, v); return@showMenu }
             engine = v
             musicSource = v == "ytsearchmusic" || v == "scsearch"
             audioOrigin = musicSource
+            // The tab owns the page from the moment it changes. Before this, the old service's query and chip were
+            // carried over and re-run on the new service: a SoundCloud word search reappeared as a Music search, and a
+            // pasted SoundCloud link drawn through the Music artists chip left a blank page with the old chips under it.
             chip = "all"
+            query = ""
+            pastedLink = false
+            musicCard = null
+            lastItems = emptyList(); lastStreams = emptyList()
+            job++ // an answer still in flight for the old service must not render into the new tab
+            queryBox.setText("")
             PreferenceManager.getDefaultSharedPreferences(this).edit().putString("search_engine", v).apply()
             PlatformIndicator.refresh(engineIndicator, v)
             buildChips()
-            load()
+            // the new tab's own idle state: its chips, an empty field and the hint, no rows from the old service
+            list.removeAllViews()
+            list.addView(TextView(this).apply {
+                text = getString(R.string.search_hint); textSize = 14f; gravity = Gravity.CENTER
+                setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity)); setPadding(0, dp(40), 0, 0)
+            })
         }
     }
 
@@ -904,6 +919,17 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     }
                     list.addView(row)
                 }
+            }
+        }
+        // Warm the formats of the rows most likely to be downloaded, so the sheet fills at once instead of after a full
+        // extraction: measured 5.3s cold against 0.7s when the formats were already known. YouTube only - a SoundCloud
+        // formats call goes through yt-dlp and costs far more than it saves.
+        runCatching {
+            if (channelUrl == null && playlistUrl == null && streams.isNotEmpty()) {
+                val db = dfast.app.database.DBManager.getInstance(this@SearchResultsActivity)
+                dfast.app.database.repository.ResultRepository.prefetchFormats(
+                    dfast.app.database.repository.ResultRepository(db.resultDao, db.commandTemplateDao, applicationContext),
+                    streams.take(3).map { it.url })
             }
         }
         // a playlist page keeps going past its first page: the next one is asked for as the list scrolls to its end, and
@@ -1767,7 +1793,10 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             when {
                 // an album row opens the album page; before this it opened a music search for its own title, which is
                 // a placeholder, not the album the row names
-                item.albumId.isNotEmpty() -> startActivity(MusicAlbumActivity.intent(this, item.albumId, item.title, item.subtitle, item.thumb))
+                // only an album id belongs on the album screen: a shelf row can also carry a channel or playlist
+                // browse id, and handing one of those over opened the album screen with an id it rejects, which is
+                // where the "network error" message came from
+                item.albumId.startsWith("MPREb") -> startActivity(MusicAlbumActivity.intent(this, item.albumId, item.title, item.subtitle, item.thumb))
                 item.watchUrl.isNotEmpty() -> {
                     val ref = MediaRef(item.watchUrl, item.title, item.subtitle, item.thumb, "", audio = true)
                     startActivity(PlayerActivity.intent(this, ref, listOf(ref)))

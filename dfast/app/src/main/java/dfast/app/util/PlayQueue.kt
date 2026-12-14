@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -61,7 +62,7 @@ object PlayQueue {
         if (starting) {
             setStarting(false)
             val p = PlaybackService.player
-            if (p != null && !p.isPlaying && ::app.isInitialized) Toast.makeText(app, app.getString(R.string.o_load_fail), Toast.LENGTH_LONG).show()
+            if (p != null && !p.isPlaying && ::app.isInitialized) Toast.makeText(app, app.getString(R.string.o_load_fail_audio), Toast.LENGTH_LONG).show()
         }
     }
     private fun setStarting(v: Boolean) {
@@ -153,11 +154,11 @@ object PlayQueue {
             val idx = p.currentMediaItemIndex
             if (urls.isEmpty() || p.currentMediaItem?.mediaId != id) {
                 if (p.hasNextMediaItem()) { p.seekToNextMediaItem(); p.prepare(); p.play() }
-                else Toast.makeText(app, app.getString(R.string.o_load_fail), Toast.LENGTH_LONG).show()
+                else Toast.makeText(app, app.getString(R.string.o_load_fail_audio), Toast.LENGTH_LONG).show()
                 return@launch
             }
             val factory = DefaultMediaSourceFactory(VideoPlayerUtil.cacheFactory(app))
-            val first = factory.createMediaSource(MediaItem.Builder().setMediaId(id).setUri(Uri.parse(urls[0])).setMediaMetadata(cur.mediaMetadata).build())
+            val first = factory.createMediaSource(MediaItem.Builder().setMediaId(id).setUri(Uri.parse(urls[0])).setMediaMetadata(cur.mediaMetadata).apply { if (StreamResolver.isHls(urls[0])) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }.build())
             val src = if (urls.size >= 2) MergingMediaSource(first, factory.createMediaSource(MediaItem.fromUri(Uri.parse(urls[1])))) else first
             p.removeMediaItem(idx)
             p.addMediaSource(idx, src)
@@ -198,7 +199,7 @@ object PlayQueue {
         StartupTrace.begin("background")
         scope.launch {
             val urls = withContext(Dispatchers.IO) { resolve(ref.url) }
-            if (urls.isEmpty()) { Toast.makeText(app, app.getString(R.string.o_load_fail), Toast.LENGTH_LONG).show(); return@launch }
+            if (urls.isEmpty()) { Toast.makeText(app, app.getString(R.string.o_load_fail_audio), Toast.LENGTH_LONG).show(); return@launch }
             PlaybackService.playStream(app, urls, ref.title, ref.author, ref.thumb, ref.url, keep = true)
             Handler(Looper.getMainLooper()).postDelayed({ PlaybackService.player?.let { attach(app, it) } }, 600)
         }
@@ -243,13 +244,13 @@ object PlayQueue {
                 // could not load: drop it so the queue keeps moving
                 p.removeMediaItem(idx)
                 if (wasCurrentFail(p, idx)) setStarting(false)
-                Toast.makeText(app, app.getString(R.string.o_load_fail), Toast.LENGTH_SHORT).show()
+                Toast.makeText(app, app.getString(R.string.o_load_fail_audio), Toast.LENGTH_SHORT).show()
                 prefetch(); return@launch
             }
             val old = p.getMediaItemAt(idx)
             val wasCurrent = idx == p.currentMediaItemIndex
             val factory = DefaultMediaSourceFactory(VideoPlayerUtil.cacheFactory(app))
-            val first = factory.createMediaSource(MediaItem.Builder().setMediaId(mediaId).setUri(Uri.parse(urls[0])).setMediaMetadata(old.mediaMetadata).build())
+            val first = factory.createMediaSource(MediaItem.Builder().setMediaId(mediaId).setUri(Uri.parse(urls[0])).setMediaMetadata(old.mediaMetadata).apply { if (StreamResolver.isHls(urls[0])) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }.build())
             val src = if (urls.size >= 2) MergingMediaSource(first, factory.createMediaSource(MediaItem.fromUri(Uri.parse(urls[1])))) else first
             p.removeMediaItem(idx)
             p.addMediaSource(idx, src)

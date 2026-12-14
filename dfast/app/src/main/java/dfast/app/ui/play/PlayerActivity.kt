@@ -68,6 +68,21 @@ class PlayerActivity : AppCompatActivity() {
     private var lyricsPage: LyricsPage? = null
     /** false while there is no connection and no saved VIDEO copy of this song: only audio can play, so the Video chip is off (an audio-only file has no picture) */
     @Volatile private var videoPossible = true
+    /** true once this item's formats are known: only then can the failure line say audio or video instead of the neutral one */
+    @Volatile private var videoKnown = false
+    /**
+     * true for a service that carries no video at all (SoundCloud): there the Video chip is not offered and the
+     * failure line can say audio, because the service itself already says so. YouTube keeps the unknown-formats rule.
+     */
+    private val serviceNoVideo: Boolean
+        get() = ::ref.isInitialized && dfast.app.util.extractors.newpipe.Services.carriesNoVideo(ref.url)
+    /** The failure line for what this item actually is. Unknown formats get the neutral one, never a guess. */
+    private fun failText(): Int = when {
+        serviceNoVideo -> R.string.o_load_fail_audio
+        !videoKnown -> R.string.o_load_fail
+        audioOnly || !videoPossible -> R.string.o_load_fail_audio
+        else -> R.string.o_load_fail_video
+    }
     /** true only when the app's own Saved-offline copy exists; a normal download keeps playing locally but is not "saved offline" */
     private var offlineSaved = false
     private val handler = Handler(Looper.getMainLooper())
@@ -330,7 +345,7 @@ class PlayerActivity : AppCompatActivity() {
     private var healthOn: androidx.media3.common.Player? = null
     private var seekOnReady = 0L
     private var pictureFixed = HashSet<String>()
-    /** Attempt chain for one open: 0 = NewPipe (fast), 1 = yt-dlp with fresh links, 2 = yt-dlp single ready-made file (no merging). The failure screen only comes after stage 2. */
+    /** Attempt chain for one open: 0 = NewPipe (fast), 1 = yt-dlp with fresh links, 2 = yt-dlp single ready-made file (no merging). How far the chain runs before the failure screen is a per-service fact, see lastStage. */
     private var stage = 0
     private var progressiveMode = false
     private var lastReason = ""
@@ -415,9 +430,18 @@ class PlayerActivity : AppCompatActivity() {
         giveUp("no-bytes")
     }
 
+    /**
+     * The last stage this item's ladder may reach. SoundCloud answers from its own API, so a re-try there only repeats
+     * a failure and the person waits for nothing: one retry, then the box (three serial attempts used to sit in front of
+     * the person for about twelve seconds). Every other service, YouTube first, keeps all three stages, including
+     * yt-dlp's single ready-made file that rescues an item whose merged streams fail.
+     */
+    private val lastStage: Int
+        get() = if (dfast.app.util.extractors.newpipe.Services.isSoundCloud(openedUrl)) 1 else 2
+
     /** Nothing played and nothing is filling: start once more from a fresh lookup; only if that was already done, say it failed. */
     private fun giveUp(reason: String) {
-        if (stage < 2 && expectedLocalUri == null && openedUrl.startsWith("http")) {
+        if (stage < lastStage && expectedLocalUri == null && openedUrl.startsWith("http")) {
             android.util.Log.d("DFastStartup", "attempt $stage failed ($reason), next attempt")
             retryPlayback(reason)
         } else {
@@ -552,6 +576,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!::failBox.isInitialized || isFinishing || isDestroyed) return
         handler.removeCallbacks(retryDeadline)
         loadFailed = true; updateSpinner()
+        failLine?.text = getString(failText())
         failBox.visibility = View.VISIBLE
         signInHint()
     }
@@ -736,7 +761,7 @@ class PlayerActivity : AppCompatActivity() {
                        else StreamResolver.resolveHeight(this@PlayerActivity, openedUrl, h, skipNewPipe = forceYtdlp)
             qBusy = false
             if (isDestroyed) return@launch
-            if (urls.isEmpty()) { qChosen = prev; updateSpinner(); Toast.makeText(this@PlayerActivity, getString(R.string.o_load_fail), Toast.LENGTH_SHORT).show(); signInHint(); return@launch }
+            if (urls.isEmpty()) { qChosen = prev; updateSpinner(); Toast.makeText(this@PlayerActivity, getString(failText()), Toast.LENGTH_SHORT).show(); signInHint(); return@launch }
             val now = activePlayer?.currentPosition ?: pos // the video kept playing while the link was fetched: start where it is now
             seekOnReady = now; frameRendered = false
             PlaybackService.playStream(this@PlayerActivity, urls, ref.title, ref.author, ref.thumb, openedUrl, viewer = true, startMs = now)
@@ -765,7 +790,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun retryPlayback(reason: String = "manual") {
-        if (qChosen != 0) { qChosen = 0; activePlayer?.let { seekOnReady = it.currentPosition }; Toast.makeText(this, getString(R.string.o_load_fail), Toast.LENGTH_SHORT).show() } // chosen quality failed: back to Auto
+        if (qChosen != 0) { qChosen = 0; activePlayer?.let { seekOnReady = it.currentPosition }; Toast.makeText(this, getString(failText()), Toast.LENGTH_SHORT).show() } // chosen quality failed: back to Auto
         // a stream that died mid-song comes back where it stopped, never from the beginning
         if (stalledAt > 2_000) { seekOnReady = stalledAt; stalledAt = 0L }
         hideFailure(); loadFailed = false; following = false
@@ -1317,6 +1342,7 @@ class PlayerActivity : AppCompatActivity() {
         val videoChip = chip(getString(R.string.o_video), true); val audioChip = chip(getString(R.string.o_audio_only), false); val speedChip = chip("1x", false)
         speedChipTv = speedChip
         fun paintChips() {
+            videoChip.visibility = if (serviceNoVideo) View.GONE else View.VISIBLE // a service with no video never offers the chip
             for ((c, on) in listOf(videoChip to !audioOnly, audioChip to audioOnly)) {
                 c.alpha = if (c === videoChip && !videoPossible) 0.4f else 1f
                 c.setTextColor(if (on) OrbitColors.pillText(this) else OrbitColors.ink(this))
@@ -1471,7 +1497,14 @@ class PlayerActivity : AppCompatActivity() {
         if (!forceYtdlp && !audioOnly && StreamResolver.newPipeBad(ref.url)) forceYtdlp = true // NewPipe links of this video did not play before: straight to yt-dlp
         // no connection and no saved video copy (an audio-only save has no picture): stay in audio mode and grey the Video chip; with a connection nothing changes
         videoPossible = skipLocal || dfast.app.util.PlayQuality.network(this) != dfast.app.util.PlayQuality.Net.OFFLINE || findLocal(ref.url, video = true) != null
+        // an item whose formats hold no video stream is not offered Video at all: the same rule the download sheet
+        // follows. Unknown formats leave the chip as it was - unknown is not the same as none.
+        val itemFormats = resultItem?.formats.orEmpty()
+        val noVideoAtAll = itemFormats.isNotEmpty() && itemFormats.none { it.vcodec.isNotBlank() && it.vcodec != "none" }
+        if (noVideoAtAll) videoPossible = false
+        if (serviceNoVideo) videoPossible = false // SoundCloud cannot carry video whatever the formats say
         if (!videoPossible && !audioOnly) { audioOnly = true }
+        videoKnown = itemFormats.isNotEmpty()
         runOnUiThread { repaint() }
         localUri = if (skipLocal) null else findLocal(ref.url, video = !audioOnly)
         runOnUiThread { updateLyricsBtn() }
@@ -1712,14 +1745,19 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun chooseDownload() {
+        // a service that carries no video has no video mode to choose: straight to audio, the same fact the chip uses
+        if (serviceNoVideo) { openDownloadSheet(DownloadType.audio); return }
         AlertDialog.Builder(this).setTitle(getString(R.string.o_download)).setItems(arrayOf(getString(R.string.o_dl_video), getString(R.string.o_dl_audio))) { _, w ->
-            // open the normal download customization sheet with the matching tab selected
-            val t = if (w == 0) DownloadType.video else DownloadType.audio
-            runCatching {
-                startActivity(Intent(this, dfast.app.receiver.ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true)
-                    .putExtra(Intent.EXTRA_TEXT, ref.url).putExtra("TYPE", t.toString()).putExtra("quick_download", false).putExtra("BACKGROUND", false))
-            }.onFailure { queue(t) }
+            openDownloadSheet(if (w == 0) DownloadType.video else DownloadType.audio)
         }.show()
+    }
+
+    /** Opens the normal download customization sheet with the matching tab selected. */
+    private fun openDownloadSheet(t: DownloadType) {
+        runCatching {
+            startActivity(Intent(this, dfast.app.receiver.ShareActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra("inapp", true)
+                .putExtra(Intent.EXTRA_TEXT, ref.url).putExtra("TYPE", t.toString()).putExtra("quick_download", false).putExtra("BACKGROUND", false))
+        }.onFailure { queue(t) }
     }
 
     private fun saveOffline() {
