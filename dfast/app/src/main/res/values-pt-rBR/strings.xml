@@ -827,6 +827,7 @@
     <string name="o_play_next">Tocar em seguida</string>
     <string name="o_add_to_queue">Adicionar à fila</string>
     <string name="o_play_audio_now">Tocar como áudio agora</string>
+    <string name="o_artist_channel">Canal do artista</string>
     <string name="o_added_to_queue">Adicionado à fila</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d músicas</item>

@@ -874,6 +874,7 @@
     <string name="o_play_next">下一首播放</string>
     <string name="o_add_to_queue">添加到队列</string>
     <string name="o_play_audio_now">立即以音频播放</string>
+    <string name="o_artist_channel">艺术家频道</string>
     <string name="o_added_to_queue">已添加到队列</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d 首歌曲</item>

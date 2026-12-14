@@ -881,6 +881,7 @@
     <string name="o_play_next">Play next</string>
     <string name="o_add_to_queue">Add to queue</string>
     <string name="o_play_audio_now">Play as audio now</string>
+    <string name="o_artist_channel">Artist channel</string>
     <string name="o_added_to_queue">Added to queue</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d song</item>

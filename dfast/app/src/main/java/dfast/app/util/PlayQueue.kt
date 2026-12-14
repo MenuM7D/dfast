@@ -290,7 +290,7 @@ object PlayQueue {
     }
 
     /** Menu shown from the ⋮ button or a long press on a song row. */
-    fun menu(ctx: Context, ref: MediaRef, onDownload: (() -> Unit)? = null, onPlayAll: (() -> Unit)? = null) {
+    fun menu(ctx: Context, ref: MediaRef, onDownload: (() -> Unit)? = null, onPlayAll: (() -> Unit)? = null, onArtist: (() -> Unit)? = null) {
         val d = ctx.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val dlg = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
@@ -359,6 +359,9 @@ object PlayQueue {
         row(R.drawable.ic_o_skip_next, ctx.getString(R.string.o_play_next), 0xFF8E7CFF.toInt()) { add(ctx, ref, true) }
         row(R.drawable.ic_o_queue_add, ctx.getString(R.string.o_add_to_queue), 0xFF4DB6FF.toInt()) { add(ctx, ref, false) }
         row(R.drawable.ic_o_playlist_add, ctx.getString(R.string.play_add_to_playlist), 0xFF5BD6A0.toInt()) { PlaylistPicker.show(ctx, listOf(ref)) }
+        // the artist page belongs to this sheet, so the card itself stays a play control; the row is drawn only
+        // when the item carries an artist, so nothing here can be a dead option
+        if (onArtist != null) row(R.drawable.ti_user_circle, ctx.getString(R.string.o_artist_channel), 0xFFFFB86B.toInt(), onArtist)
         if (ShareLink.canShare(ref.url)) row(R.drawable.baseline_share_24, ctx.getString(R.string.share), 0xFFFF8AC8.toInt()) { ShareLink.share(ctx, ref.url, ref.title) }
         dlg.setContentView(col)
         dlg.window?.findViewById<android.view.View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)

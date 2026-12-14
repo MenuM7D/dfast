@@ -703,6 +703,7 @@
     <string name="o_play_next">次に再生</string>
     <string name="o_add_to_queue">キューに追加</string>
     <string name="o_play_audio_now">今すぐ音声で再生</string>
+    <string name="o_artist_channel">アーティストのチャンネル</string>
     <string name="o_added_to_queue">キューに追加しました</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d 曲</item>

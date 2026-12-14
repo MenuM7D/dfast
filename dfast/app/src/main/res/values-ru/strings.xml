@@ -901,6 +901,7 @@
     <string name="o_play_next">Играть следующим</string>
     <string name="o_add_to_queue">Добавить в очередь</string>
     <string name="o_play_audio_now">Играть как аудио сейчас</string>
+    <string name="o_artist_channel">Канал исполнителя</string>
     <string name="o_added_to_queue">Добавлено в очередь</string>
     <plurals name="o_queue_count">
         <item quantity="one">Треков: %1$d</item>

@@ -1012,7 +1012,8 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     private fun moreBtn(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_more, 22, OrbitColors.inkSoft(this), 8) { rowMenu(ref, url, onPlayAll) }
 
-    private fun rowMenu(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.PlayQueue.menu(this, ref, { sendToDownload(url, ref) }, onPlayAll)
+    private fun rowMenu(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null, onArtist: (() -> Unit)? = null) =
+        dfast.app.util.PlayQueue.menu(this, ref, { sendToDownload(url, ref) }, onPlayAll, onArtist)
 
     /**
      * One row builder for every flat result list: video, music and SoundCloud. [playingRing] marks the row whose
@@ -1724,6 +1725,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return tv
     }
 
+    /** the artist's own page as a menu entry, offered only where the item actually carries an artist */
+    private fun artistPage(c: dfast.app.util.MusicSearch.MusicCard): (() -> Unit)? =
+        if (c.artistId.isEmpty()) null else
+            ({ startActivity(channelIntent(this, "https://www.youtube.com/channel/" + c.artistId, c.title)) })
+
     /**
      * The site's Top result card: artwork, the match's own title, its type line and artist, and a play control.
      * It is the service's card, drawn from the service's own answer, never a match we picked ourselves.
@@ -1749,7 +1755,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // the whole card starts the song, not only the accent pill; a long press opens the same overflow sheet
             // the three dots open on every row below, so the card carries the row's own menu
             row.setOnClickListener { startActivity(PlayerActivity.intent(this@SearchResultsActivity, cardRef, listOf(cardRef))) }
-            row.setOnLongClickListener { rowMenu(cardRef, cardRef.url, null); true }
+            row.setOnLongClickListener { rowMenu(cardRef, cardRef.url, null, artistPage(c)); true }
         }
         // a card with nothing to play keeps the artist page on a plain tap
         if (c.videoId.isEmpty() && c.artistId.isNotEmpty()) row.setOnClickListener {

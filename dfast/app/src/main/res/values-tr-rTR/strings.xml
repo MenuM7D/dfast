@@ -779,6 +779,7 @@
     <string name="o_play_next">Sıradaki olarak çal</string>
     <string name="o_add_to_queue">Kuyruğa ekle</string>
     <string name="o_play_audio_now">Şimdi ses olarak çal</string>
+    <string name="o_artist_channel">Sanatçı kanalı</string>
     <string name="o_added_to_queue">Kuyruğa eklendi</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d şarkı</item>
