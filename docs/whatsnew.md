@@ -1,7 +1,9 @@
-<!-- whatsnew-for: 1.0.5.39-beta -->
+<!-- whatsnew-for: 1.0.5.40-beta -->
 <!-- whatsnew:ar -->
-- لوحة التنزيل: حين لا يعود المستخرِج بأي جودة، تبقى الأعمدة قائمة بأحجامها لكنها تظهر معتمة وغير قابلة للاختيار، وزر التنزيل معطّل ومعه سبب صريح، ولا تتكرر الرسالة نفسها مرتين.
+- البطاقة الكبيرة في نتائج الموسيقى: الضغط عليها يفتح المشغّل، والضغط المطوّل يفتح القائمة نفسها التي تفتحها النقاط الثلاث، وزر التشغيل أصبح زر سماعات يبدأ الأغنية صوتيًا في الخلفية دون فتح المشغّل. وتظهر قناة الفنان في تلك القائمة حين تحمل بيانات البحث صفحة الفنان.
+- بدء أسرع: حين تعود الطريقة الأولى بلا شيء ينتقل التطبيق إلى الثانية بعد ثلاث ثوانٍ بدل تسع.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The download sheet: when the extractor comes back with no qualities, the columns stay standing with their sizes but read as dimmed and unselectable, the Download button is off with a plain reason beside it, and the same failure is no longer said twice.
+- The big card in music results: a tap opens the player, a long press opens the same menu the three dots open, and the play pill is now a headphones button that starts the song as background audio without opening the player. The artist channel appears in that menu when the search data carries the artist page.
+- Faster starts: when the first resolver comes back with nothing, the second is tried after three seconds instead of nine.
 <!-- /whatsnew -->
