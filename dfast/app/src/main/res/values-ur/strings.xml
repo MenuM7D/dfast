@@ -259,6 +259,7 @@
     <string name="o_play_next">اگلا چلائیں</string>
     <string name="o_add_to_queue">قطار میں شامل کریں</string>
     <string name="o_play_audio_now">ابھی آڈیو کے طور پر چلائیں</string>
+    <string name="o_artist_channel">فنکار کا چینل</string>
     <string name="o_added_to_queue">قطار میں شامل ہو گیا</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d گانے</item>

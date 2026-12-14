@@ -864,6 +864,7 @@
     <string name="o_play_next">Riproduci dopo</string>
     <string name="o_add_to_queue">Aggiungi alla coda</string>
     <string name="o_play_audio_now">Riproduci ora come audio</string>
+    <string name="o_artist_channel">Canale dell\'artista</string>
     <string name="o_added_to_queue">Aggiunto alla coda</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d brani</item>

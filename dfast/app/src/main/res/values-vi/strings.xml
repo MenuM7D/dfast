@@ -705,6 +705,7 @@
     <string name="o_play_next">Phát tiếp theo</string>
     <string name="o_add_to_queue">Thêm vào hàng chờ</string>
     <string name="o_play_audio_now">Phát dưới dạng âm thanh ngay</string>
+    <string name="o_artist_channel">Kênh nghệ sĩ</string>
     <string name="o_added_to_queue">Đã thêm vào hàng chờ</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d bài</item>

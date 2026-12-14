@@ -874,6 +874,7 @@
     <string name="o_play_next">Putar berikutnya</string>
     <string name="o_add_to_queue">Tambah ke antrean</string>
     <string name="o_play_audio_now">Putar sebagai audio sekarang</string>
+    <string name="o_artist_channel">Kanal artis</string>
     <string name="o_added_to_queue">Ditambahkan ke antrean</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d lagu</item>

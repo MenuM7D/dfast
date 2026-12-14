@@ -640,6 +640,7 @@
     <string name="o_play_next">Hierna afspelen</string>
     <string name="o_add_to_queue">Toevoegen aan wachtrij</string>
     <string name="o_play_audio_now">Nu als audio afspelen</string>
+    <string name="o_artist_channel">Kanaal van de artiest</string>
     <string name="o_added_to_queue">Toegevoegd aan wachtrij</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d nummers</item>

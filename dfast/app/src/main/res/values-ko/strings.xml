@@ -863,6 +863,7 @@
     <string name="o_play_next">다음에 재생</string>
     <string name="o_add_to_queue">대기열에 추가</string>
     <string name="o_play_audio_now">지금 오디오로 재생</string>
+    <string name="o_artist_channel">아티스트 채널</string>
     <string name="o_added_to_queue">대기열에 추가됨</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d곡</item>

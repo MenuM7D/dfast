@@ -713,6 +713,7 @@
     <string name="o_play_next">Odtwórz jako następny</string>
     <string name="o_add_to_queue">Dodaj do kolejki</string>
     <string name="o_play_audio_now">Odtwórz teraz jako audio</string>
+    <string name="o_artist_channel">Kanał artysty</string>
     <string name="o_added_to_queue">Dodano do kolejki</string>
     <plurals name="o_queue_count">
         <item quantity="one">Utwory: %1$d</item>

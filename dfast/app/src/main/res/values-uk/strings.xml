@@ -901,6 +901,7 @@
     <string name="o_play_next">Грати наступним</string>
     <string name="o_add_to_queue">Додати в чергу</string>
     <string name="o_play_audio_now">Грати як аудіо зараз</string>
+    <string name="o_artist_channel">Канал виконавця</string>
     <string name="o_added_to_queue">Додано в чергу</string>
     <plurals name="o_queue_count">
         <item quantity="one">Треків: %1$d</item>

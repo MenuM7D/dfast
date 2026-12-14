@@ -785,6 +785,7 @@
     <string name="o_play_next">Lire ensuite</string>
     <string name="o_add_to_queue">Ajouter à la file</string>
     <string name="o_play_audio_now">Lire en audio maintenant</string>
+    <string name="o_artist_channel">Chaîne de l\'artiste</string>
     <string name="o_added_to_queue">Ajouté à la file</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d titres</item>

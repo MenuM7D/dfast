@@ -562,6 +562,7 @@
     <string name="o_play_next">پخش بعدی</string>
     <string name="o_add_to_queue">افزودن به صف</string>
     <string name="o_play_audio_now">پخش صوتی اکنون</string>
+    <string name="o_artist_channel">کانال هنرمند</string>
     <string name="o_added_to_queue">به صف اضافه شد</string>
     <plurals name="o_queue_count">
         <item quantity="one">%1$d آهنگ</item>
