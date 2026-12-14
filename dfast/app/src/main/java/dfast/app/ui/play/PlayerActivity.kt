@@ -573,6 +573,8 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun showFailure() {
+        // a run that never reaches sound still becomes a row: a baseline that counted only successes would flatter every "after"
+        StartupTrace.close("failed", lastReason.ifEmpty { "no-play" })
         if (!::failBox.isInitialized || isFinishing || isDestroyed) return
         handler.removeCallbacks(retryDeadline)
         loadFailed = true; updateSpinner()
@@ -1164,10 +1166,12 @@ class PlayerActivity : AppCompatActivity() {
             Intent(c, PlayerActivity::class.java).putExtra("pl", playlist).putExtra("url", ref.url).putExtra("title", ref.title).putExtra("author", ref.author)
                 .putExtra("thumb", ref.thumb).putExtra("duration", ref.duration).putExtra("audio", ref.audio)
                 .putExtra("queue", org.json.JSONArray().also { a -> queue.forEach { a.put(it.toJson()) } }.toString())
-                .apply { if (result != null) putExtra("result", result) }
+                .apply { dfast.app.util.PlayTrace.noteTap(); putExtra("tap_at", dfast.app.util.PlayTrace.tapAt()); if (result != null) putExtra("result", result) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // the tap that opened this screen, so the gap before the player exists is part of the measurement
+        dfast.app.util.PlayTrace.restoreTap(intent.getLongExtra("tap_at", 0L))
         ThemeUtil.updateTheme(this)
         super.onCreate(savedInstanceState)
         // no keyboard on the player screen, and nothing resizes or pans when one tries to appear
@@ -1462,7 +1466,7 @@ class PlayerActivity : AppCompatActivity() {
         val l = object : androidx.media3.common.Player.Listener {
             var rendered = false
             var kicks = 0
-            override fun onRenderedFirstFrame() { rendered = true }
+            override fun onRenderedFirstFrame() { rendered = true; if (StartupTrace.active()) StartupTrace.mark("first-frame") }
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { rendered = false; kicks = 0 }
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) { if (tracks.isTypeSupported(C.TRACK_TYPE_VIDEO) && !audioOnly) schedule() }
             override fun onPlaybackStateChanged(state: Int) { if (state == androidx.media3.common.Player.STATE_READY && !audioOnly) schedule() }

@@ -37,7 +37,10 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        val tService = android.os.SystemClock.elapsedRealtime()
+        dfast.app.util.PlayTrace.mark("service-start", tService)
         val p = VideoPlayerUtil.buildPlayer(this)
+        dfast.app.util.PlayTrace.mark("player-built", android.os.SystemClock.elapsedRealtime() - tService)
         p.setAudioAttributes(
             androidx.media3.common.AudioAttributes.Builder()
                 .setUsage(androidx.media3.common.C.USAGE_MEDIA)

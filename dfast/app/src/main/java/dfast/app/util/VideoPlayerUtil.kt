@@ -13,13 +13,18 @@ import kotlin.math.max
 
 object VideoPlayerUtil {
     private const val MINIMUM_BUFFER_DURATION = 1000 * 5 //exo default is 50s
+    /** Settings > Advanced: keep the playback timing rows (see PlayTrace). Off = no measurement and no wrapper. */
+    const val RECORD_TIMINGS = "record_play_timings"
 
     private var cache: androidx.media3.datasource.cache.SimpleCache? = null
 
     /** Disk cache (200 MB) so seeking back and replays do not hit the network again. */
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     fun cacheFactory(context: Context): androidx.media3.datasource.DataSource.Factory {
-        val up = DefaultDataSource.Factory(context)
+        // network marks (time to first byte, throughput) only when the user keeps them on: off means the wrapper is never built
+        val base = DefaultDataSource.Factory(context)
+        val up: androidx.media3.datasource.DataSource.Factory =
+            if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean(RECORD_TIMINGS, true)) NetTrace.TimingFactory(base) else base
         val c = cache ?: kotlin.runCatching {
             androidx.media3.datasource.cache.SimpleCache(java.io.File(context.cacheDir, "player_cache"),
                 androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor(200L * 1024 * 1024), androidx.media3.database.StandaloneDatabaseProvider(context))

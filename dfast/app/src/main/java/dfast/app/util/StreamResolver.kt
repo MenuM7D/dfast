@@ -78,12 +78,12 @@ object StreamResolver {
     private suspend fun listingWithAccountRetry(app: Context, url: String): List<dfast.app.database.models.Format> {
         val u = YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao)
         val useAcc = url.isYoutubeURL() && StreamAccount.enabled(app)
-        if (useAcc && StreamAccount.isNeeded(url)) { val a = u.getFormats(url, false, true); if (a.isNotEmpty()) return a }
+        if (useAcc && StreamAccount.isNeeded(app, url)) { val a = u.getFormats(url, false, true); if (a.isNotEmpty()) return a }
         val plain = u.getFormats(url, false)
         if (plain.isNotEmpty() || !useAcc) return plain
         android.util.Log.d("DFastQuality", "listing empty without account, retrying once with the account")
         val a = u.getFormats(url, false, true)
-        if (a.isNotEmpty()) StreamAccount.markNeeded(url)
+        if (a.isNotEmpty()) StreamAccount.markNeeded(app, url)
         return a
     }
 
@@ -110,12 +110,12 @@ object StreamResolver {
         val u = YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao)
         val useAcc = url.isYoutubeURL() && StreamAccount.enabled(app)
         suspend fun run(acc: Boolean): List<String> = (u.getStreamingUrlAndChapters(url, audioOnly, progressive, height, acc).getOrNull()?.first.orEmpty()).filter { it.isNotBlank() }
-        if (useAcc && StreamAccount.isNeeded(url)) { val a = run(true); if (a.isNotEmpty()) return a }
+        if (useAcc && StreamAccount.isNeeded(app, url)) { val a = run(true); if (a.isNotEmpty()) return a }
         val plain = run(false)
         if (plain.isNotEmpty() || !useAcc) return plain
         android.util.Log.d("DFastQuality", "stream run empty without account, retrying once with the account")
         val a = run(true)
-        if (a.isNotEmpty()) StreamAccount.markNeeded(url)
+        if (a.isNotEmpty()) StreamAccount.markNeeded(app, url)
         return a
     }
 

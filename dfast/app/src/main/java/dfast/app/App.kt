@@ -36,6 +36,7 @@ class App : Application() {
         super.onCreate()
         instance = this
         dfast.app.util.StartupTrace.begin("cold-start")
+        dfast.app.util.PlayTrace.install(this)
         dfast.app.util.CrashRecorder.install(this)
 
         val sharedPreferences =  PreferenceManager.getDefaultSharedPreferences(this@App)
