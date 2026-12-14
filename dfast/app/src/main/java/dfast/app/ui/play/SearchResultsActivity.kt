@@ -1744,9 +1744,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         if (c.videoId.isNotEmpty()) {
             // the site's card carries a control with the service's own artwork beside it; here it is the app's own
             // headphones glyph on the same accent pill, so no new string is introduced for it
-            // the card itself is video, the way a result row is: only the pill below asks for audio, and playNow
-            // resolves the audio stream on its own, so the two never inherit each other's mode
-            val cardRef = MediaRef("https://www.youtube.com/watch?v=" + c.videoId, c.title, c.subtitle, c.thumb, "")
+            // a card is a song in a music app, so the player it opens starts on audio, exactly as it did in .39; the
+            // pill beside it does not open the player at all, it starts the same song as audio in the background
+            val cardRef = MediaRef("https://www.youtube.com/watch?v=" + c.videoId, c.title, c.subtitle, c.thumb, "", audio = true)
             // the pill is the app's headphones button, not a play button: it starts the song as audio in the background
             // the way the headphones button does on every row below, while a tap anywhere on the card opens the player
             val listen = TextView(this).apply {
