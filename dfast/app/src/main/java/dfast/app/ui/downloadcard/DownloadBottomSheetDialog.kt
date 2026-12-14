@@ -665,10 +665,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 if (formats == null) return@collectLatest
                 kotlin.runCatching {
                     if (formats.isEmpty()) {
-                        // the format fetch finished with nothing: say it plainly and offer the retry, never leave the sheet silent
-                        Snackbar.make(view, getString(R.string.error_updating_formats), Snackbar.LENGTH_LONG)
-                            .setAction(R.string.retry) { initUpdateFormats(downloadCardViewModel.resultItem ?: result) }
-                            .show()
+                        // the quick sheet says why in its own words over the chart and the button is off, so a second
+                        // message here would only say the same thing twice, with a retry that can only fail again. The
+                        // full sheet has no such line, so it keeps the snackbar: there it is the only feedback there is.
+                        if (!quickActive) {
+                            Snackbar.make(view, getString(R.string.error_updating_formats), Snackbar.LENGTH_LONG)
+                                .setAction(R.string.retry) { initUpdateFormats(downloadCardViewModel.resultItem ?: result) }
+                                .show()
+                        }
                         resultViewModel.updateFormatsResultData.emit(null)
                         return@runCatching
                     }
@@ -1154,6 +1158,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // answer we have, the button says why it is off, and the sheet does not lose its chart to a gap
             val chartReady = levels.isNotEmpty() && (emptyFetch || ladderNow || !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") })))
             view.findViewById<View>(R.id.qk_chart)?.visibility = if (chartReady) View.VISIBLE else View.INVISIBLE
+            // the standing columns are not a choice when nothing came back: dim them and take the touch away, so the
+            // sheet does not offer a tap that can only fail
+            view.findViewById<LedChartView>(R.id.qk_chart)?.setUnavailable(emptyFetch)
 
             val lv = levels.getOrNull(lvlIndex)
             val canDownload = lv != null && !emptyFetch

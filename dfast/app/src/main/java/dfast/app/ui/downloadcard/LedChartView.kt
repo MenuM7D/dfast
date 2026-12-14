@@ -47,6 +47,18 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
         cols = l; index = selected.coerceIn(0, max(0, l.size - 1)); invalidate()
     }
 
+    /**
+     * The extractor came back with nothing: the columns keep their sizes (they are real arithmetic) but they must stop
+     * looking like something to tap. Dimmed and deaf, so the state lands at a glance instead of after a try.
+     */
+    var unavailable = false
+        private set
+
+    fun setUnavailable(v: Boolean) {
+        if (unavailable == v) return
+        unavailable = v; invalidate()
+    }
+
     private fun slotW() = (width - d(8f)) / max(1, cols.size).coerceAtLeast(4)
     private fun colX(i: Int): Float {
         val n = max(cols.size, 1)
@@ -56,7 +68,7 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (cols.isEmpty()) return false
+        if (cols.isEmpty() || unavailable) return false
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> parent.requestDisallowInterceptTouchEvent(true)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> parent.requestDisallowInterceptTouchEvent(false)
@@ -69,6 +81,8 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
 
     override fun onDraw(canvas: Canvas) {
         if (cols.isEmpty()) return
+        // dimmed as a whole when unavailable: the sizes stay readable, the tiles stop reading as buttons
+        if (unavailable) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), 0x66)
         val topText = d(28f)
         val hasTags = cols.any { it.tag.isNotEmpty() }
         val bottomText = if (hasTags) d(56f) else d(26f)
@@ -113,6 +127,7 @@ class LedChartView @JvmOverloads constructor(private val ctx: Context, a: Attrib
                 canvas.drawText(col.tag, x, ty + d(13f), paint)
             }
         }
+        if (unavailable) canvas.restore()
     }
 }
 
