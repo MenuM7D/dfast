@@ -1021,4 +1021,7 @@
     <string name="o_followers_fmt">%1$s 位关注者</string>
     <string name="o_tracks_fmt">%1$s 首曲目</string>
     <string name="o_download_protected">此曲目受保护，无法下载。</string>
+    <string name="dl_no_qualities">无法获取此项目的清晰度。现在无法下载。</string>
+    <string name="dl_no_qualities_audio">无法获取此音轨的清晰度。现在无法下载。</string>
+    <string name="dl_no_qualities_video">无法获取此视频的清晰度。现在无法下载。</string>
 </resources>

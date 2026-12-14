@@ -1041,4 +1041,7 @@
     <string name="o_followers_fmt">%1$s متابع</string>
     <string name="o_tracks_fmt">%1$s مقطع</string>
     <string name="o_download_protected">هذا المقطع محمي ولا يمكن تنزيله.</string>
+    <string name="dl_no_qualities">تعذّر جلب جودات هذا العنصر. التنزيل غير متاح الآن.</string>
+    <string name="dl_no_qualities_audio">تعذّر جلب جودات هذا المقطع الصوتي. التنزيل غير متاح الآن.</string>
+    <string name="dl_no_qualities_video">تعذّر جلب جودات هذا الفيديو. التنزيل غير متاح الآن.</string>
 </resources>

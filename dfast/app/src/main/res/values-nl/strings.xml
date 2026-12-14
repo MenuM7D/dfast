@@ -791,4 +791,7 @@
     <string name="o_followers_fmt">%1$s volgers</string>
     <string name="o_tracks_fmt">%1$s tracks</string>
     <string name="o_download_protected">Deze track is beveiligd en kan niet worden gedownload.</string>
+    <string name="dl_no_qualities">De kwaliteiten van dit item zijn niet opgehaald. Downloaden kan nu niet.</string>
+    <string name="dl_no_qualities_audio">De kwaliteiten van dit audionummer zijn niet opgehaald. Downloaden kan nu niet.</string>
+    <string name="dl_no_qualities_video">De kwaliteiten van deze video zijn niet opgehaald. Downloaden kan nu niet.</string>
 </resources>

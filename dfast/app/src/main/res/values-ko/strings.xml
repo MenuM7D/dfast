@@ -1010,4 +1010,7 @@
     <string name="o_followers_fmt">팔로워 %1$s명</string>
     <string name="o_tracks_fmt">트랙 %1$s개</string>
     <string name="o_download_protected">이 트랙은 보호되어 있어 다운로드할 수 없습니다.</string>
+    <string name="dl_no_qualities">이 항목의 품질을 가져오지 못했습니다. 지금은 다운로드할 수 없습니다.</string>
+    <string name="dl_no_qualities_audio">이 오디오 트랙의 품질을 가져오지 못했습니다. 지금은 다운로드할 수 없습니다.</string>
+    <string name="dl_no_qualities_video">이 동영상의 품질을 가져오지 못했습니다. 지금은 다운로드할 수 없습니다.</string>
 </resources>

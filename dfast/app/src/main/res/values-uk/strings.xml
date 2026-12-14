@@ -1056,4 +1056,7 @@
     <string name="o_followers_fmt">%1$s підписників</string>
     <string name="o_tracks_fmt">%1$s треків</string>
     <string name="o_download_protected">Цей трек захищено, тому його не можна завантажити.</string>
+    <string name="dl_no_qualities">Не вдалося отримати якості цього елемента. Завантаження зараз недоступне.</string>
+    <string name="dl_no_qualities_audio">Не вдалося отримати якості цієї звукової доріжки. Завантаження зараз недоступне.</string>
+    <string name="dl_no_qualities_video">Не вдалося отримати якості цього відео. Завантаження зараз недоступне.</string>
 </resources>

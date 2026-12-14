@@ -832,6 +832,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     val sz = if (dur > 0) br * 1000L / 8 * dur else 0L
                     out.add(Lvl("${br}k mp3", src, sz, true, tag, "mp3", "${br}K"))
                 }
+            } else if (dur > 0) {
+                // no formats came back, but the duration is known, so the bitrate ladder is arithmetic and real: the
+                // columns keep their sizes and only the download waits for the extractor
+                val src = dfast.app.database.models.Format(format_id = "ba", container = "mp3", acodec = "mp3")
+                for ((br, tag) in listOf(70 to getString(R.string.tag_low), 128 to "", 160 to "", 320 to getString(R.string.tag_slow))) {
+                    val sz = br * 1000L / 8 * dur
+                    out.add(Lvl("${br}k mp3", src, sz, true, tag, "mp3", "${br}K"))
+                }
             } else if (!resultViewModel.updatingFormats.value) {
                 fu.getGenericAudioFormats(resources).firstOrNull { it.format_id == "ba" }?.let { out.add(Lvl(getString(R.string.best_quality), it, 0, false)) }
             } else {
@@ -847,6 +855,17 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
         return if (out.size > 8) out.takeLast(8) else out
+    }
+
+    /**
+     * Why the Download button is off when the extractor came back with nothing, in the same three-way voice as the
+     * failure line: the audio sentence for audio, the video sentence when the item is known to carry video, and the
+     * neutral one when the item is not known at all.
+     */
+    private fun noQualitiesText(audio: Boolean, hasVideo: Boolean): Int = when {
+        audio -> R.string.dl_no_qualities_audio
+        hasVideo -> R.string.dl_no_qualities_video
+        else -> R.string.dl_no_qualities
     }
 
     /** Video default: 1080p, or the nearest lower real quality; if everything is higher, the lowest one. */
@@ -1126,13 +1145,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 LedChartView.Col(l.label, compactSize(l.bytes, l.approx), frac, l.tag)
             }
             view.findViewById<LedChartView>(R.id.qk_chart).setColumns(cols, lvlIndex)
-            // one column that looks like a button is worse than no chart: hold the loading state until the real formats are in,
-            // and when a fetch comes back with nothing keep the chart away entirely instead of falling back to the generic level
+            // one column that looks like a button is worse than no chart: hold the loading state until the real formats are in
             val emptyFetch = resultViewModel.formatsEmpty.value
             // the audio bitrate ladder is arithmetic from the duration, so it is a real answer the moment the duration is
             // known: show it while the extractor is still out instead of an empty chart (the extractor then confirms or fails)
             val ladderNow = audio && levels.isNotEmpty() && res.formats.isEmpty()
-            val chartReady = !emptyFetch && (ladderNow || !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") })))
+            // and when the extractor comes back with nothing, the ladder stays standing with its sizes: the columns are the
+            // answer we have, the button says why it is off, and the sheet does not lose its chart to a gap
+            val chartReady = levels.isNotEmpty() && (emptyFetch || ladderNow || !(loadingFormats && (res.formats.isEmpty() || res.formats.all { it.format_note.contains("dfastgeneric") })))
             view.findViewById<View>(R.id.qk_chart)?.visibility = if (chartReady) View.VISIBLE else View.INVISIBLE
 
             val lv = levels.getOrNull(lvlIndex)
@@ -1141,7 +1161,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val fmtName = (lv?.container?.takeIf { it.isNotBlank() } ?: targetContainer(audio)).ifBlank { lv?.fmt?.container?.takeIf { it.isNotBlank() } ?: if (audio) "MP3" else "MP4" }
             val sizeTxt = view.findViewById<TextView>(R.id.qk_size_sub)
             sizeTxt.text = when {
-                emptyFetch -> ""
+                emptyFetch -> getString(noQualitiesText(audio, hasVideoStream))
                 lv == null -> if (loadingFormats) getString(R.string.loading) else ""
                 lv.bytes <= 0 -> lv.label + " · " + fmtName.uppercase() + if (loadingFormats) " · " + getString(R.string.dl_measuring) else ""
                 else -> lv.label + " · " + fmtName.uppercase() + " · " + compactSize(lv.bytes, lv.approx) + if (loadingFormats) " · " + getString(R.string.dl_measuring) else ""

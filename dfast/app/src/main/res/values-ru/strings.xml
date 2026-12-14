@@ -1056,4 +1056,7 @@
     <string name="o_followers_fmt">%1$s подписчиков</string>
     <string name="o_tracks_fmt">%1$s треков</string>
     <string name="o_download_protected">Этот трек защищён, и его нельзя скачать.</string>
+    <string name="dl_no_qualities">Не удалось получить качества этого элемента. Скачивание сейчас недоступно.</string>
+    <string name="dl_no_qualities_audio">Не удалось получить качества этой звуковой дорожки. Скачивание сейчас недоступно.</string>
+    <string name="dl_no_qualities_video">Не удалось получить качества этого видео. Скачивание сейчас недоступно.</string>
 </resources>

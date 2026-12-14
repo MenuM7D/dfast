@@ -849,4 +849,7 @@
     <string name="o_followers_fmt">%1$s Follower</string>
     <string name="o_tracks_fmt">%1$s Tracks</string>
     <string name="o_download_protected">Dieser Titel ist geschützt und kann nicht heruntergeladen werden.</string>
+    <string name="dl_no_qualities">Die Qualitäten dieses Elements konnten nicht geladen werden. Ein Download ist jetzt nicht möglich.</string>
+    <string name="dl_no_qualities_audio">Die Qualitäten dieses Audiotitels konnten nicht geladen werden. Ein Download ist jetzt nicht möglich.</string>
+    <string name="dl_no_qualities_video">Die Qualitäten dieses Videos konnten nicht geladen werden. Ein Download ist jetzt nicht möglich.</string>
 </resources>

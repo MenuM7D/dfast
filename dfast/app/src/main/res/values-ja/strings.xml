@@ -852,4 +852,7 @@
     <string name="o_followers_fmt">フォロワー %1$s人</string>
     <string name="o_tracks_fmt">トラック %1$s件</string>
     <string name="o_download_protected">このトラックは保護されているため、ダウンロードできません。</string>
+    <string name="dl_no_qualities">この項目の品質を取得できませんでした。現在ダウンロードできません。</string>
+    <string name="dl_no_qualities_audio">この音声トラックの品質を取得できませんでした。現在ダウンロードできません。</string>
+    <string name="dl_no_qualities_video">この動画の品質を取得できませんでした。現在ダウンロードできません。</string>
 </resources>

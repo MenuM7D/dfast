@@ -831,4 +831,7 @@
     <string name="o_followers_fmt">%1$s फ़ॉलोअर</string>
     <string name="o_tracks_fmt">%1$s ट्रैक</string>
     <string name="o_download_protected">यह ट्रैक सुरक्षित है और इसे डाउनलोड नहीं किया जा सकता।</string>
+    <string name="dl_no_qualities">इस आइटम की क्वालिटी नहीं मिल सकीं। अभी डाउनलोड नहीं हो सकता।</string>
+    <string name="dl_no_qualities_audio">इस ऑडियो ट्रैक की क्वालिटी नहीं मिल सकीं। अभी डाउनलोड नहीं हो सकता।</string>
+    <string name="dl_no_qualities_video">इस वीडियो की क्वालिटी नहीं मिल सकीं। अभी डाउनलोड नहीं हो सकता।</string>
 </resources>

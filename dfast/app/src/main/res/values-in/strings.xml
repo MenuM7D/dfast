@@ -1021,4 +1021,7 @@
     <string name="o_followers_fmt">%1$s pengikut</string>
     <string name="o_tracks_fmt">%1$s trek</string>
     <string name="o_download_protected">Trek ini dilindungi dan tidak dapat diunduh.</string>
+    <string name="dl_no_qualities">Kualitas item ini tidak bisa didapat. Tidak bisa diunduh sekarang.</string>
+    <string name="dl_no_qualities_audio">Kualitas trek audio ini tidak bisa didapat. Tidak bisa diunduh sekarang.</string>
+    <string name="dl_no_qualities_video">Kualitas video ini tidak bisa didapat. Tidak bisa diunduh sekarang.</string>
 </resources>

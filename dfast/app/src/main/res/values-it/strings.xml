@@ -1013,4 +1013,7 @@
     <string name="o_followers_fmt">%1$s follower</string>
     <string name="o_tracks_fmt">%1$s brani</string>
     <string name="o_download_protected">Questo brano è protetto e non può essere scaricato.</string>
+    <string name="dl_no_qualities">Impossibile ottenere le qualità di questo elemento. Il download non è possibile ora.</string>
+    <string name="dl_no_qualities_audio">Impossibile ottenere le qualità di questa traccia audio. Il download non è possibile ora.</string>
+    <string name="dl_no_qualities_video">Impossibile ottenere le qualità di questo video. Il download non è possibile ora.</string>
 </resources>

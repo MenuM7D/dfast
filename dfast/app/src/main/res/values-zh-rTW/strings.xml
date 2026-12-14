@@ -839,4 +839,7 @@
     <string name="o_followers_fmt">%1$s 位追蹤者</string>
     <string name="o_tracks_fmt">%1$s 首曲目</string>
     <string name="o_download_protected">此曲目受到保護，無法下載。</string>
+    <string name="dl_no_qualities">無法取得此項目的畫質。現在無法下載。</string>
+    <string name="dl_no_qualities_audio">無法取得此音訊的畫質。現在無法下載。</string>
+    <string name="dl_no_qualities_video">無法取得此影片的畫質。現在無法下載。</string>
 </resources>

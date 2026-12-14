@@ -930,4 +930,7 @@
     <string name="o_followers_fmt">%1$s takipçi</string>
     <string name="o_tracks_fmt">%1$s parça</string>
     <string name="o_download_protected">Bu parça korumalı ve indirilemiyor.</string>
+    <string name="dl_no_qualities">Bu öğenin kaliteleri alınamadı. Şu anda indirilemiyor.</string>
+    <string name="dl_no_qualities_audio">Bu ses parçasının kaliteleri alınamadı. Şu anda indirilemiyor.</string>
+    <string name="dl_no_qualities_video">Bu videonun kaliteleri alınamadı. Şu anda indirilemiyor.</string>
 </resources>

@@ -854,4 +854,7 @@
     <string name="o_followers_fmt">%1$s người theo dõi</string>
     <string name="o_tracks_fmt">%1$s bản nhạc</string>
     <string name="o_download_protected">Bản nhạc này được bảo vệ và không thể tải xuống.</string>
+    <string name="dl_no_qualities">Không lấy được chất lượng của mục này. Hiện không thể tải xuống.</string>
+    <string name="dl_no_qualities_audio">Không lấy được chất lượng của bản âm thanh này. Hiện không thể tải xuống.</string>
+    <string name="dl_no_qualities_video">Không lấy được chất lượng của video này. Hiện không thể tải xuống.</string>
 </resources>

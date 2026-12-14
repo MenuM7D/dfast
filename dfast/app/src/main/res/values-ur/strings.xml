@@ -410,4 +410,7 @@
     <string name="o_followers_fmt">%1$s فالوورز</string>
     <string name="o_tracks_fmt">%1$s ٹریکس</string>
     <string name="o_download_protected">یہ ٹریک محفوظ ہے اور اسے ڈاؤن لوڈ نہیں کیا جا سکتا۔</string>
+    <string name="dl_no_qualities">اس آئٹم کے معیار حاصل نہیں ہو سکے۔ ابھی ڈاؤن لوڈ ممکن نہیں۔</string>
+    <string name="dl_no_qualities_audio">اس آڈیو ٹریک کے معیار حاصل نہیں ہو سکے۔ ابھی ڈاؤن لوڈ ممکن نہیں۔</string>
+    <string name="dl_no_qualities_video">اس ویڈیو کے معیار حاصل نہیں ہو سکے۔ ابھی ڈاؤن لوڈ ممکن نہیں۔</string>
 </resources>

@@ -713,4 +713,7 @@
     <string name="o_followers_fmt">%1$s دنبال‌کننده</string>
     <string name="o_tracks_fmt">%1$s قطعه</string>
     <string name="o_download_protected">این قطعه محافظت شده است و نمی‌توان آن را دانلود کرد.</string>
+    <string name="dl_no_qualities">کیفیت‌های این مورد به دست نیامد. اکنون دانلود ممکن نیست.</string>
+    <string name="dl_no_qualities_audio">کیفیت‌های این قطعه صوتی به دست نیامد. اکنون دانلود ممکن نیست.</string>
+    <string name="dl_no_qualities_video">کیفیت‌های این ویدیو به دست نیامد. اکنون دانلود ممکن نیست.</string>
 </resources>

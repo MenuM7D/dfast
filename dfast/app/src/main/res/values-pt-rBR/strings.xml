@@ -978,4 +978,7 @@
     <string name="o_followers_fmt">%1$s seguidores</string>
     <string name="o_tracks_fmt">%1$s faixas</string>
     <string name="o_download_protected">Esta faixa é protegida e não pode ser baixada.</string>
+    <string name="dl_no_qualities">Não foi possível obter as qualidades deste item. Não é possível transferir agora.</string>
+    <string name="dl_no_qualities_audio">Não foi possível obter as qualidades desta faixa de áudio. Não é possível transferir agora.</string>
+    <string name="dl_no_qualities_video">Não foi possível obter as qualidades deste vídeo. Não é possível transferir agora.</string>
 </resources>

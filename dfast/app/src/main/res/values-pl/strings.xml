@@ -870,4 +870,7 @@
     <string name="o_followers_fmt">%1$s obserwujących</string>
     <string name="o_tracks_fmt">%1$s utworów</string>
     <string name="o_download_protected">Ten utwór jest chroniony i nie można go pobrać.</string>
+    <string name="dl_no_qualities">Nie udało się pobrać jakości tego elementu. Pobieranie nie jest teraz możliwe.</string>
+    <string name="dl_no_qualities_audio">Nie udało się pobrać jakości tego utworu audio. Pobieranie nie jest teraz możliwe.</string>
+    <string name="dl_no_qualities_video">Nie udało się pobrać jakości tego filmu. Pobieranie nie jest teraz możliwe.</string>
 </resources>
