@@ -980,12 +980,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
 
     /** [blockStart] anchors every line to the block's start edge, so a Latin name and an Arabic count stay stacked
      *  together beside whatever sits next to them instead of drifting to opposite sides of the block. */
-    private fun texts(title: String, sub: String, marked: Boolean = false, blockStart: Boolean = false): LinearLayout {
+    private fun texts(title: String, sub: String, marked: Boolean = false, blockStart: Boolean = false, titleSize: Float = 14f, subSize: Float = 12f): LinearLayout {
         val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         // the sentence follows its own first strong letter, so an Arabic line reads right to left and a count that
         // starts the line sits on the right of its word, while a Latin-first line keeps laying out left to right
-        t.addView(TextView(this).apply { text = title; textSize = 14f; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; if (blockStart) textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START })
-        if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(context)); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; if (blockStart) textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, dp(3), 0, 0)
+        t.addView(TextView(this).apply { text = title; textSize = titleSize; setTextColor(OrbitColors.ink(context)); setTypeface(typeface, android.graphics.Typeface.BOLD); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; if (blockStart) textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START })
+        if (sub.isNotEmpty()) t.addView(TextView(this).apply { text = sub; textSize = subSize; setTextColor(OrbitColors.inkSoft(context)); textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG; if (blockStart) textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START; setPadding(0, dp(3), 0, 0)
             if (marked) {
                 val d = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_o_check)?.mutate()
                 d?.setBounds(0, 0, dp(13), dp(13)); d?.setTint(OrbitColors.accentText(context))
@@ -1020,15 +1020,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
      * (a SoundCloud list autoplays from the list itself, a YouTube search list keeps its own rule).
      */
     private fun videoRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int, playingRing: Boolean = false, wholeQueueOnTap: Boolean = false, noAuthor: Boolean = false): View {
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(7), dp(10), dp(7)) }
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(4), dp(10), dp(4)) }
         val box = FrameLayout(this)
         if (playingRing && runCatching { dfast.app.services.PlaybackService.player?.currentMediaItem?.mediaId == s.url }.getOrDefault(false)) {
-            box.background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setStroke(dp(2), OrbitColors.accentText(this@SearchResultsActivity)) }
+            box.background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setStroke(dp(2), OrbitColors.accentText(this@SearchResultsActivity)) }
         }
         // the shape the service sent: a music video is 16:9 and must not be letterboxed into a square
         val wide = !musicSource || dfast.app.util.UrlIds.of(s.url) in wideVideos
-        val tw = if (wide) 112 else 64
-        val th = if (wide) 63 else 64
+        val tw = if (wide) 88 else 44
+        val th = if (wide) 50 else 44
         box.addView(image(queue[i].thumb, tw, th, false), FrameLayout.LayoutParams(dp(tw), dp(th)))
         val d = fmtDur(s.duration)
         if (d.isNotEmpty()) box.addView(TextView(this).apply {
@@ -1047,7 +1047,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val author = queue[i].author
         val countText = if (s.viewCount > 0 && !dfast.app.util.MusicSearch.carriesCount(author)) getString(R.string.o_views_fmt, compact(s.viewCount)) else ""
         val sub = listOf(if (noAuthor) "" else author, countText).filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
-        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true, titleSize = 12.5f, subSize = 10.5f), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
             fun paint() { ck.setColorFilter(if (selected.contains(s.url)) OrbitColors.accentText(this) else (OrbitColors.inkSoft(this) and 0x00FFFFFF) or 0x55000000) }
@@ -1738,18 +1738,21 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         if (c.videoId.isNotEmpty()) {
             // the site's card carries a play control with the service's own artwork beside it; here it is the app's
             // play glyph on the same accent pill, so no new string is introduced for it
+            val cardRef = MediaRef("https://www.youtube.com/watch?v=" + c.videoId, c.title, c.subtitle, c.thumb, "", audio = true)
             val play = TextView(this).apply {
                 setPadding(dp(14), dp(9), dp(14), dp(9))
                 dfast.app.util.OIcons.start(this, R.drawable.ic_o_play, 0xFF14102E.toInt(), 18, 0)
                 background = GradientDrawable().apply { cornerRadius = 1000f; setColor(0xFF9D86FF.toInt()) }
-                setOnClickListener {
-                    val ref = MediaRef("https://www.youtube.com/watch?v=" + c.videoId, c.title, c.subtitle, c.thumb, "", audio = true)
-                    startActivity(PlayerActivity.intent(this@SearchResultsActivity, ref, listOf(ref)))
-                }
+                setOnClickListener { startActivity(PlayerActivity.intent(this@SearchResultsActivity, cardRef, listOf(cardRef))) }
             }
             row.addView(play, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
+            // the whole card starts the song, not only the accent pill; a long press opens the same overflow sheet
+            // the three dots open on every row below, so the card carries the row's own menu
+            row.setOnClickListener { startActivity(PlayerActivity.intent(this@SearchResultsActivity, cardRef, listOf(cardRef))) }
+            row.setOnLongClickListener { rowMenu(cardRef, cardRef.url, null); true }
         }
-        if (c.artistId.isNotEmpty()) row.setOnClickListener {
+        // a card with nothing to play keeps the artist page on a plain tap
+        if (c.videoId.isEmpty() && c.artistId.isNotEmpty()) row.setOnClickListener {
             startActivity(channelIntent(this, "https://www.youtube.com/channel/" + c.artistId, c.title))
         }
         if (c.actions.isEmpty() && c.preview.isEmpty()) return row
