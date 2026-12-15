@@ -69,6 +69,7 @@ object GoogleAccount {
         file(c).writeText(a.trimEnd() + "\n" + b + "\n")
         p(c).edit { putBoolean("google_signed_in", true); putBoolean("google_shelves", true); putBoolean("google_use_dl", false) }
         StreamAccount.forget(c) // a new account: nothing learned under the old one applies
+        StreamAccount.noteAccountWorked(c) // a fresh session is trusted until an account run proves otherwise
         dfast.app.ui.home.HomeFeed.clearCache(); YtAccountApi.clear()
         syncDownloads(c, vm)
     }

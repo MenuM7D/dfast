@@ -95,16 +95,29 @@ object StreamResolver {
         return withTimeoutOrNull(waitMs) { job.await() }.orEmpty()
     }
 
-    /** The normal listing; if it comes back empty for a YouTube video (age-restricted videos do), one retry with the account, when allowed. */
+    /**
+     * The listing, account-first when the account is known to work (A, approved by the owner): an age-gated video
+     * then costs one authenticated extraction instead of a doomed no-cookie run plus the account run. A normal video
+     * costs exactly what it did before, one extraction, just carrying cookies. If the account answers nothing the
+     * order falls back to plain-first until the session proves itself again, so a stale session can never make every
+     * play pay two extractions.
+     */
     private suspend fun listingWithAccountRetry(app: Context, url: String): List<dfast.app.database.models.Format> {
         val u = YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao)
         val useAcc = url.isYoutubeURL() && StreamAccount.enabled(app)
-        if (useAcc && StreamAccount.isNeeded(app, url)) { val a = u.getFormats(url, false, true); if (a.isNotEmpty()) return a }
+        var accountTried = false
+        if (useAcc && StreamAccount.accountFirst(app, url)) {
+            accountTried = true
+            val a = u.getFormats(url, false, true)
+            if (a.isNotEmpty()) { StreamAccount.noteAccountWorked(app); return a }
+            StreamAccount.noteAccountEmpty(app)
+            android.util.Log.d("DFastQuality", "account listing empty: falling back to the plain listing")
+        }
         val plain = u.getFormats(url, false)
-        if (plain.isNotEmpty() || !useAcc) return plain
+        if (plain.isNotEmpty() || !useAcc || accountTried) return plain
         android.util.Log.d("DFastQuality", "listing empty without account, retrying once with the account")
         val a = u.getFormats(url, false, true)
-        if (a.isNotEmpty()) StreamAccount.markNeeded(app, url)
+        if (a.isNotEmpty()) { StreamAccount.markNeeded(app, url); StreamAccount.noteAccountWorked(app) }
         return a
     }
 
@@ -131,12 +144,19 @@ object StreamResolver {
         val u = YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao)
         val useAcc = url.isYoutubeURL() && StreamAccount.enabled(app)
         suspend fun run(acc: Boolean): List<String> = (u.getStreamingUrlAndChapters(url, audioOnly, progressive, height, acc).getOrNull()?.first.orEmpty()).filter { it.isNotBlank() }
-        if (useAcc && StreamAccount.isNeeded(app, url)) { val a = run(true); if (a.isNotEmpty()) return a }
+        var accountTried = false
+        if (useAcc && StreamAccount.accountFirst(app, url)) {
+            accountTried = true
+            val a = run(true)
+            if (a.isNotEmpty()) { StreamAccount.noteAccountWorked(app); return a }
+            StreamAccount.noteAccountEmpty(app)
+            android.util.Log.d("DFastQuality", "account stream run empty: falling back to the plain run")
+        }
         val plain = run(false)
-        if (plain.isNotEmpty() || !useAcc) return plain
+        if (plain.isNotEmpty() || !useAcc || accountTried) return plain
         android.util.Log.d("DFastQuality", "stream run empty without account, retrying once with the account")
         val a = run(true)
-        if (a.isNotEmpty()) StreamAccount.markNeeded(app, url)
+        if (a.isNotEmpty()) { StreamAccount.markNeeded(app, url); StreamAccount.noteAccountWorked(app) }
         return a
     }
 
@@ -212,9 +232,20 @@ object StreamResolver {
                 }
             }.orEmpty()
         } else null
-        if (urls.isEmpty() && !progressive && !skipNewPipe && (newPipeForAll || Services.newPipeServes(url))) {
+        // B: a video already known to be age-gated is not sent to NewPipe again - it cannot serve one, and the attempt
+        // costs the person a couple of seconds on every replay
+        val knownAgeGated = !progressive && StreamAccount.enabled(app) && StreamAccount.isNeeded(app, url)
+        if (knownAgeGated) android.util.Log.d("DFastQuality", "known age-gated video: straight to the account path")
+        if (urls.isEmpty() && !progressive && !skipNewPipe && !knownAgeGated && (newPipeForAll || Services.newPipeServes(url))) {
             val np = scope.async {
-                val res = runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
+                val r = runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()
+                // B: NewPipe tells us exactly why it failed. An age gate is the one answer worth keeping: the video is
+                // marked for the account path, so the next play skips this attempt instead of re-learning it.
+                if (r?.exceptionOrNull() is org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException) {
+                    StreamAccount.markNeeded(app, url)
+                    android.util.Log.d("DFastQuality", "newpipe: age-restricted, remembered for the account path")
+                }
+                val res = r?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
                 if (res.isEmpty()) npFailed.set(true)
                 res
             }
