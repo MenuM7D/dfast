@@ -50,6 +50,10 @@ class App : Application() {
         }
 
         registerActivityLifecycleCallbacks(dfast.app.util.MiniPlayerHost)
+        // the SoundCloud client id is picked up from disk here and refreshed in the background, so the first
+        // SoundCloud tap of a cold start does not pay for the scrape inside the resolver's streams budget
+        dfast.app.util.SoundCloudCharts.attach(this)
+        dfast.app.util.SoundCloudCharts.warm()
         applicationScope = CoroutineScope(SupervisorJob())
         applicationScope.launch((Dispatchers.IO)) {
             try {

@@ -27,7 +27,10 @@ object SoundCloudApi {
     private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
         "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
-    private fun get(url: String, timeout: Int = 12_000): String? = try {
+    /** one answer: the status code (0 when the call never got one) and the body only when it was a 2xx */
+    private data class Resp(val code: Int, val body: String?)
+
+    private fun fetch(url: String, timeout: Int = 12_000): Resp = try {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = timeout
         c.readTimeout = timeout
@@ -35,22 +38,55 @@ object SoundCloudApi {
         c.setRequestProperty("User-Agent", UA)
         c.setRequestProperty("Accept", "application/json,*/*")
         try {
-            if (c.responseCode !in 200..299) null
+            val code = c.responseCode
+            val body = if (code !in 200..299) null
             else BufferedReader(InputStreamReader(c.inputStream, Charsets.UTF_8)).use { it.readText() }
+            Resp(code, body)
         } finally {
             c.disconnect()
         }
     } catch (t: Throwable) {
-        null
+        Resp(0, null)
     }
 
-    private fun id(): String? = SoundCloudCharts.resolveClientId()
+    private fun get(url: String, timeout: Int = 12_000): String? = fetch(url, timeout).body
+
+    /**
+     * The last call's status, for the developer line. 0 means the call never got an answer (timeout, no network).
+     * This is what the streams lane used to hide: an empty answer looked identical whether SoundCloud refused the
+     * id or the network never replied, which is why a cold-start scrape timing out read as a server refusal.
+     */
+    @Volatile
+    var lastStatus: Int = 0
+        private set
+
+    private fun note(msg: String) {
+        val app = runCatching { dfast.app.App.instance }.getOrNull() ?: return
+        val dev = runCatching {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(app)
+                .getBoolean("developer_mode", false)
+        }.getOrDefault(false)
+        if (!dev) return
+        android.util.Log.d("DFastSC", msg)
+    }
+
+    /** a refused id is forgotten so the next call scrapes a fresh one; any other code is just a failure */
+    private fun sawCode(step: String, code: Int) {
+        lastStatus = code
+        note("$step -> ${if (code == 0) "no answer" else "HTTP $code"}")
+        if (code == 401 || code == 403 || code == 429) SoundCloudCharts.invalidate()
+    }
+
+    /** the id, resolved outside any caller's budget: a cold scrape is the scrape's cost, not the streams call's */
+    fun ensureClientId(): String? = SoundCloudCharts.resolveClientId()
 
     /** the track object SoundCloud itself serves for a track page; null when the page is not a track or the call fails */
     fun track(url: String): JSONObject? {
-        val cid = id() ?: return null
+        val cid = ensureClientId() ?: return null
         val u = "$API/resolve?url=" + URLEncoder.encode(url, "UTF-8") + "&client_id=$cid"
-        return get(u)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val r = fetch(u)
+        if (r.body == null) { sawCode("resolve", r.code); return null }
+        return runCatching { JSONObject(r.body) }.getOrNull()
     }
 
     /**
@@ -58,7 +94,7 @@ object SoundCloudApi {
      * nothing, which is the behaviour asked for.
      */
     fun related(url: String, limit: Int = 20): List<AutoCand> {
-        val cid = id() ?: return emptyList()
+        val cid = ensureClientId() ?: return emptyList()
         val t = track(url) ?: return emptyList()
         val tid = t.optLong("id", 0L)
         if (tid <= 0L) return emptyList()
@@ -90,13 +126,31 @@ object SoundCloudApi {
     /**
      * The track's own progressive stream, from /tracks/{id}/streams and the transcoding it points at. Empty when
      * SoundCloud does not offer a progressive one or either call fails, which is the signal to fall back to yt-dlp.
+     *
+     * [known] is the id the caller already resolved; when it is null the id is resolved here, which is the old
+     * behaviour and is still correct for callers that are not racing a budget.
      */
+    fun streamUrls(url: String, known: String? = null, timeout: Int = 8_000): List<String> {
+        val cid = known ?: ensureClientId() ?: run { note("streams: no client id"); return emptyList() }
+        val first = readStreams(url, cid, timeout)
+        if (first.isNotEmpty()) return first
+        // a refusal may mean the id went stale; one retry with a fresh scrape, never a loop
+        if (lastStatus == 401 || lastStatus == 403 || lastStatus == 429) {
+            val fresh = ensureClientId()
+            if (fresh != null && fresh != cid) {
+                note("streams: retrying with a fresh id")
+                return readStreams(url, fresh, timeout)
+            }
+        }
+        return first
+    }
 
-    fun streamUrls(url: String, timeout: Int = 8_000): List<String> {
-        val cid = id() ?: return emptyList()
-        val t = track(url) ?: return emptyList()
-        val media = t.optJSONObject("media") ?: return emptyList()
-        val transcodings = media.optJSONArray("transcodings") ?: return emptyList()
+    private fun readStreams(url: String, cid: String, timeout: Int): List<String> {
+        val t = fetch("$API/resolve?url=" + URLEncoder.encode(url, "UTF-8") + "&client_id=$cid")
+        if (t.body == null) { sawCode("streams/resolve", t.code); return emptyList() }
+        val jo = runCatching { JSONObject(t.body) }.getOrNull() ?: run { note("streams/resolve: not JSON"); return emptyList() }
+        val media = jo.optJSONObject("media") ?: run { note("streams: no media object"); return emptyList() }
+        val transcodings = media.optJSONArray("transcodings") ?: run { note("streams: no transcodings"); return emptyList() }
         // Plain answers only: a progressive file, or an HLS variant. Measured on the emulator 2026-12-14: a trending
         // track offered aac_160k and aac_96k as protocol "hls" with mime audio/mp4, and abr_sq as an audio/mpegurl
         // master; Media3 plays those manifests once the item is marked as HLS, and the protocol lives at
@@ -126,11 +180,13 @@ object SoundCloudApi {
                 }
             }
         }
-        val chosen = progressive ?: hls ?: return emptyList()
+        val chosen = progressive ?: hls ?: run { note("streams: no plain transcoding (${transcodings.length()} offered)"); return emptyList() }
         val joiner = if (chosen.contains("?")) "&" else "?"
-        val raw = get("$chosen${joiner}client_id=$cid", timeout) ?: return emptyList()
-        val direct = runCatching { JSONObject(raw).optString("url") }.getOrNull().orEmpty()
-        if (direct.isEmpty()) return emptyList()
+        val r = fetch("$chosen${joiner}client_id=$cid", timeout)
+        if (r.body == null) { sawCode("streams/transcoding", r.code); return emptyList() }
+        val direct = runCatching { JSONObject(r.body).optString("url") }.getOrNull().orEmpty()
+        if (direct.isEmpty()) { note("streams/transcoding: no url"); return emptyList() }
+        lastStatus = 200
         if (progressive == null) StreamResolver.markHls(direct)
         return listOf(direct)
     }

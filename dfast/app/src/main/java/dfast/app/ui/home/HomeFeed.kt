@@ -168,6 +168,9 @@ object HomeFeed {
             })
         }
         fun load() {
+            // the tab opening is the earliest moment a SoundCloud tap becomes possible: warm the client id here too,
+            // so a tap in the first seconds finds it in hand instead of inside the streams budget
+            dfast.app.util.SoundCloudCharts.warm()
             // Last good chart page first. This tab used to keep nothing at all between visits, so every return drew a
             // lone "..." and waited on the network: the same rule the account shelves follow (docs/FEED_SAFEGUARDS.md).
             val scKey = "sc_charts"

@@ -34,7 +34,14 @@ object StreamResolver {
      * the fast path); if it turns out to be real, an adaptive value with the data behind it is the follow-up, not a guess.
      */
     private const val PATIENCE_MS = 3_000L
-    /** how long SoundCloud's own streams call gets before the old path takes over */
+    /**
+     * How long SoundCloud's own streams call gets, once its client id is in hand. The id is resolved before this clock
+     * starts: it is a scrape of SoundCloud's web bundle on a cold process, and charging that scrape to this constant is
+     * what made an ordinary cold start fall to yt-dlp at 6-7 s while the first tap after a fresh install took 1 s.
+     * Measured on the emulator 2026-12-15, same build and track: tap 7 s after the SoundCloud tab opened -> via=ytdlp
+     * resolve 6515 ms, tap at 15 s -> via=scstreams resolve 1070 ms. Kept short on purpose: a track that offers no
+     * plain stream must still answer empty quickly and keep its clean failure.
+     */
     private const val SC_PATIENCE_MS = 4_000L
     /**
      * The race protects itself. A raced yt-dlp answer used to be handed to the player unchecked, and a link that
@@ -226,9 +233,11 @@ object StreamResolver {
         // standing in front of them, so a track with no plain answer (the DRM ones) costs nothing and the extractors
         // keep their turn exactly as they did.
         val scJob = if (!progressive && Services.isSoundCloud(url)) scope.async {
+            // the id is resolved outside the streams budget, so a cold scrape never spends it
+            val cid = kotlinx.coroutines.withContext(Dispatchers.IO) { SoundCloudApi.ensureClientId() }
             withTimeoutOrNull(SC_PATIENCE_MS) {
                 kotlinx.coroutines.withContext(Dispatchers.IO) {
-                    runCatching { SoundCloudApi.streamUrls(url) }.getOrNull().orEmpty()
+                    runCatching { SoundCloudApi.streamUrls(url, cid) }.getOrNull().orEmpty()
                 }
             }.orEmpty()
         } else null
