@@ -60,6 +60,15 @@ object SoundCloudApi {
     var lastStatus: Int = 0
         private set
 
+    /**
+     * True when a 401/403 came from a step that depends on the client id itself, rather than from the track's own
+     * media. A track SoundCloud refuses to stream is a fact about the track: dropping the stored id for it made the
+     * next cold start scrape again and fall back to yt-dlp (measured 2026-12-15: a DRM attempt, then the very next
+     * cold start on a playable track went via=ytdlp 6114ms where it had been scstreams 943ms).
+     */
+    @Volatile
+    private var refusedId = false
+
     private fun note(msg: String) {
         val app = runCatching { dfast.app.App.instance }.getOrNull() ?: return
         val dev = runCatching {
@@ -70,11 +79,16 @@ object SoundCloudApi {
         android.util.Log.d("DFastSC", msg)
     }
 
-    /** a refused id is forgotten so the next call scrapes a fresh one; any other code is just a failure */
-    private fun sawCode(step: String, code: Int) {
+    /**
+     * Records what a call got and whether it says anything about the id. Nothing is dropped here: [streamUrls] retries
+     * once with a freshly scraped id and only forgets the stored one when that retry is refused too, so a refused
+     * track never costs the next start its fast lane.
+     */
+    private fun sawCode(step: String, code: Int, idDependent: Boolean = false) {
         lastStatus = code
-        note("$step -> ${if (code == 0) "no answer" else "HTTP $code"}")
-        if (code == 401 || code == 403 || code == 429) SoundCloudCharts.invalidate()
+        note("$step -> ${if (code == 0) "no answer" else "HTTP $code"}${if (idDependent) " (id-dependent)" else ""}")
+        if (code == 429) refusedId = true
+        else if (idDependent && (code == 401 || code == 403)) refusedId = true
     }
 
     /** the id, resolved outside any caller's budget: a cold scrape is the scrape's cost, not the streams call's */
@@ -85,7 +99,7 @@ object SoundCloudApi {
         val cid = ensureClientId() ?: return null
         val u = "$API/resolve?url=" + URLEncoder.encode(url, "UTF-8") + "&client_id=$cid"
         val r = fetch(u)
-        if (r.body == null) { sawCode("resolve", r.code); return null }
+        if (r.body == null) { sawCode("resolve", r.code, idDependent = true); return null }
         return runCatching { JSONObject(r.body) }.getOrNull()
     }
 
@@ -132,13 +146,16 @@ object SoundCloudApi {
      */
     fun streamUrls(url: String, known: String? = null, timeout: Int = 8_000): List<String> {
         val cid = known ?: ensureClientId() ?: run { note("streams: no client id"); return emptyList() }
+        refusedId = false
         val first = readStreams(url, cid, timeout)
         if (first.isNotEmpty()) return first
-        // a refusal may mean the id went stale; one retry with a fresh scrape, never a loop
-        if (lastStatus == 401 || lastStatus == 403 || lastStatus == 429) {
+        // a refusal that implicates the id gets one retry with a fresh scrape, never a loop
+        if (refusedId) {
+            SoundCloudCharts.invalidate()
             val fresh = ensureClientId()
             if (fresh != null && fresh != cid) {
                 note("streams: retrying with a fresh id")
+                refusedId = false
                 return readStreams(url, fresh, timeout)
             }
         }
@@ -147,7 +164,7 @@ object SoundCloudApi {
 
     private fun readStreams(url: String, cid: String, timeout: Int): List<String> {
         val t = fetch("$API/resolve?url=" + URLEncoder.encode(url, "UTF-8") + "&client_id=$cid")
-        if (t.body == null) { sawCode("streams/resolve", t.code); return emptyList() }
+        if (t.body == null) { sawCode("streams/resolve", t.code, idDependent = true); return emptyList() }
         val jo = runCatching { JSONObject(t.body) }.getOrNull() ?: run { note("streams/resolve: not JSON"); return emptyList() }
         val media = jo.optJSONObject("media") ?: run { note("streams: no media object"); return emptyList() }
         val transcodings = media.optJSONArray("transcodings") ?: run { note("streams: no transcodings"); return emptyList() }
