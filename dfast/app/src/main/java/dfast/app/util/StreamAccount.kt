@@ -20,6 +20,9 @@ object StreamAccount {
     private const val PREF_NEEDED = "stream_needed_account"
     private const val TTL_MS = 7L * 24 * 3_600_000L
     private const val MAX = 200
+    private const val PREF_SESSION_OK = "stream_account_ok_at"
+    /** how long a session that last worked is preferred without being re-checked */
+    private const val SESSION_TRUST_MS = 6 * 3_600_000L
 
     fun enabled(c: Context) = PreferenceManager.getDefaultSharedPreferences(c).getBoolean(KEY, true) && GoogleAccount.isSignedIn(c)
     fun path(c: Context): String? = if (enabled(c)) GoogleAccount.sessionFile(c).absolutePath else null
@@ -53,8 +56,35 @@ object StreamAccount {
     /** Signs out, or the account changes: nothing learned under the old account applies to the new one. */
     fun forget(c: Context) {
         needed.clear()
-        PreferenceManager.getDefaultSharedPreferences(c).edit().remove(PREF_NEEDED).apply()
+        PreferenceManager.getDefaultSharedPreferences(c).edit().remove(PREF_NEEDED).remove(PREF_SESSION_OK).apply()
     }
+
+    // ---- is the account worth trying first? (owner-approved: account cookies on every playback) ----
+
+    /** The account answered with formats: it works, and it stays the preferred path. */
+    fun noteAccountWorked(c: Context) =
+        PreferenceManager.getDefaultSharedPreferences(c).edit().putLong(PREF_SESSION_OK, System.currentTimeMillis()).apply()
+
+    /**
+     * The account answered nothing. Stop preferring it, so a stale session cannot make every play pay two
+     * extractions: the order falls back to plain-first (today's behaviour) until a sign-in or a successful
+     * account retry proves the account again.
+     */
+    fun noteAccountEmpty(c: Context) =
+        PreferenceManager.getDefaultSharedPreferences(c).edit().putLong(PREF_SESSION_OK, 0L).apply()
+
+    /** A session that worked within [SESSION_TRUST_MS], or that has just been established by signing in. */
+    fun sessionTrusted(c: Context, now: Long = System.currentTimeMillis()): Boolean =
+        trustedAt(PreferenceManager.getDefaultSharedPreferences(c).getLong(PREF_SESSION_OK, 0L), now)
+
+    internal fun trustedAt(stamp: Long, now: Long): Boolean = stamp > 0L && now - stamp < SESSION_TRUST_MS
+
+    /** A: the authenticated listing goes first when the account is believed to work, or when this video needs it. */
+    internal fun accountFirstRule(enabled: Boolean, needed: Boolean, sessionTrusted: Boolean): Boolean =
+        enabled && (needed || sessionTrusted)
+
+    fun accountFirst(c: Context, url: String): Boolean =
+        accountFirstRule(enabled(c), isNeeded(c, url), sessionTrusted(c))
 
     // ---- pure storage form, unit tested: "id=expiry;id=expiry" ----
 

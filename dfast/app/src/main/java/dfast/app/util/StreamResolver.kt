@@ -36,6 +36,20 @@ object StreamResolver {
     private const val PATIENCE_MS = 3_000L
     /** how long SoundCloud's own streams call gets before the old path takes over */
     private const val SC_PATIENCE_MS = 4_000L
+    /**
+     * The race protects itself. A raced yt-dlp answer used to be handed to the player unchecked, and a link that
+     * cannot serve a byte is not a link: that is how a .40 Music row failed on a link NewPipe would have played.
+     * [GRACE_MS] gives NewPipe the first refusal when it is about to answer, [PROBE_MS] checks the candidate for a
+     * byte, and [NP_EXTRA_WAIT_MS] is how much longer NewPipe gets when the probe says no. None of it is on the fast
+     * path: with NewPipe answering inside [PATIENCE_MS] none of these runs.
+     */
+    private const val GRACE_MS = 700L
+    private const val PROBE_MS = 1_500L
+    private const val NP_EXTRA_WAIT_MS = 6_000L
+
+    /** which extractor produced the link being played, per page url, so a failure can blame the right one */
+    private val viaMem = ConcurrentHashMap<String, String>()
+    fun viaOf(url: String): String = viaMem[url].orEmpty()
 
     /** URLs that are HLS manifests, so the player builds an HLS media source for them: their paths carry no .m3u8. */
     private val hlsUrls = java.util.Collections.synchronizedSet(HashSet<String>())
@@ -81,16 +95,29 @@ object StreamResolver {
         return withTimeoutOrNull(waitMs) { job.await() }.orEmpty()
     }
 
-    /** The normal listing; if it comes back empty for a YouTube video (age-restricted videos do), one retry with the account, when allowed. */
+    /**
+     * The listing, account-first when the account is known to work (A, approved by the owner): an age-gated video
+     * then costs one authenticated extraction instead of a doomed no-cookie run plus the account run. A normal video
+     * costs exactly what it did before, one extraction, just carrying cookies. If the account answers nothing the
+     * order falls back to plain-first until the session proves itself again, so a stale session can never make every
+     * play pay two extractions.
+     */
     private suspend fun listingWithAccountRetry(app: Context, url: String): List<dfast.app.database.models.Format> {
         val u = YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao)
         val useAcc = url.isYoutubeURL() && StreamAccount.enabled(app)
-        if (useAcc && StreamAccount.isNeeded(app, url)) { val a = u.getFormats(url, false, true); if (a.isNotEmpty()) return a }
+        var accountTried = false
+        if (useAcc && StreamAccount.accountFirst(app, url)) {
+            accountTried = true
+            val a = u.getFormats(url, false, true)
+            if (a.isNotEmpty()) { StreamAccount.noteAccountWorked(app); return a }
+            StreamAccount.noteAccountEmpty(app)
+            android.util.Log.d("DFastQuality", "account listing empty: falling back to the plain listing")
+        }
         val plain = u.getFormats(url, false)
-        if (plain.isNotEmpty() || !useAcc) return plain
+        if (plain.isNotEmpty() || !useAcc || accountTried) return plain
         android.util.Log.d("DFastQuality", "listing empty without account, retrying once with the account")
         val a = u.getFormats(url, false, true)
-        if (a.isNotEmpty()) StreamAccount.markNeeded(app, url)
+        if (a.isNotEmpty()) { StreamAccount.markNeeded(app, url); StreamAccount.noteAccountWorked(app) }
         return a
     }
 
@@ -101,7 +128,7 @@ object StreamResolver {
     /** true when a fresh resolved link for this song is already cached (the Developer-mode Next timing uses it) */
     fun isCached(url: String, audioOnly: Boolean = false): Boolean = cache[key(url, audioOnly)]?.let { SystemClock.elapsedRealtime() - it.at < TTL_MS } == true
 
-    fun forget(url: String) { fCache.remove(url);  NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) } }
+    fun forget(url: String) { fCache.remove(url); viaMem.remove(url); NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) } }
 
     /** yt-dlp for the first play of a video: the ONE shared listing (it also feeds the quality list and every pick), and only if that gives nothing the old single-pick run. */
     private suspend fun viaYtdlp(app: Context, url: String, audioOnly: Boolean, progressive: Boolean = false): List<String> {
@@ -117,12 +144,19 @@ object StreamResolver {
         val u = YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao)
         val useAcc = url.isYoutubeURL() && StreamAccount.enabled(app)
         suspend fun run(acc: Boolean): List<String> = (u.getStreamingUrlAndChapters(url, audioOnly, progressive, height, acc).getOrNull()?.first.orEmpty()).filter { it.isNotBlank() }
-        if (useAcc && StreamAccount.isNeeded(app, url)) { val a = run(true); if (a.isNotEmpty()) return a }
+        var accountTried = false
+        if (useAcc && StreamAccount.accountFirst(app, url)) {
+            accountTried = true
+            val a = run(true)
+            if (a.isNotEmpty()) { StreamAccount.noteAccountWorked(app); return a }
+            StreamAccount.noteAccountEmpty(app)
+            android.util.Log.d("DFastQuality", "account stream run empty: falling back to the plain run")
+        }
         val plain = run(false)
-        if (plain.isNotEmpty() || !useAcc) return plain
+        if (plain.isNotEmpty() || !useAcc || accountTried) return plain
         android.util.Log.d("DFastQuality", "stream run empty without account, retrying once with the account")
         val a = run(true)
-        if (a.isNotEmpty()) StreamAccount.markNeeded(app, url)
+        if (a.isNotEmpty()) { StreamAccount.markNeeded(app, url); StreamAccount.noteAccountWorked(app) }
         return a
     }
 
@@ -185,6 +219,8 @@ object StreamResolver {
         var urls: List<String> = emptyList()
         var via = ""
         var triedYtdlp = false
+        /** set when NewPipe itself came back empty or threw, never when it was merely slower than the race */
+        val npFailed = java.util.concurrent.atomic.AtomicBoolean(false)
         // SoundCloud's own answer, first and in parallel: two small JSON calls give a plain progressive file or an HLS
         // variant, and Media3 plays the variant once the item is marked as HLS. It races the extractors rather than
         // standing in front of them, so a track with no plain answer (the DRM ones) costs nothing and the extractors
@@ -196,9 +232,22 @@ object StreamResolver {
                 }
             }.orEmpty()
         } else null
-        if (urls.isEmpty() && !progressive && !skipNewPipe && (newPipeForAll || Services.newPipeServes(url))) {
+        // B: a video already known to be age-gated is not sent to NewPipe again - it cannot serve one, and the attempt
+        // costs the person a couple of seconds on every replay
+        val knownAgeGated = !progressive && StreamAccount.enabled(app) && StreamAccount.isNeeded(app, url)
+        if (knownAgeGated) android.util.Log.d("DFastQuality", "known age-gated video: straight to the account path")
+        if (urls.isEmpty() && !progressive && !skipNewPipe && !knownAgeGated && (newPipeForAll || Services.newPipeServes(url))) {
             val np = scope.async {
-                runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
+                val r = runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()
+                // B: NewPipe tells us exactly why it failed. An age gate is the one answer worth keeping: the video is
+                // marked for the account path, so the next play skips this attempt instead of re-learning it.
+                if (r?.exceptionOrNull() is org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException) {
+                    StreamAccount.markNeeded(app, url)
+                    android.util.Log.d("DFastQuality", "newpipe: age-restricted, remembered for the account path")
+                }
+                val res = r?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
+                if (res.isEmpty()) npFailed.set(true)
+                res
             }
             // on a host NewPipe has never answered for inside our patience, do not sit out the wait:
             // start yt-dlp at the same moment and take the first answer, so the fallback costs no extra
@@ -214,7 +263,29 @@ object StreamResolver {
                     yt.onAwait { "ytdlp" to it }
                     if (scJob != null) scJob.onAwait { "scstreams" to it }
                 }
-                if (first.second.isNotEmpty()) { urls = first.second; via = first.first }
+                if (first.second.isNotEmpty()) {
+                    if (first.first == "ytdlp") {
+                        // the probe runs beside the grace, not after it: the added wait is the grace alone, never both
+                        val probe = scope.async { probe(first.second) }
+                        val late = withTimeoutOrNull(GRACE_MS) { np.await() }
+                        val verdict = if (late.isNullOrEmpty()) probe.await() else PROBE_OK
+                        when {
+                            !late.isNullOrEmpty() -> { urls = late; via = "newpipe" }
+                            verdict == PROBE_OK -> { urls = first.second; via = "ytdlp" }
+                            verdict == PROBE_UNKNOWN -> {
+                                // no evidence against the link, so it is not made to wait: only a definite refusal costs time
+                                android.util.Log.d("DFastQuality", "probe: unknown, using the yt-dlp link without waiting")
+                                urls = first.second; via = "ytdlp"
+                            }
+                            else -> {
+                                android.util.Log.d("DFastQuality", "probe: the yt-dlp link refused a byte, giving NewPipe more time")
+                                val more = withTimeoutOrNull(NP_EXTRA_WAIT_MS) { np.await() }
+                                if (!more.isNullOrEmpty()) { urls = more; via = "newpipe" }
+                                else { urls = first.second; via = "ytdlp" }
+                            }
+                        }
+                    } else { urls = first.second; via = first.first }
+                }
                 else {
                     val rest = ArrayList<Pair<String, Deferred<List<String>>>>()
                     if (first.first != "newpipe") rest.add("newpipe" to np)
@@ -237,9 +308,50 @@ object StreamResolver {
             val y = viaYtdlp(app, url, audioOnly, progressive)
             if (y.isNotEmpty()) { urls = y; via = if (progressive) "ytdlp-progressive" else "ytdlp" }
         }
-        if (urls.isNotEmpty() && via.startsWith("ytdlp") && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
+        // a yt-dlp answer is not evidence that NewPipe is broken: it may simply have been slower than the race.
+        // Demoting it there is what turned one slow start into a day of yt-dlp-only attempts for that video.
+        if (urls.isNotEmpty() && via.startsWith("ytdlp") && npFailed.get() && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
         StartupTrace.mark("resolve-end", via.ifEmpty { "failed" })
-        if (urls.isNotEmpty()) cache[k] = Entry(urls, SystemClock.elapsedRealtime(), via)
+        if (urls.isNotEmpty()) { cache[k] = Entry(urls, SystemClock.elapsedRealtime(), via); viaMem[url] = via }
         return urls
+    }
+
+    internal const val PROBE_OK = 1
+    internal const val PROBE_BAD = 0
+    /** the probe could not tell: a timeout, a network error, or a code that is not a refusal of the media itself */
+    internal const val PROBE_UNKNOWN = -1
+
+    /** What one probe answer means. Pure, so the classification is tested rather than trusted. */
+    internal fun probeVerdict(code: Int?): Int = when {
+        code == null -> PROBE_UNKNOWN
+        code in 200..299 -> PROBE_OK
+        code == 403 || code == 404 || code == 410 -> PROBE_BAD
+        else -> PROBE_UNKNOWN
+    }
+
+    /**
+     * Asks the candidate for one byte. Only a definitive refusal (403 expired/unauthorised, 404, 410) counts as bad,
+     * because the probe is a *range* request with a browser user agent and a CDN is allowed to answer it differently
+     * from a full stream: 405, 416, 429, 5xx, a timeout or an exception are all "unknown", and unknown never delays a
+     * start. A false "bad" therefore costs at most the extra wait below and never a failure.
+     */
+    private suspend fun probe(urls: List<String>): Int = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        var unknown = false
+        for (u in urls.filter { it.startsWith("http") }.take(2)) {
+            val code = runCatching {
+                val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = PROBE_MS.toInt(); readTimeout = PROBE_MS.toInt(); instanceFollowRedirects = true
+                    setRequestProperty("Range", "bytes=0-1")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+                }
+                try { c.responseCode } finally { c.disconnect() }
+            }.getOrNull()
+            when (probeVerdict(code)) {
+                PROBE_OK -> return@withContext PROBE_OK
+                PROBE_BAD -> return@withContext PROBE_BAD
+                else -> unknown = true
+            }
+        }
+        if (unknown) PROBE_UNKNOWN else PROBE_BAD
     }
 }
