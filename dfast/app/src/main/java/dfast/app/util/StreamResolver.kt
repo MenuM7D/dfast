@@ -39,10 +39,15 @@ object StreamResolver {
      * starts: it is a scrape of SoundCloud's web bundle on a cold process, and charging that scrape to this constant is
      * what made an ordinary cold start fall to yt-dlp at 6-7 s while the first tap after a fresh install took 1 s.
      * Measured on the emulator 2026-12-15, same build and track: tap 7 s after the SoundCloud tab opened -> via=ytdlp
-     * resolve 6515 ms, tap at 15 s -> via=scstreams resolve 1070 ms. Kept short on purpose: a track that offers no
-     * plain stream must still answer empty quickly and keep its clean failure.
+     * resolve 6515 ms, tap at 15 s -> via=scstreams resolve 1070 ms.
+     *
+     * The value is set to outlive the race it runs in, not raised for hope. yt-dlp answers on this device in 5.9-7.4 s,
+     * and cancelling the streams call before that guaranteed the extractor won every cold start: the two api-v2 calls
+     * were still working when the clock killed them. Nothing on the failure path depends on this number - a track with
+     * no plain transcoding answers empty as soon as /resolve returns, which is fast - so a longer budget can only keep
+     * a start that was going to succeed, and yt-dlp still wins the race whenever the streams lane has nothing.
      */
-    private const val SC_PATIENCE_MS = 4_000L
+    private const val SC_PATIENCE_MS = 8_000L
     /**
      * The race protects itself. A raced yt-dlp answer used to be handed to the player unchecked, and a link that
      * cannot serve a byte is not a link: that is how a .40 Music row failed on a link NewPipe would have played.
