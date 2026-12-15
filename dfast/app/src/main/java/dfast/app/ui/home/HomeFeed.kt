@@ -360,7 +360,15 @@ object HomeFeed {
                             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
                             setOnClickListener { mCache.clear(); load("") }
                         })
-                    } else { body.removeAllViews(); body.addView(TextView(ctx).apply { text = ctx.getString(R.string.o_feed_empty); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0) }) }
+                    } else {
+                        // a page opened from a chip: if it carried its own sentence, that is what the user reads; "no results"
+                        // is only for a page that really answered with nothing to say
+                        body.removeAllViews()
+                        body.addView(TextView(ctx).apply {
+                            text = page.message.ifBlank { ctx.getString(R.string.o_feed_empty) }
+                            gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0)
+                        })
+                    }
                     return@launch
                 }
                 mCache[key] = page
