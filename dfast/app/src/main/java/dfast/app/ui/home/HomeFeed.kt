@@ -346,10 +346,13 @@ object HomeFeed {
                             textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
                         })
-                        // name the failure: a network failure and an answer that carried no shelves are different things to the user
+                        // name the failure: a network failure, a page that answered with its own sentence, and an answer that
+                        // carried no shelves at all are three different things to the user
                         val netFail = res.exceptionOrNull() is java.io.IOException
                         body.addView(TextView(ctx).apply {
-                            text = ctx.getString(if (netFail) R.string.o_music_offline else R.string.o_music_no_shelves); gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
+                            text = if (!netFail && page.message.isNotBlank()) page.message
+                                   else ctx.getString(if (netFail) R.string.o_music_offline else R.string.o_music_no_shelves)
+                            gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
                         })
                         body.addView(TextView(ctx).apply {

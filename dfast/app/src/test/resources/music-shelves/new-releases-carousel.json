@@ -1,1 +1,855 @@
-{"note":"recorded from music.youtube.com/youtubei/v1/browse, WEB_REMIX 1.20250120.01.00, hl=ar, gl=EG, items trimmed to 2","browseId":"FEmusic_new_releases","sectionListRenderer":{"contents":[{"gridRenderer":{"items":[{"musicTwoRowItemRenderer":{"thumbnailRenderer":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://music.youtube.com/image/mixart?r=EMgBGMgBMiAIBxoNL2cvMTFnaHJjMm16XxoNL2cvMTFrbDJ0NnNsYmIICgYKBAoCYXI","width":200,"height":200},{"url":"https://music.youtube.com/image/mixart?r=ENgEGNgEMiAIBxoNL2cvMTFnaHJjMm16XxoNL2cvMTFrbDJ0NnNsYmIICgYKBAoCYXI","width":600,"height":600}]},"thumbnailCrop":"MUSIC_THUMBNAIL_CROP_UNSPECIFIED","thumbnailScale":"MUSIC_THUMBNAIL_SCALE_ASPECT_FILL","trackingParams":"CJcGEIS_AiITCLLdvbCj1JgDFRPi5wMd4gURaw=="}},"aspectRatio":"MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE","title":{"runs":[{"text":"مزيج من أحدث الأغاني","navigationEndpoint":{"clickTrackingParams":"CI8GEKCzAhgAIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","browseEndpoint":{"browseId":"VLRDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_PLAYLIST"}}}}}]},"subtitle":{"runs":[{"text":"ميكس"},{"text":" • "},{"text":"YouTube Music"}]},"navigationEndpoint":{"clickTrackingParams":"CI8GEKCzAhgAIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","browseEndpoint":{"browseId":"VLRDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA","browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_PLAYLIST"}}}},"trackingParams":"CI8GEKCzAhgAIhMIst29sKPUmAMVE-LnAx3iBRFr","menu":{"menuRenderer":{"items":[{"menuNavigationItemRenderer":{"text":{"runs":[{"text":"التشغيل بترتيب عشوائي"}]},"icon":{"iconType":"MUSIC_SHUFFLE"},"navigationEndpoint":{"clickTrackingParams":"CJYGEJrzBRgAIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","watchPlaylistEndpoint":{"playlistId":"RDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA","params":"wAEB8gECGAE%3D"}},"trackingParams":"CJYGEJrzBRgAIhMIst29sKPUmAMVE-LnAx3iBRFr"}},{"toggleMenuServiceItemRenderer":{"defaultText":{"runs":[{"text":"حفظ قائمة التشغيل في المكتبة"}]},"defaultIcon":{"iconType":"BOOKMARK_BORDER"},"defaultServiceEndpoint":{"clickTrackingParams":"CJQGEIT_BRgBIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","modalEndpoint":{"modal":{"modalWithTitleAndButtonRenderer":{"title":{"runs":[{"text":"حفظ هذا المحتوى لوقت لاحق"}]},"content":{"runs":[{"text":"يمكنك حفظ المحتوى المفضّل لديك في مكتبتك بعد تسجيل الدخول."}]},"button":{"buttonRenderer":{"style":"STYLE_BLUE_TEXT","isDisabled":false,"text":{"runs":[{"text":"تسجيل الدخول"}]},"navigationEndpoint":{"clickTrackingParams":"CJUGEPBbIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","signInEndpoint":{"hack":true}},"trackingParams":"CJUGEPBbIhMIst29sKPUmAMVE-LnAx3iBRFr"}}}}}},"toggledText":{"runs":[{"text":"إزالة قائمة التشغيل من المكتبة"}]},"toggledIcon":{"iconType":"BOOKMARK"},"toggledServiceEndpoint":{"clickTrackingParams":"CJQGEIT_BRgBIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","likeEndpoint":{"status":"INDIFFERENT","target":{"playlistId":"RDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA"}}},"trackingParams":"CJQGEIT_BRgBIhMIst29sKPUmAMVE-LnAx3iBRFr","isToggled":false}},{"menuNavigationItemRenderer":{"text":{"runs":[{"text":"حفظ في قائمة تشغيل"}]},"icon":{"iconType":"ADD_TO_PLAYLIST"},"navigationEndpoint":{"clickTrackingParams":"CJIGEMOUBhgCIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","modalEndpoint":{"modal":{"modalWithTitleAndButtonRenderer":{"title":{"runs":[{"text":"حفظ هذا المحتوى لوقت لاحق"}]},"content":{"runs":[{"text":"يمكنك إعداد قوائم تشغيل ومشاركتها بعد تسجيل الدخول."}]},"button":{"buttonRenderer":{"style":"STYLE_BLUE_TEXT","isDisabled":false,"text":{"runs":[{"text":"تسجيل الدخول"}]},"navigationEndpoint":{"clickTrackingParams":"CJMGEPBbIhMIst29sKPUmAMVE-LnAx3iBRFrygEEwt7VCg==","signInEndpoint":{"hack":true}},"trackingParams":"CJMGEPBbIhMIst29sKPUmAMVE-LnAx3iBRFr"}}}}}},"trackingParams":"CJIGEMOUBhgCIhMIst29sKPUmAMVE-LnAx3iBRFr"}}],"trackingParams":"CJEGEKc7IhMIst29sKPUmAMVE-LnAx3iBRFr","accessibility":{"accessibilityData":{"label":"قائمة الإجراءات"}}}},"thumbnailOverlay":{"musicItemThumbnailOverlayRenderer":{"background":{"verticalGradient":{"gradientLayerColors":["2147483648","0","0"]}},"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":{"clickTrackingParams":"CJAGEMjeAiITCLLdvbCj1JgDFRPi5wMd4gURa8oBBMLe1Qo=","watchPlaylistEndpoint":{"playlistId":"RDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA","params":"wAEB"}},"trackingParams":"CJAGEMjeAiITCLLdvbCj1JgDFRPi5wMd4gURaw==","playIcon":{"iconType":"PLAY_ARROW"},"pauseIcon":{"iconType":"PAUSE"},"iconColor":4294967295,"backgroundColor":2566914048,"activeBackgroundColor":4278190080,"loadingIndicatorColor":14745645,"playingIcon":{"iconType":"VOLUME_UP"},"iconLoadingColor":1308622847,"activeScaleFactor":1.2,"buttonSize":"MUSIC_PLAY_BUTTON_SIZE_MEDIUM","rippleTarget":"MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF","accessibilityPlayData":{"accessibilityData":{"label":"تشغيل مزيج من أحدث الأغاني"}},"accessibilityPauseData":{"accessibilityData":{"label":"إيقاف مزيج من أحدث الأغاني مؤقتًا"}}}},"contentPosition":"MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT","displayStyle":"MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"}}}}],"trackingParams":"CI4GEOiLAhgAIhMIst29sKPUmAMVE-LnAx3iBRFr"}}]}}
+{
+ "sectionListRenderer": {
+  "contents": [
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "OLAK5uy_kp5aFaD_VijqU6cKUzvcEtKnzgw6GQ5MY"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLOLAK5uy_kp5aFaD_VijqU6cKUzvcEtKnzgw6GQ5MY"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+           }
+          },
+          "browseId": "MPREb_a7ozpbMXi1v"
+         }
+        },
+        "subtitle": {
+         "runs": [
+          {
+           "text": "ألبوم"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "0"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف Pisteando Con La Regida, Vol. 4 مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل Pisteando Con La Regida, Vol. 4"
+             }
+            },
+            "activeBackgroundColor": 4278190080,
+            "activeScaleFactor": 1.2,
+            "backgroundColor": 2566914048,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 1308622847,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "playlistId": "OLAK5uy_kp5aFaD_VijqU6cKUzvcEtKnzgw6GQ5MY"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 226,
+             "url": "https://yt3.googleusercontent.com/i3PrRpbnx_mPj00nhNd1LVia6AN8GW7Uy4GaxwFxDn4Kc8bTroZVKJIqatXtjKWELF3tHm8r9nS2Qmw=w226-h226-l90-rj",
+             "width": 226
+            },
+            {
+             "height": 544,
+             "url": "https://yt3.googleusercontent.com/i3PrRpbnx_mPj00nhNd1LVia6AN8GW7Uy4GaxwFxDn4Kc8bTroZVKJIqatXtjKWELF3tHm8r9nS2Qmw=w544-h544-l90-rj",
+             "width": 544
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+              }
+             },
+             "browseId": "MPREb_a7ozpbMXi1v"
+            }
+           },
+           "text": "Pisteando Con La Regida, Vol. 4"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "OLAK5uy_myeEBzgsVrhlQiIP2wYxTtxEyVxRRITmw"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLOLAK5uy_myeEBzgsVrhlQiIP2wYxTtxEyVxRRITmw"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+           }
+          },
+          "browseId": "MPREb_OVRdGcOdGAg"
+         }
+        },
+        "subtitle": {
+         "runs": [
+          {
+           "text": "ألبوم"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "subtitleBadges": [
+         {
+          "musicInlineBadgeRenderer": {
+           "accessibilityData": {
+            "accessibilityData": {
+             "label": "تتضمّن محتوى غير ملائم"
+            }
+           },
+           "icon": {
+            "iconType": "MUSIC_EXPLICIT_BADGE"
+           }
+          }
+         }
+        ],
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "0"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف Bad Influence مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل Bad Influence"
+             }
+            },
+            "activeBackgroundColor": 4278190080,
+            "activeScaleFactor": 1.2,
+            "backgroundColor": 2566914048,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 1308622847,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "playlistId": "OLAK5uy_myeEBzgsVrhlQiIP2wYxTtxEyVxRRITmw"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 226,
+             "url": "https://yt3.googleusercontent.com/Txg09zYYlqTINWbXfjDn4lTVQovQcYF6OrwK4kHr-NNnN5ElIiQ9y0hyEC4e_1HDzwC4AwwA46pPFlo=w226-h226-l90-rj",
+             "width": 226
+            },
+            {
+             "height": 544,
+             "url": "https://yt3.googleusercontent.com/Txg09zYYlqTINWbXfjDn4lTVQovQcYF6OrwK4kHr-NNnN5ElIiQ9y0hyEC4e_1HDzwC4AwwA46pPFlo=w544-h544-l90-rj",
+             "width": 544
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+              }
+             },
+             "browseId": "MPREb_OVRdGcOdGAg"
+            }
+           },
+           "text": "Bad Influence"
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "الألبومات والأغاني المنفردة"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "moreContentButton": {
+        "buttonRenderer": {
+         "accessibilityData": {
+          "accessibilityData": {
+           "label": "عرض المزيد"
+          }
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "FEmusic_new_releases_albums"
+          }
+         },
+         "style": "STYLE_TEXT",
+         "text": {
+          "runs": [
+           {
+            "text": "عرض المزيد"
+           }
+          ]
+         }
+        }
+       },
+       "title": {
+        "runs": [
+         {
+          "navigationEndpoint": {
+           "browseEndpoint": {
+            "browseId": "FEmusic_new_releases_albums"
+           }
+          },
+          "text": "الألبومات والأغاني المنفردة"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+    }
+   },
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMVMf5UbFtYJ7Sg",
+               "videoId": "f5UbFtYJ7Sg",
+               "watchEndpointMusicSupportedConfigs": {
+                "watchEndpointMusicConfig": {
+                 "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                }
+               }
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuServiceItemRenderer": {
+             "icon": {
+              "iconType": "QUEUE_PLAY_NEXT"
+             },
+             "serviceEndpoint": {
+              "queueAddEndpoint": {
+               "commands": [
+                {
+                 "addToToastAction": {
+                  "item": {
+                   "notificationTextRenderer": {
+                    "successResponseText": {
+                     "runs": [
+                      {
+                       "text": "سيتمّ تشغيل الأغنية تاليًا."
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 }
+                }
+               ],
+               "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO",
+               "queueTarget": {
+                "onEmptyQueue": {
+                 "watchEndpoint": {
+                  "videoId": "f5UbFtYJ7Sg"
+                 }
+                },
+                "videoId": "f5UbFtYJ7Sg"
+               }
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الفيديو التالي"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "watchEndpoint": {
+          "playerParams": "0gcJCboBs75h_Tjp",
+          "videoId": "f5UbFtYJ7Sg",
+          "watchEndpointMusicSupportedConfigs": {
+           "watchEndpointMusicConfig": {
+            "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+           }
+          }
+         }
+        },
+        "subtitle": {
+         "accessibility": {
+          "accessibilityData": {
+           "label": "LYVANTO • 291 ألف مشاهدة"
+          }
+         },
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+              }
+             },
+             "browseId": "UCI0XOjSP1Uyd0XCUdsZBFSA"
+            }
+           },
+           "text": "LYVANTO"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "2147483648"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف LYVANTO - Silent Empire - LYVANTO مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل LYVANTO - Silent Empire - LYVANTO"
+             }
+            },
+            "activeBackgroundColor": 0,
+            "activeScaleFactor": 1,
+            "backgroundColor": 0,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_HUGE",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 0,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchEndpoint": {
+              "videoId": "f5UbFtYJ7Sg",
+              "watchEndpointMusicSupportedConfigs": {
+               "watchEndpointMusicConfig": {
+                "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+               }
+              }
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_ANCESTOR"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 225,
+             "url": "https://i.ytimg.com/vi/f5UbFtYJ7Sg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nUDl3b0ubJ3FIPU60tqZZjq5cv_g",
+             "width": 400
+            },
+            {
+             "height": 450,
+             "url": "https://i.ytimg.com/vi/f5UbFtYJ7Sg/hq720.jpg?sqp=-oaymwEKCKAGEMIDIABIWg&rs=AMzJL3kseDM4D8JTwyYjNe4x-8obnKLj9A",
+             "width": 800
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "text": "LYVANTO - Silent Empire"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_RECTANGLE_16_9",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMVM5bq1MH5hih4",
+               "videoId": "5bq1MH5hih4",
+               "watchEndpointMusicSupportedConfigs": {
+                "watchEndpointMusicConfig": {
+                 "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                }
+               }
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuServiceItemRenderer": {
+             "icon": {
+              "iconType": "QUEUE_PLAY_NEXT"
+             },
+             "serviceEndpoint": {
+              "queueAddEndpoint": {
+               "commands": [
+                {
+                 "addToToastAction": {
+                  "item": {
+                   "notificationTextRenderer": {
+                    "successResponseText": {
+                     "runs": [
+                      {
+                       "text": "سيتمّ تشغيل الأغنية تاليًا."
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 }
+                }
+               ],
+               "queueInsertPosition": "INSERT_AFTER_CURRENT_VIDEO",
+               "queueTarget": {
+                "onEmptyQueue": {
+                 "watchEndpoint": {
+                  "videoId": "5bq1MH5hih4"
+                 }
+                },
+                "videoId": "5bq1MH5hih4"
+               }
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الفيديو التالي"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "watchEndpoint": {
+          "videoId": "5bq1MH5hih4",
+          "watchEndpointMusicSupportedConfigs": {
+           "watchEndpointMusicConfig": {
+            "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+           }
+          }
+         }
+        },
+        "subtitle": {
+         "accessibility": {
+          "accessibilityData": {
+           "label": "CROODEK FOLK • 16 ألف مشاهدة"
+          }
+         },
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+              }
+             },
+             "browseId": "UClj2UtKC5mOWFXRxI9guomA"
+            }
+           },
+           "text": "CROODEK FOLK"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "2147483648"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف Don't Say the Wendigo's Name ❄️ ( Full Music Vídeo ) - CROODEK FOLK مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل Don't Say the Wendigo's Name ❄️ ( Full Music Vídeo ) - CROODEK FOLK"
+             }
+            },
+            "activeBackgroundColor": 0,
+            "activeScaleFactor": 1,
+            "backgroundColor": 0,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_HUGE",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 0,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchEndpoint": {
+              "videoId": "5bq1MH5hih4",
+              "watchEndpointMusicSupportedConfigs": {
+               "watchEndpointMusicConfig": {
+                "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+               }
+              }
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_ANCESTOR"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 225,
+             "url": "https://i.ytimg.com/vi/5bq1MH5hih4/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3kBif76b9aO98uGNH898mi19G8A5w",
+             "width": 400
+            },
+            {
+             "height": 360,
+             "url": "https://i.ytimg.com/vi/5bq1MH5hih4/sddefault.jpg?sqp=-oaymwEWCIAFEOgCIAQqCggAEIAFGDwgpANIWg&rs=AMzJL3nvYXbaGhIb3mXw8cUE7JjpQmG3mw",
+             "width": 640
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "text": "Don't Say the Wendigo's Name ❄️ ( Full Music Vídeo )"
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "فيديوهات موسيقية"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "moreContentButton": {
+        "buttonRenderer": {
+         "accessibilityData": {
+          "accessibilityData": {
+           "label": "عرض المزيد"
+          }
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "FEmusic_new_releases_videos"
+          }
+         },
+         "style": "STYLE_TEXT",
+         "text": {
+          "runs": [
+           {
+            "text": "عرض المزيد"
+           }
+          ]
+         }
+        }
+       },
+       "title": {
+        "runs": [
+         {
+          "navigationEndpoint": {
+           "browseEndpoint": {
+            "browseId": "FEmusic_new_releases_videos"
+           }
+          },
+          "text": "فيديوهات موسيقية"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+    }
+   }
+  ]
+ }
+}

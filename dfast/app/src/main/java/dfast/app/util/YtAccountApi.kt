@@ -270,7 +270,8 @@ object YtAccountApi {
     data class MCard(val title: String, val sub: String, val thumb: String, val playlistId: String)
     data class MShelf(val title: String, val songs: List<dfast.app.database.models.ResultItem>, val cards: List<MCard>, val list: Boolean = false)
     data class MChip(val title: String, val params: String)
-    data class MPage(val chips: List<MChip>, val shelves: List<MShelf>)
+    /** [message] is the page's own sentence when it has no shelves to show (a signed-out library page says so instead of being empty). */
+    data class MPage(val chips: List<MChip>, val shelves: List<MShelf>, val message: String = "")
 
     private fun mThumb(o: JSONObject?): String =
         lastThumb(o?.optJSONObject("musicThumbnailRenderer")?.optJSONObject("thumbnail") ?: o?.optJSONObject("croppedSquareThumbnailRenderer")?.optJSONObject("thumbnail"))
@@ -334,6 +335,32 @@ object YtAccountApi {
         val out = ArrayList<MShelf>()
         shelves(root, out)
         return out
+    }
+
+    internal fun parseChips(root: Any?): List<MChip> {
+        val out = ArrayList<MChip>()
+        chips(root, out)
+        return out
+    }
+
+    /**
+     * The sentence a page carries when it has nothing to list: a library page read without a session answers with a
+     * message ("تسجيل الدخول لعرض سجلّك") and no rows. Read it so the tab can say what the page said instead of
+     * claiming there are no results.
+     */
+    internal fun parseMessage(root: Any?): String {
+        when (root) {
+            is JSONObject -> {
+                val m = root.optJSONObject("messageRenderer")
+                if (m != null) {
+                    val t = txt(m.optJSONObject("text")).ifEmpty { txt(m.optJSONObject("title")) }
+                    if (t.isNotEmpty()) return t
+                }
+                root.keys().forEach { k -> val t = parseMessage(root.opt(k)); if (t.isNotEmpty()) return t }
+            }
+            is JSONArray -> for (i in 0 until root.length()) { val t = parseMessage(root.opt(i)); if (t.isNotEmpty()) return t }
+        }
+        return ""
     }
 
     private fun shelves(o: Any?, out: MutableList<MShelf>) {
@@ -400,7 +427,7 @@ object YtAccountApi {
             val r2 = post(c, "browse", JSONObject().put("continuation", tok), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false)
             if (r2 != null) shelves(r2, out)
         }
-        return MPage(ch.distinctBy { it.title }, out)
+        return MPage(ch.distinctBy { it.title }, out, parseMessage(r))
     }
 
     fun musicShelves(c: Context): List<MShelf> = musicPage(c).shelves

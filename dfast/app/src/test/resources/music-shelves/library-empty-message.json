@@ -1,0 +1,58 @@
+{
+ "sectionListRenderer": {
+  "contents": [
+   {
+    "itemSectionRenderer": {
+     "contents": [
+      {
+       "messageRenderer": {
+        "button": {
+         "buttonRenderer": {
+          "isDisabled": false,
+          "navigationEndpoint": {
+           "signInEndpoint": {
+            "hack": true
+           }
+          },
+          "style": "STYLE_DEFAULT",
+          "text": {
+           "runs": [
+            {
+             "text": "تسجيل الدخول"
+            }
+           ]
+          }
+         }
+        },
+        "icon": {
+         "iconType": "WATCH_HISTORY"
+        },
+        "style": {
+         "value": "RENDER_STYLE_VERTICAL_CENTERED"
+        },
+        "subtext": {
+         "messageSubtextRenderer": {
+          "text": {
+           "runs": [
+            {
+             "text": "استمِع من جديد إلى أغانٍ قديمة واستكشِف أغاني جديدة"
+            }
+           ]
+          }
+         }
+        },
+        "text": {
+         "runs": [
+          {
+           "text": "تسجيل الدخول لعرض سجلّك"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

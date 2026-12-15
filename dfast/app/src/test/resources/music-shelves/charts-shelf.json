@@ -1,0 +1,2053 @@
+{
+ "sectionListRenderer": {
+  "contents": [
+   {
+    "musicShelfRenderer": {
+     "shelfDivider": {
+      "musicShelfDividerRenderer": {
+       "hidden": true
+      }
+     },
+     "subheaders": [
+      {
+       "musicSideAlignedItemRenderer": {
+        "startItems": [
+         {
+          "musicSortFilterButtonRenderer": {
+           "accessibility": {
+            "accessibilityData": {
+             "label": "اختيار بلد - تمّ اختيار الولايات المتحدة., قائمة منسدلة"
+            }
+           },
+           "icon": {
+            "iconType": "CHEVRON_DOWN"
+           },
+           "menu": {
+            "musicMultiSelectMenuRenderer": {
+             "formEntityKey": "EiVleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3IJABKAE%3D",
+             "options": [
+              {
+               "musicMultiSelectMenuItemRenderer": {
+                "accessibility": {
+                 "accessibilityData": {
+                  "label": "الولايات المتحدة"
+                 }
+                },
+                "formItemEntityKey": "EidleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3VVMgkQEoAQ%3D%3D",
+                "selectedIcon": {
+                 "iconType": "CHECK"
+                },
+                "title": {
+                 "runs": [
+                  {
+                   "text": "الولايات المتحدة"
+                  }
+                 ]
+                }
+               }
+              },
+              {
+               "musicMultiSelectMenuItemRenderer": {
+                "accessibility": {
+                 "accessibilityData": {
+                  "label": "حول العالم"
+                 }
+                },
+                "formItemEntityKey": "EidleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3WlogkQEoAQ%3D%3D",
+                "selectedCommand": {
+                 "commandExecutorCommand": {
+                  "commands": [
+                   {
+                    "musicCheckboxFormItemMutatedCommand": {
+                     "formItemEntityKey": "EidleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3WlogkQEoAQ%3D%3D",
+                     "newCheckedState": true
+                    }
+                   },
+                   {
+                    "musicCheckboxFormItemMutatedCommand": {
+                     "formItemEntityKey": "EidleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3VVMgkQEoAQ%3D%3D",
+                     "newCheckedState": false
+                    }
+                   }
+                  ]
+                 }
+                },
+                "selectedIcon": {
+                 "iconType": "CHECK"
+                },
+                "title": {
+                 "runs": [
+                  {
+                   "text": "حول العالم"
+                  }
+                 ]
+                }
+               }
+              }
+             ],
+             "title": {
+              "musicMenuTitleRenderer": {
+               "primaryText": {
+                "runs": [
+                 {
+                  "text": "اختيار بلد"
+                 }
+                ]
+               }
+              }
+             }
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "الولايات المتحدة"
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "PL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLPL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+           }
+          },
+          "browseId": "VLPL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-"
+         }
+        },
+        "subtitle": {
+         "runs": [
+          {
+           "text": "قائمة بالأغاني الرائجة"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "0"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف أبرز 100 عرض أداء حي في الولايات المتحدة مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل أبرز 100 عرض أداء حي في الولايات المتحدة"
+             }
+            },
+            "activeBackgroundColor": 4278190080,
+            "activeScaleFactor": 1.2,
+            "backgroundColor": 2566914048,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 1308622847,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "params": "wAEB",
+              "playlistId": "PL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 192,
+             "url": "https://yt3.googleusercontent.com/pp9HPTBpzF5xhz9IX4dQqOoO6m594E9wNZ66kILgGPYEfVhW36A2I2rBf2fXuBBjvKPzjiWYAmU=s192",
+             "width": 192
+            },
+            {
+             "height": 576,
+             "url": "https://yt3.googleusercontent.com/pp9HPTBpzF5xhz9IX4dQqOoO6m594E9wNZ66kILgGPYEfVhW36A2I2rBf2fXuBBjvKPzjiWYAmU=s576",
+             "width": 576
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+              }
+             },
+             "browseId": "VLPL4fGSI1pDJn4yCNzulPkUbxgr4pl0gmI-"
+            }
+           },
+           "text": "أبرز 100 عرض أداء حي في الولايات المتحدة"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "OLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLOLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+           }
+          },
+          "browseId": "VLOLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM"
+         }
+        },
+        "subtitle": {
+         "runs": [
+          {
+           "text": "قائمة بالأغاني الرائجة"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "0"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف الفيديوهات الـ 20 الأكثر رواجًا في الولايات المتحدة مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل الفيديوهات الـ 20 الأكثر رواجًا في الولايات المتحدة"
+             }
+            },
+            "activeBackgroundColor": 4278190080,
+            "activeScaleFactor": 1.2,
+            "backgroundColor": 2566914048,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 1308622847,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "params": "wAEB",
+              "playlistId": "OLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 192,
+             "url": "https://yt3.googleusercontent.com/QILjM6RMwCvA8iVtEq-MVmcLi5t8WiR6JVw2kh1yGhjRF4fS1ERC0kabVYJjk-0qRTpkp_PoVVI=s192",
+             "width": 192
+            },
+            {
+             "height": 576,
+             "url": "https://yt3.googleusercontent.com/QILjM6RMwCvA8iVtEq-MVmcLi5t8WiR6JVw2kh1yGhjRF4fS1ERC0kabVYJjk-0qRTpkp_PoVVI=s576",
+             "width": 576
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+              }
+             },
+             "browseId": "VLOLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM"
+            }
+           },
+           "text": "الفيديوهات الـ 20 الأكثر رواجًا في الولايات المتحدة"
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "قوائم الفيديوهات الرائجة"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "title": {
+        "runs": [
+         {
+          "text": "قوائم الفيديوهات الرائجة"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+    }
+   },
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "PL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLPL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+           }
+          },
+          "browseId": "VLPL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU"
+         }
+        },
+        "subtitle": {
+         "runs": [
+          {
+           "text": "قائمة بالأغاني الرائجة"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "0"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف أهم 50 فيديو لموسيقى الجاز في الولايات المتحدة مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل أهم 50 فيديو لموسيقى الجاز في الولايات المتحدة"
+             }
+            },
+            "activeBackgroundColor": 4278190080,
+            "activeScaleFactor": 1.2,
+            "backgroundColor": 2566914048,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 1308622847,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "params": "wAEB",
+              "playlistId": "PL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 192,
+             "url": "https://yt3.googleusercontent.com/p18f9oZREB5Or4VqatCfVJLCvHLQ9SO1x0Q6hZU1gMzGGG42ZfgX8jdORaOGP4w-P4MN0zwL0GQ=s192",
+             "width": 192
+            },
+            {
+             "height": 576,
+             "url": "https://yt3.googleusercontent.com/p18f9oZREB5Or4VqatCfVJLCvHLQ9SO1x0Q6hZU1gMzGGG42ZfgX8jdORaOGP4w-P4MN0zwL0GQ=s576",
+             "width": 576
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+              }
+             },
+             "browseId": "VLPL4fGSI1pDJn7Wkr6Ll6ds1AhA42rT8uaU"
+            }
+           },
+           "text": "أهم 50 فيديو لموسيقى الجاز في الولايات المتحدة"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "musicTwoRowItemRenderer": {
+        "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "PL4fGSI1pDJn4w4wTTgOmP_S80PoCtbGrL"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLPL4fGSI1pDJn4w4wTTgOmP_S80PoCtbGrL"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+           }
+          },
+          "browseId": "VLPL4fGSI1pDJn4w4wTTgOmP_S80PoCtbGrL"
+         }
+        },
+        "subtitle": {
+         "runs": [
+          {
+           "text": "قائمة بالأغاني الرائجة"
+          },
+          {
+           "text": " • "
+          }
+         ]
+        },
+        "thumbnailOverlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "2147483648",
+             "0"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف أهم 50 فيديو لموسيقى الهارد روك والميتال في الولايات المتحدة مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل أهم 50 فيديو لموسيقى الهارد روك والميتال في الولايات المتحدة"
+             }
+            },
+            "activeBackgroundColor": 4278190080,
+            "activeScaleFactor": 1.2,
+            "backgroundColor": 2566914048,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 1308622847,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "params": "wAEB",
+              "playlistId": "PL4fGSI1pDJn4w4wTTgOmP_S80PoCtbGrL"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+         }
+        },
+        "thumbnailRenderer": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 192,
+             "url": "https://yt3.googleusercontent.com/YqHsVPjN-3IYMmebKJBRGZKrOKoXJdrR0mofeIYMCbtSHKaBkUZRfpPb_jxqnfPu4bGYDhIXlvg=s192",
+             "width": 192
+            },
+            {
+             "height": 576,
+             "url": "https://yt3.googleusercontent.com/YqHsVPjN-3IYMmebKJBRGZKrOKoXJdrR0mofeIYMCbtSHKaBkUZRfpPb_jxqnfPu4bGYDhIXlvg=s576",
+             "width": 576
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        },
+        "title": {
+         "runs": [
+          {
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+              }
+             },
+             "browseId": "VLPL4fGSI1pDJn4w4wTTgOmP_S80PoCtbGrL"
+            }
+           },
+           "text": "أهم 50 فيديو لموسيقى الهارد روك والميتال في الولايات المتحدة"
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "الأنواع الموسيقية"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "title": {
+        "runs": [
+         {
+          "text": "الأنواع الموسيقية"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+    }
+   },
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicResponsiveListItemRenderer": {
+        "badges": [
+         {
+          "musicInlineBadgeRenderer": {
+           "accessibilityData": {
+            "accessibilityData": {
+             "label": "تتضمّن محتوى غير ملائم"
+            }
+           },
+           "icon": {
+            "iconType": "MUSIC_EXPLICIT_BADGE"
+           }
+          }
+         }
+        ],
+        "customIndexColumn": {
+         "musicCustomIndexColumnRenderer": {
+          "accessibilityData": {
+           "accessibilityData": {
+            "label": "ارتفع الترتيب إلى 1."
+           }
+          },
+          "icon": {
+           "iconType": "ARROW_DROP_UP"
+          },
+          "iconColorStyle": "CUSTOM_INDEX_COLUMN_ICON_COLOR_STYLE_GREEN",
+          "text": {
+           "runs": [
+            {
+             "text": "1"
+            }
+           ]
+          }
+         }
+        },
+        "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+        "flexColumns": [
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "NITROUS"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UCSzWQmDsKG37iKN2vw1G-2Q"
+               }
+              },
+              "text": "Don Toliver"
+             },
+             {
+              "text": " • "
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM_COMPACT",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "OLAK5uy_lLjzA6qTmxxy2vfR8wRUyaPW4z-RsI5uo"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLOLAK5uy_lLjzA6qTmxxy2vfR8wRUyaPW4z-RsI5uo"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+           }
+          },
+          "browseId": "MPREb_guBwKxyD5gR"
+         }
+        },
+        "overlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "3422552064",
+             "3422552064"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف NITROUS مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل NITROUS"
+             }
+            },
+            "activeBackgroundColor": 0,
+            "activeScaleFactor": 1,
+            "backgroundColor": 0,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 0,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "playlistId": "OLAK5uy_lLjzA6qTmxxy2vfR8wRUyaPW4z-RsI5uo"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+         }
+        },
+        "thumbnail": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 60,
+             "url": "https://yt3.googleusercontent.com/iCIBuvLnvprgAGARb-2QI4G2LqbjSAY_HggUy2A_zydtGkQRq6Hx9gcTJ3DD0TbL2VX3Z1rI4dWmN8s=w60-h60-l90-rj",
+             "width": 60
+            },
+            {
+             "height": 120,
+             "url": "https://yt3.googleusercontent.com/iCIBuvLnvprgAGARb-2QI4G2LqbjSAY_HggUy2A_zydtGkQRq6Hx9gcTJ3DD0TbL2VX3Z1rI4dWmN8s=w120-h120-l90-rj",
+             "width": 120
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+         }
+        }
+       }
+      },
+      {
+       "musicResponsiveListItemRenderer": {
+        "customIndexColumn": {
+         "musicCustomIndexColumnRenderer": {
+          "accessibilityData": {
+           "accessibilityData": {
+            "label": "ارتفع الترتيب إلى 2."
+           }
+          },
+          "icon": {
+           "iconType": "ARROW_DROP_UP"
+          },
+          "iconColorStyle": "CUSTOM_INDEX_COLUMN_ICON_COLOR_STYLE_GREEN",
+          "text": {
+           "runs": [
+            {
+             "text": "2"
+            }
+           ]
+          }
+         }
+        },
+        "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+        "flexColumns": [
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "Pisteando Con La Regida, Vol. 4"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UC0kxNxFQCK6d2spPz5Sme7Q"
+               }
+              },
+              "text": "Fuerza Regida"
+             },
+             {
+              "text": " • "
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM_COMPACT",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECKAE%3D",
+               "playlistId": "OLAK5uy_kp5aFaD_VijqU6cKUzvcEtKnzgw6GQ5MY"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDAMPLOLAK5uy_kp5aFaD_VijqU6cKUzvcEtKnzgw6GQ5MY"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+           }
+          },
+          "browseId": "MPREb_a7ozpbMXi1v"
+         }
+        },
+        "overlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "3422552064",
+             "3422552064"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف Pisteando Con La Regida, Vol. 4 مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل Pisteando Con La Regida, Vol. 4"
+             }
+            },
+            "activeBackgroundColor": 0,
+            "activeScaleFactor": 1,
+            "backgroundColor": 0,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 0,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "playlistId": "OLAK5uy_kp5aFaD_VijqU6cKUzvcEtKnzgw6GQ5MY"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+         }
+        },
+        "thumbnail": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 60,
+             "url": "https://yt3.googleusercontent.com/i3PrRpbnx_mPj00nhNd1LVia6AN8GW7Uy4GaxwFxDn4Kc8bTroZVKJIqatXtjKWELF3tHm8r9nS2Qmw=w60-h60-l90-rj",
+             "width": 60
+            },
+            {
+             "height": 120,
+             "url": "https://yt3.googleusercontent.com/i3PrRpbnx_mPj00nhNd1LVia6AN8GW7Uy4GaxwFxDn4Kc8bTroZVKJIqatXtjKWELF3tHm8r9nS2Qmw=w120-h120-l90-rj",
+             "width": 120
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+         }
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "أبرز الألبومات"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "title": {
+        "runs": [
+         {
+          "text": "أبرز الألبومات"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+     "numItemsPerColumn": "4"
+    }
+   },
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicResponsiveListItemRenderer": {
+        "customIndexColumn": {
+         "musicCustomIndexColumnRenderer": {
+          "accessibilityData": {
+           "accessibilityData": {
+            "label": "ارتفع الترتيب إلى 1."
+           }
+          },
+          "icon": {
+           "iconType": "ARROW_DROP_UP"
+          },
+          "iconColorStyle": "CUSTOM_INDEX_COLUMN_ICON_COLOR_STYLE_GREEN",
+          "text": {
+           "runs": [
+            {
+             "text": "1"
+            }
+           ]
+          }
+         }
+        },
+        "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+        "flexColumns": [
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "Fuerza Regida"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "7.38 مليون مشترك"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM_COMPACT",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECGAE%3D",
+               "playlistId": "RDAOIFXLFbaOYVBB5ha_gCcV7g"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDEMIFXLFbaOYVBB5ha_gCcV7g"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+           }
+          },
+          "browseId": "UC0kxNxFQCK6d2spPz5Sme7Q"
+         }
+        },
+        "thumbnail": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 60,
+             "url": "https://yt3.googleusercontent.com/dkYRAOQcSpLuL43zdgMfsHuegzZEUogHxxx4Pm3Pf_L6QuEMS9oIZIbWzB0z9gQEcSjD2qI69sgeEBhG=w60-h60-p-l90-rj",
+             "width": 60
+            },
+            {
+             "height": 120,
+             "url": "https://yt3.googleusercontent.com/dkYRAOQcSpLuL43zdgMfsHuegzZEUogHxxx4Pm3Pf_L6QuEMS9oIZIbWzB0z9gQEcSjD2qI69sgeEBhG=w120-h120-p-l90-rj",
+             "width": 120
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_CIRCLE",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        }
+       }
+      },
+      {
+       "musicResponsiveListItemRenderer": {
+        "customIndexColumn": {
+         "musicCustomIndexColumnRenderer": {
+          "accessibilityData": {
+           "accessibilityData": {
+            "label": "انخفض الترتيب إلى 2."
+           }
+          },
+          "icon": {
+           "iconType": "ARROW_DROP_DOWN"
+          },
+          "iconColorStyle": "CUSTOM_INDEX_COLUMN_ICON_COLOR_STYLE_RED",
+          "text": {
+           "runs": [
+            {
+             "text": "2"
+            }
+           ]
+          }
+         }
+        },
+        "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+        "flexColumns": [
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "يانغ بوي نيفر بروك أغين"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "15.9 مليون مشترك"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM_COMPACT",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MUSIC_SHUFFLE"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB8gECGAE%3D",
+               "playlistId": "RDAOPjEJOdh8sWTmn927RzEQhQ"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "التشغيل بترتيب عشوائي"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "MIX"
+             },
+             "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+               "params": "wAEB",
+               "playlistId": "RDEMPjEJOdh8sWTmn927RzEQhQ"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "تشغيل الميكس"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+           }
+          },
+          "browseId": "UCR28YDxjDE3ogQROaNdnRbQ"
+         }
+        },
+        "thumbnail": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 60,
+             "url": "https://yt3.googleusercontent.com/Gn429K9WtTL6JcxQ3IKtY_pxlt8kk1MwXhhEp0_GhimPo9-lpmzuvcJcIKpNPN1gAda7pfcW=w60-h60-l90-rj",
+             "width": 60
+            },
+            {
+             "height": 120,
+             "url": "https://yt3.googleusercontent.com/Gn429K9WtTL6JcxQ3IKtY_pxlt8kk1MwXhhEp0_GhimPo9-lpmzuvcJcIKpNPN1gAda7pfcW=w120-h120-l90-rj",
+             "width": 120
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_CIRCLE",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+         }
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "أهم الفنّانين"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "title": {
+        "runs": [
+         {
+          "text": "أهم الفنّانين"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+     "numItemsPerColumn": "4"
+    }
+   },
+   {
+    "musicCarouselShelfRenderer": {
+     "contents": [
+      {
+       "musicResponsiveListItemRenderer": {
+        "customIndexColumn": {
+         "musicCustomIndexColumnRenderer": {
+          "accessibilityData": {
+           "accessibilityData": {
+            "label": "1"
+           }
+          },
+          "text": {
+           "runs": [
+            {
+             "text": "1"
+            }
+           ]
+          }
+         }
+        },
+        "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+        "flexColumns": [
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "Financial Audit"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                 }
+                },
+                "browseId": "UCLe_q9axMaeTbjN0hy1Z9xA"
+               }
+              },
+              "text": "Caleb Hammer"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "toggleMenuServiceItemRenderer": {
+             "defaultIcon": {
+              "iconType": "BOOKMARK_BORDER"
+             },
+             "defaultServiceEndpoint": {
+              "modalEndpoint": {
+               "modal": {
+                "modalWithTitleAndButtonRenderer": {
+                 "button": {
+                  "buttonRenderer": {
+                   "isDisabled": false,
+                   "navigationEndpoint": {
+                    "signInEndpoint": {
+                     "hack": true
+                    }
+                   },
+                   "style": "STYLE_BLUE_TEXT",
+                   "text": {
+                    "runs": [
+                     {
+                      "text": "تسجيل الدخول"
+                     }
+                    ]
+                   }
+                  }
+                 },
+                 "content": {
+                  "runs": [
+                   {
+                    "text": "يمكنك حفظ المحتوى المفضّل لديك في مكتبتك بعد تسجيل الدخول."
+                   }
+                  ]
+                 },
+                 "title": {
+                  "runs": [
+                   {
+                    "text": "حفظ هذا المحتوى لوقت لاحق"
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             },
+             "defaultText": {
+              "runs": [
+               {
+                "text": "الحفظ في المكتبة"
+               }
+              ]
+             },
+             "isToggled": false,
+             "toggledIcon": {
+              "iconType": "BOOKMARK"
+             },
+             "toggledServiceEndpoint": {
+              "likeEndpoint": {
+               "status": "INDIFFERENT",
+               "target": {
+                "playlistId": "PLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ"
+               }
+              }
+             },
+             "toggledText": {
+              "runs": [
+               {
+                "text": "إزالة من المكتبة"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "SHARE"
+             },
+             "navigationEndpoint": {
+              "shareEntityEndpoint": {
+               "serializedShareEntity": "EiJQTHpKVkxOV0tWcjZrc0RqeWNFN05wU3B0T2xjYUVQLWpR",
+               "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "مشاركة"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+           }
+          },
+          "browseId": "MPSPPLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ"
+         }
+        },
+        "overlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "3422552064",
+             "3422552064"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف Financial Audit مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل Financial Audit"
+             }
+            },
+            "activeBackgroundColor": 0,
+            "activeScaleFactor": 1,
+            "backgroundColor": 0,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 0,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "playlistId": "PLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+         }
+        },
+        "thumbnail": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 60,
+             "url": "https://i.ytimg.com/pl_c/PLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ/studio_square_thumbnail.jpg?sqp=CJ7XgtkG-oaymwEICDwQPCAASFqi85f_AwYI__nU1QY&rs=AMzJL3luVleIZfMoYRe5znB-5yiE1tnrtA",
+             "width": 60
+            },
+            {
+             "height": 120,
+             "url": "https://i.ytimg.com/pl_c/PLzJVLNWKVr6ksDjycE7NpSptOlcaEP-jQ/studio_square_thumbnail.jpg?sqp=CJ7XgtkG-oaymwEICHgQeCAASFqi85f_AwYI__nU1QY&rs=AMzJL3n_knOHU2_WEkfmyPJjMKrdyIUrrg",
+             "width": 120
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+         }
+        }
+       }
+      },
+      {
+       "musicResponsiveListItemRenderer": {
+        "customIndexColumn": {
+         "musicCustomIndexColumnRenderer": {
+          "accessibilityData": {
+           "accessibilityData": {
+            "label": "2"
+           }
+          },
+          "text": {
+           "runs": [
+            {
+             "text": "2"
+            }
+           ]
+          }
+         }
+        },
+        "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+        "flexColumns": [
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "text": "The Diary Of A CEO"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemFlexColumnRenderer": {
+           "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+           "text": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                 }
+                },
+                "browseId": "UCGq-a57w-aPwyi3pW7XLiHw"
+               }
+              },
+              "text": "The Diary Of A CEO"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL",
+        "menu": {
+         "menuRenderer": {
+          "accessibility": {
+           "accessibilityData": {
+            "label": "قائمة الإجراءات"
+           }
+          },
+          "items": [
+           {
+            "toggleMenuServiceItemRenderer": {
+             "defaultIcon": {
+              "iconType": "BOOKMARK_BORDER"
+             },
+             "defaultServiceEndpoint": {
+              "modalEndpoint": {
+               "modal": {
+                "modalWithTitleAndButtonRenderer": {
+                 "button": {
+                  "buttonRenderer": {
+                   "isDisabled": false,
+                   "navigationEndpoint": {
+                    "signInEndpoint": {
+                     "hack": true
+                    }
+                   },
+                   "style": "STYLE_BLUE_TEXT",
+                   "text": {
+                    "runs": [
+                     {
+                      "text": "تسجيل الدخول"
+                     }
+                    ]
+                   }
+                  }
+                 },
+                 "content": {
+                  "runs": [
+                   {
+                    "text": "يمكنك حفظ المحتوى المفضّل لديك في مكتبتك بعد تسجيل الدخول."
+                   }
+                  ]
+                 },
+                 "title": {
+                  "runs": [
+                   {
+                    "text": "حفظ هذا المحتوى لوقت لاحق"
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             },
+             "defaultText": {
+              "runs": [
+               {
+                "text": "الحفظ في المكتبة"
+               }
+              ]
+             },
+             "isToggled": false,
+             "toggledIcon": {
+              "iconType": "BOOKMARK"
+             },
+             "toggledServiceEndpoint": {
+              "likeEndpoint": {
+               "status": "INDIFFERENT",
+               "target": {
+                "playlistId": "PL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l"
+               }
+              }
+             },
+             "toggledText": {
+              "runs": [
+               {
+                "text": "إزالة من المكتبة"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "menuNavigationItemRenderer": {
+             "icon": {
+              "iconType": "SHARE"
+             },
+             "navigationEndpoint": {
+              "shareEntityEndpoint": {
+               "serializedShareEntity": "EiJQTDIyZWdoM29rNGNQMFQ3VVpSbVA2VE1MRXJaWVdNTi1s",
+               "sharePanelType": "SHARE_PANEL_TYPE_UNIFIED_SHARE_PANEL"
+              }
+             },
+             "text": {
+              "runs": [
+               {
+                "text": "مشاركة"
+               }
+              ]
+             }
+            }
+           }
+          ]
+         }
+        },
+        "navigationEndpoint": {
+         "browseEndpoint": {
+          "browseEndpointContextSupportedConfigs": {
+           "browseEndpointContextMusicConfig": {
+            "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+           }
+          },
+          "browseId": "MPSPPL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l"
+         }
+        },
+        "overlay": {
+         "musicItemThumbnailOverlayRenderer": {
+          "background": {
+           "verticalGradient": {
+            "gradientLayerColors": [
+             "3422552064",
+             "3422552064"
+            ]
+           }
+          },
+          "content": {
+           "musicPlayButtonRenderer": {
+            "accessibilityPauseData": {
+             "accessibilityData": {
+              "label": "إيقاف The Diary Of A CEO مؤقتًا"
+             }
+            },
+            "accessibilityPlayData": {
+             "accessibilityData": {
+              "label": "تشغيل The Diary Of A CEO"
+             }
+            },
+            "activeBackgroundColor": 0,
+            "activeScaleFactor": 1,
+            "backgroundColor": 0,
+            "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+            "iconColor": 4294967295,
+            "iconLoadingColor": 0,
+            "loadingIndicatorColor": 14745645,
+            "pauseIcon": {
+             "iconType": "PAUSE"
+            },
+            "playIcon": {
+             "iconType": "PLAY_ARROW"
+            },
+            "playNavigationEndpoint": {
+             "watchPlaylistEndpoint": {
+              "playlistId": "PL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l"
+             }
+            },
+            "playingIcon": {
+             "iconType": "VOLUME_UP"
+            },
+            "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+           }
+          },
+          "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+          "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+         }
+        },
+        "thumbnail": {
+         "musicThumbnailRenderer": {
+          "thumbnail": {
+           "thumbnails": [
+            {
+             "height": 60,
+             "url": "https://i.ytimg.com/pl_c/PL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l/studio_square_thumbnail.jpg?sqp=CJ7XgtkG-oaymwEICDwQPCAASFqi85f_AwYI2uy3ugY&rs=AMzJL3mxqqK2OZW4KIvhxcC3mIJFVpuTvw",
+             "width": 60
+            },
+            {
+             "height": 120,
+             "url": "https://i.ytimg.com/pl_c/PL22egh3ok4cP0T7UZRmP6TMLErZYWMN-l/studio_square_thumbnail.jpg?sqp=CJ7XgtkG-oaymwEICHgQeCAASFqi85f_AwYI2uy3ugY&rs=AMzJL3nlYOcCX7OmYui5R5dPHLaLdLcUqw",
+             "width": 120
+            }
+           ]
+          },
+          "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+          "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+         }
+        }
+       }
+      }
+     ],
+     "header": {
+      "musicCarouselShelfBasicHeaderRenderer": {
+       "accessibilityData": {
+        "accessibilityData": {
+         "label": "أبرز برامج البودكاست هذا الأسبوع"
+        }
+       },
+       "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DISPLAY_TWO",
+       "title": {
+        "runs": [
+         {
+          "text": "أبرز برامج البودكاست هذا الأسبوع"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+     "numItemsPerColumn": "4"
+    }
+   }
+  ]
+ }
+}

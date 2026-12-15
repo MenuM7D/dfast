@@ -1,0 +1,122 @@
+{
+ "sectionListRenderer": {
+  "contents": [
+   {
+    "gridRenderer": {
+     "header": {
+      "gridHeaderRenderer": {
+       "title": {
+        "runs": [
+         {
+          "text": "المزاج واللحظات المميزة"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+     "items": [
+      {
+       "musicNavigationButtonRenderer": {
+        "buttonText": {
+         "runs": [
+          {
+           "text": "أثناء التنقل"
+          }
+         ]
+        },
+        "clickCommand": {
+         "browseEndpoint": {
+          "browseId": "FEmusic_moods_and_genres_category",
+          "params": "ggMPOg1uX044Z2o5WERLckpU"
+         }
+        },
+        "solid": {
+         "leftStripeColor": 4294951424
+        }
+       }
+      },
+      {
+       "musicNavigationButtonRenderer": {
+        "buttonText": {
+         "runs": [
+          {
+           "text": "تحفيز"
+          }
+         ]
+        },
+        "clickCommand": {
+         "browseEndpoint": {
+          "browseId": "FEmusic_moods_and_genres_category",
+          "params": "ggMPOg1uX2lRZUZiMnNrQnJW"
+         }
+        },
+        "solid": {
+         "leftStripeColor": 4294961024
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "gridRenderer": {
+     "header": {
+      "gridHeaderRenderer": {
+       "title": {
+        "runs": [
+         {
+          "text": "الأنواع الموسيقية"
+         }
+        ]
+       }
+      }
+     },
+     "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM",
+     "items": [
+      {
+       "musicNavigationButtonRenderer": {
+        "buttonText": {
+         "runs": [
+          {
+           "text": "أغانٍ مناسبة للعائلة"
+          }
+         ]
+        },
+        "clickCommand": {
+         "browseEndpoint": {
+          "browseId": "FEmusic_moods_and_genres_category",
+          "params": "ggMPOg1uXzMyY3J2SGM0bVh5"
+         }
+        },
+        "solid": {
+         "leftStripeColor": 4278227647
+        }
+       }
+      },
+      {
+       "musicNavigationButtonRenderer": {
+        "buttonText": {
+         "runs": [
+          {
+           "text": "إفريقي"
+          }
+         ]
+        },
+        "clickCommand": {
+         "browseEndpoint": {
+          "browseId": "FEmusic_moods_and_genres_category",
+          "params": "ggMPOg1uX0UzWGxlRE5jMDVk"
+         }
+        },
+        "solid": {
+         "leftStripeColor": 4278232339
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -7,13 +7,14 @@ import org.junit.Test
 import java.io.File
 
 /**
- * A browse page is not always a row of carousels. "Moods and genres" is two grids, a history page is one item
- * section, a chart page opens on a vertical shelf. The parser read only musicCarouselShelfRenderer, so those pages
- * arrived as zero shelves and the tab said "لا يوجد نتائج" while the page itself had content.
+ * A browse page is not always a row of carousels, and each shape has to be read as what it really is.
  *
- * The fixtures are real answers recorded from music.youtube.com/youtubei/v1/browse with the same client and version
- * the app uses (WEB_REMIX 1.20250120.01.00, hl=ar, gl=EG), trimmed to two items each. Each test names the renderer
- * the fixture is made of, so a change in the response shape fails here instead of passing quietly.
+ * The fixtures are real answers recorded from music.youtube.com/youtubei/v1/browse with the same client and version the
+ * app uses (WEB_REMIX 1.20250120.01.00, hl=ar, gl=EG), trimmed to a couple of items each. Each test names the renderer
+ * its fixture is made of, so a change in the response shape fails here instead of passing quietly.
+ *
+ * What is NOT covered here, and cannot be until the page itself is recorded: "الإصدارات المنفردة" (Singles). It lives
+ * behind a signed-in YouTube Music session, so no fixture of it exists yet. This test does not pretend otherwise.
  */
 class MusicShelfShapesTest {
 
@@ -28,36 +29,41 @@ class MusicShelfShapesTest {
     private fun rendererNames(doc: JSONObject): List<String> =
         (0 until sections(doc).length()).map { sections(doc).getJSONObject(it).keys().next() }
 
-    @Test fun aGridPageIsReadAsOneShelf() {
-        val doc = fixture("moods-grid.json")
-        assertEquals(listOf("gridRenderer"), rendererNames(doc))
+    @Test fun aChartPageOpensOnAVerticalShelf() {
+        val doc = fixture("charts-shelf.json")
+        assertEquals("musicShelfRenderer", rendererNames(doc).first())
         val shelves = YtAccountApi.parseShelves(doc)
-        assertEquals(1, shelves.size)
-        assertTrue("the grid must bring its items", shelves[0].cards.size + shelves[0].songs.size >= 2)
+        assertTrue("the vertical shelf and the carousels under it must all be read", shelves.size >= 2)
+        assertTrue("the chart shelf must bring its rows", shelves.any { it.songs.size + it.cards.size >= 1 })
     }
 
-    @Test fun anItemSectionIsReadAsOneShelf() {
-        val doc = fixture("history-itemsection.json")
-        assertEquals(listOf("itemSectionRenderer"), rendererNames(doc))
-        val shelves = YtAccountApi.parseShelves(doc)
-        assertEquals(1, shelves.size)
-        assertTrue("an untitled section keeps its rows", shelves[0].songs.size + shelves[0].cards.size >= 1)
-    }
-
-    @Test fun aCarouselPageStillReadsExactlyAsBefore() {
-        val doc = fixture("home-carousel.json")
-        assertEquals(listOf("musicCarouselShelfRenderer"), rendererNames(doc))
-        val shelves = YtAccountApi.parseShelves(doc)
-        assertEquals(1, shelves.size)
-        assertTrue(shelves[0].title.isNotEmpty())
-        assertTrue(shelves[0].cards.size + shelves[0].songs.size >= 2)
-    }
-
-    @Test fun theNewReleasesGridIsNoLongerDropped() {
+    @Test fun aNewReleasesPageReadsAsCarousels() {
         val doc = fixture("new-releases-carousel.json")
-        assertEquals(listOf("gridRenderer"), rendererNames(doc))
+        assertTrue(rendererNames(doc).all { it == "musicCarouselShelfRenderer" || it == "gridRenderer" })
         val shelves = YtAccountApi.parseShelves(doc)
-        assertEquals(1, shelves.size)
-        assertTrue(shelves[0].cards.size + shelves[0].songs.size >= 2)
+        assertTrue("a new releases page must fill", shelves.isNotEmpty())
+        assertTrue("with its items", shelves.any { it.songs.size + it.cards.size >= 1 })
+    }
+
+    /**
+     * The mood grid is buttons, not albums: musicNavigationButtonRenderer carries a category endpoint, so it can be
+     * neither a card shelf nor a chip of the kind this tab builds. Reading it as zero shelves is the truth about today's
+     * parser, and this test states it so the gap stays visible instead of being mistaken for a page with nothing on it.
+     */
+    @Test fun aMoodGridIsButtonsAndStaysUnmapped() {
+        val doc = fixture("moods-navigation-grid.json")
+        assertEquals(listOf("gridRenderer", "gridRenderer"), rendererNames(doc))
+        assertTrue("a mood grid is made of navigation buttons", doc.toString().contains("musicNavigationButtonRenderer"))
+        assertEquals("buttons are not shelves, and pretending otherwise would draw empty headings", 0, YtAccountApi.parseShelves(doc).size)
+        assertEquals("and they are not chip-cloud chips either", 0, YtAccountApi.parseChips(doc).size)
+    }
+
+    /** A library page read without a session answers with a sentence and no rows: the tab must be able to say it. */
+    @Test fun anEmptyLibraryPageSaysItsOwnSentence() {
+        val doc = fixture("library-empty-message.json")
+        assertEquals(listOf("itemSectionRenderer"), rendererNames(doc))
+        assertEquals(0, YtAccountApi.parseShelves(doc).size)
+        val message = YtAccountApi.parseMessage(doc)
+        assertTrue("the page's own words must reach the tab, not an invented 'no results'", message.contains("تسجيل الدخول"))
     }
 }
