@@ -526,7 +526,7 @@ class PlayerActivity : AppCompatActivity() {
             if (urls.isEmpty()) urls = withContext(Dispatchers.IO) { StreamResolver.resolve(this@PlayerActivity, key, false, false) }
             if (isDestroyed) return@launch
             if (urls.isEmpty()) { noPicture(); return@launch }
-            if (!forceYtdlp) StreamResolver.markNewPipeBad(key)
+            if (!forceYtdlp && StreamResolver.viaOf(key) != "ytdlp") StreamResolver.markNewPipeBad(key)
             if (mine) { expectedLocalUri = null; skipLocal = true; forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos }
             PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos)
         }
@@ -558,7 +558,7 @@ class PlayerActivity : AppCompatActivity() {
             val urls = if (q > 0) StreamResolver.resolveHeight(this@PlayerActivity, key, q, skipNewPipe = true)
                        else withContext(Dispatchers.IO) { StreamResolver.resolve(this@PlayerActivity, key, false, false, skipNewPipe = true) }
             if (isDestroyed || urls.size < 2) return@launch // nothing better to offer: keep what plays today
-            if (!forceYtdlp) StreamResolver.markNewPipeBad(key)
+            if (!forceYtdlp && StreamResolver.viaOf(key) != "ytdlp") StreamResolver.markNewPipeBad(key)
             forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos
             PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos)
         }
@@ -798,7 +798,8 @@ class PlayerActivity : AppCompatActivity() {
         hideFailure(); loadFailed = false; following = false
         StreamResolver.forget(openedUrl)
         stage = (stage + 1).coerceAtMost(2); lastReason = reason
-        if (!forceYtdlp) StreamResolver.markNewPipeBad(openedUrl)
+        // blame the extractor that produced the failed link: after a raced yt-dlp answer, NewPipe was never the problem
+        if (!forceYtdlp && StreamResolver.viaOf(openedUrl) != "ytdlp") StreamResolver.markNewPipeBad(openedUrl)
         skipLocal = true; forceYtdlp = true; progressiveMode = stage >= 2; pictureFixed.remove(openedUrl)
         retryingNow = true
         updateSpinner()

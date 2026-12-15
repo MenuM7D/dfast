@@ -68,12 +68,14 @@ object GoogleAccount {
             .lines().filter { !it.startsWith("#") && it.isNotBlank() }.joinToString("\n")
         file(c).writeText(a.trimEnd() + "\n" + b + "\n")
         p(c).edit { putBoolean("google_signed_in", true); putBoolean("google_shelves", true); putBoolean("google_use_dl", false) }
+        StreamAccount.forget(c) // a new account: nothing learned under the old one applies
         dfast.app.ui.home.HomeFeed.clearCache(); YtAccountApi.clear()
         syncDownloads(c, vm)
     }
 
     /** Removes everything: private cookie file, download cookie entry, WebView session, switches. */
     suspend fun signOut(c: Context, vm: dfast.app.database.viewmodel.CookieViewModel) {
+        StreamAccount.forget(c) // no account, no age-gated memory: it would send playback down a path that cannot work
         file(c).delete(); FeedCache.clearAll(c)
         p(c).edit { putBoolean("google_signed_in", false); putBoolean("google_use_dl", false); remove("google_shelves"); remove("google_name"); remove("google_photo") }
         syncDownloads(c, vm)
