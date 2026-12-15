@@ -278,6 +278,19 @@ object YtAccountApi {
     internal fun parseShelf(sh: JSONObject): MShelf? {
         val title = txt(sh.optJSONObject("header")?.optJSONObject("musicCarouselShelfBasicHeaderRenderer")?.optJSONObject("title"))
         val contents = sh.optJSONArray("contents") ?: return null
+        return shelfOf(title, contents)
+    }
+
+    /**
+     * One section of any shape YouTube Music answers with, mapped to the same shelf the carousels produce.
+     *
+     * A browse page is not always a row of carousels: "Moods and genres" is two grids, a library or history page is
+     * one item section, a chart page opens on a vertical shelf. The parser used to read only
+     * `musicCarouselShelfRenderer`, so those pages arrived as zero shelves and the tab said "no results" while the
+     * page itself had content. The items inside are the same two renderers the carousels carry, so one mapper serves
+     * every shape and the drawing code is untouched.
+     */
+    internal fun shelfOf(title: String, contents: JSONArray, titled: Boolean = true): MShelf? {
         val songs = ArrayList<dfast.app.database.models.ResultItem>()
         val cards = ArrayList<MCard>()
         for (i in 0 until contents.length()) {
@@ -312,8 +325,15 @@ object YtAccountApi {
             }
             if (pl.isNotEmpty()) cards.add(MCard(txt(tr.optJSONObject("title")), txt(tr.optJSONObject("subtitle")), th, pl))
         }
-        if (title.isEmpty() || (songs.isEmpty() && cards.isEmpty())) return null
+        if ((titled && title.isEmpty()) || (songs.isEmpty() && cards.isEmpty())) return null
         return MShelf(title, songs, cards, list = songs.size >= 3 && cards.isEmpty() && contents.optJSONObject(0)?.has("musicResponsiveListItemRenderer") == true)
+    }
+
+    /** Parser entry point for the browse shapes, also used by the regression tests (src/test). */
+    internal fun parseShelves(root: Any?): List<MShelf> {
+        val out = ArrayList<MShelf>()
+        shelves(root, out)
+        return out
     }
 
     private fun shelves(o: Any?, out: MutableList<MShelf>) {
@@ -321,6 +341,21 @@ object YtAccountApi {
             is JSONObject -> {
                 val sh = o.optJSONObject("musicCarouselShelfRenderer")
                 if (sh != null) parseShelf(sh)?.let { out.add(it) }
+                // a grid of albums or artists: the page shape behind "moods and genres" and the new-releases grid
+                o.optJSONObject("gridRenderer")?.let { g ->
+                    val items = g.optJSONArray("items")
+                    if (items != null) shelfOf(txt(g.optJSONObject("header")?.optJSONObject("gridHeaderRenderer")?.optJSONObject("title")), items)?.let { out.add(it) }
+                }
+                // a vertical shelf: a chart page opens on one, and its rows are the same row renderer a carousel holds
+                o.optJSONObject("musicShelfRenderer")?.let { m ->
+                    val items = m.optJSONArray("contents")
+                    if (items != null) shelfOf(txt(m.optJSONObject("title")), items)?.let { out.add(it) }
+                }
+                // a plain item section: history and library pages are one of these and nothing else
+                o.optJSONObject("itemSectionRenderer")?.let { m ->
+                    val items = m.optJSONArray("contents")
+                    if (items != null) shelfOf(txt(m.optJSONObject("header")?.optJSONObject("musicShelfHeaderRenderer")?.optJSONObject("title")), items)?.let { out.add(it) }
+                }
                 o.keys().forEach { shelves(o.opt(it), out) }
             }
             is JSONArray -> for (i in 0 until o.length()) shelves(o.opt(i), out)

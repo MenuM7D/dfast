@@ -283,7 +283,9 @@ object HomeFeed {
                     text = "shelf: songs ${sh.songs.size} | cards ${sh.cards.size} | ${if (sh.list) "rows" else "cards"} | thumbs ${sh.songs.count { it.thumb.isNotEmpty() } + sh.cards.count { it.thumb.isNotEmpty() }}"
                     textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
                 })
-                body.addView(TextView(ctx).apply {
+                // a page section that carries no title of its own (a history or library item section) keeps its rows
+                // and drops the empty heading instead of drawing a blank line above them
+                if (sh.title.isNotEmpty()) body.addView(TextView(ctx).apply {
                     text = sh.title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
                 })
