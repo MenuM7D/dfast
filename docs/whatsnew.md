@@ -1,9 +1,9 @@
-<!-- whatsnew-for: 1.0.5.40-beta -->
+<!-- whatsnew-for: 1.0.5.41-beta -->
 <!-- whatsnew:ar -->
-- البطاقة الكبيرة في نتائج الموسيقى: الضغط عليها يفتح المشغّل، والضغط المطوّل يفتح القائمة نفسها التي تفتحها النقاط الثلاث، وزر التشغيل أصبح زر سماعات يبدأ الأغنية صوتيًا في الخلفية دون فتح المشغّل. وتظهر قناة الفنان في تلك القائمة حين تحمل بيانات البحث صفحة الفنان.
-- بدء أسرع: حين تعود الطريقة الأولى بلا شيء ينتقل التطبيق إلى الثانية بعد ثلاث ثوانٍ بدل تسع.
+- التشغيل: المقاطع المقيّدة بالعمر تُطلب من الحساب أولًا حين يكون الحساب مسجّلًا، بدل محاولة أولى بلا حساب تذهب هدرًا. والرابط الذي يصل متأخرًا يُفحص قبل تشغيله، فلا يستبدل رابطًا يعمل برابط لا يعمل.
+- الموسيقى: الصفحات المبنية على شبكة أو على رف عمودي تُعرض الآن بدل أن تقول إنه لا يوجد شيء. والصفحة التي تحمل رسالتها الخاصة تُعرض رسالتها بدل رسالة عامة.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The big card in music results: a tap opens the player, a long press opens the same menu the three dots open, and the play pill is now a headphones button that starts the song as background audio without opening the player. The artist channel appears in that menu when the search data carries the artist page.
-- Faster starts: when the first resolver comes back with nothing, the second is tried after three seconds instead of nine.
+- Playback: age-restricted videos ask the account first when one is signed in, instead of a first attempt without it that is wasted. And a link that arrives late is checked before it plays, so a working link is not replaced by one that does not play.
+- Music: pages built as a grid or a vertical shelf now fill instead of saying there is nothing. And a page that carries its own message shows that message instead of a generic one.
 <!-- /whatsnew -->
