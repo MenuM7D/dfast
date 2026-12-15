@@ -459,4 +459,8 @@
     <color name="orbit_empty_ring_stroke">#8C6A4FC8</color>
     <color name="orbit_empty_ring_fill">#146A4FC8</color>
     <color name="orbit_empty_disc_stroke">#1A0C0E1A</color>
+    <!-- the age-gate state sits on a fixed dark scrim over artwork: these do not follow the theme on purpose -->
+    <color name="player_state_scrim">#B3000000</color>
+    <color name="player_state_title">#FFFFFFFF</color>
+    <color name="player_state_body">#FFD2D2DC</color>
 </resources>

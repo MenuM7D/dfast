@@ -859,6 +859,9 @@
     <string name="o_subscribed">Subscribed</string>
     <string name="o_download_video">Download this video</string>
     <string name="o_open_result_first">Open a result first, then tap Download</string>
+    <string name="o_age_gate_title">This video is for adults</string>
+    <string name="o_age_gate_why">YouTube shows this video only after your age is confirmed, and that is done with a Google account.</string>
+    <string name="o_age_gate_signin">Sign in with a Google account</string>
     <string name="o_site_signin">Sign in to %1$s for better results</string>
     <string name="o_sign_in_short">Sign in</string>
     <string name="o_no_results">No results</string>

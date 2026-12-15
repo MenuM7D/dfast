@@ -338,6 +338,8 @@ class PlayerActivity : AppCompatActivity() {
 
     // --- health: a picture that never comes, a stream that errors, a player that never binds ---
     private lateinit var failBox: LinearLayout
+    /** the age-gate state, in the video area: shown only when YouTube itself refused the video for age and nobody is signed in */
+    private lateinit var ageBox: LinearLayout
     // the sentence inside failBox that promises a download, registered so a proven protected track can rewrite it
     private var failLine: TextView? = null
     private var skipLocal = false          // a saved file failed or has no picture: use the stream
@@ -578,6 +580,8 @@ class PlayerActivity : AppCompatActivity() {
         if (!::failBox.isInitialized || isFinishing || isDestroyed) return
         handler.removeCallbacks(retryDeadline)
         loadFailed = true; updateSpinner()
+        // YouTube's own age gate, while nobody is signed in: the fix is in the person's hands, so say that instead of a dead end
+        if (ageGateState()) return
         failLine?.text = getString(failText())
         failBox.visibility = View.VISIBLE
         signInHint()
@@ -588,7 +592,34 @@ class PlayerActivity : AppCompatActivity() {
         if (openedUrl.isYoutubeURL() && !dfast.app.util.GoogleAccount.isSignedIn(this)) Toast.makeText(this, getString(R.string.o_site_signin, "YouTube"), Toast.LENGTH_LONG).show()
     }
 
-    private fun hideFailure() { if (::failBox.isInitialized) failBox.visibility = View.GONE }
+    /**
+     * True when this failure is YouTube's age gate, as NewPipe itself reported it (StreamAccount keeps that answer), and
+     * no account is signed in to confirm the age. Then the player shows the age-gate state and this returns true, so the
+     * generic failure line is not shown as well: one state, one action.
+     */
+    private fun ageGateState(): Boolean {
+        if (!openedUrl.isYoutubeURL() || dfast.app.util.GoogleAccount.isSignedIn(this)) return false
+        if (!dfast.app.util.StreamAccount.isNeeded(this, openedUrl)) return false
+        showAgeGate()
+        return true
+    }
+
+    /** The age-gate state: the video area becomes it, the poster dimmed under it, one line of why, one action. */
+    private fun showAgeGate() {
+        if (!::ageBox.isInitialized || isDestroyed) return
+        if (ref.thumb.isNotBlank()) { cover.loadThumbnail(false, ref.thumb); cover.alpha = 0.35f; cover.visibility = View.VISIBLE }
+        if (::dock.isInitialized) dock.visibility = View.GONE
+        ageBox.visibility = View.VISIBLE
+    }
+
+    private fun hideFailure() {
+        if (::failBox.isInitialized) failBox.visibility = View.GONE
+        if (::ageBox.isInitialized && ageBox.visibility == View.VISIBLE) {
+            ageBox.visibility = View.GONE
+            if (::dock.isInitialized) dock.visibility = View.VISIBLE
+            if (::cover.isInitialized) { cover.alpha = 1f; if (!audioOnly) cover.visibility = View.GONE }
+        }
+    }
 
     /** The player never bound to this song within 10 s: still give the controls the real player, and say it failed. */
     private fun onAttachTimeout() {
@@ -1254,6 +1285,32 @@ class PlayerActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(12) })
         }
         frame.addView(failBox, android.widget.FrameLayout.LayoutParams(-1, h))
+        // The age-gate state, built once and hidden: the video area becomes it, the poster dimmed under it, one line of
+        // why, one action. Colours are named resources because this sits on a fixed dark scrim over artwork, so it must
+        // not follow the theme (a light-theme ink would be unreadable here).
+        ageBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; visibility = View.GONE
+            setBackgroundColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.player_state_scrim))
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+            addView(TextView(this@PlayerActivity).apply {
+                text = getString(R.string.o_age_gate_title); textSize = 17f; gravity = Gravity.CENTER
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.player_state_title))
+            })
+            addView(TextView(this@PlayerActivity).apply {
+                text = getString(R.string.o_age_gate_why); textSize = 13f; gravity = Gravity.CENTER
+                setTextColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.player_state_body))
+                setPadding(0, dp(10), 0, 0); setLineSpacing(dp(5).toFloat(), 1f)
+            })
+            addView(TextView(this@PlayerActivity).apply {
+                text = getString(R.string.o_age_gate_signin); textSize = 14f; gravity = Gravity.CENTER
+                setTextColor(0xFF14141C.toInt()); setPadding(dp(22), dp(11), dp(22), dp(11))
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(Color.WHITE) }
+                isClickable = true
+                setOnClickListener { startActivity(Intent(this@PlayerActivity, dfast.app.ui.account.GoogleAccountActivity::class.java)) }
+            }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(20); gravity = Gravity.CENTER_HORIZONTAL })
+        }
+        frame.addView(ageBox, android.widget.FrameLayout.LayoutParams(-1, h))
         buildNextCard()
         disc = DiscView(this).apply { shuffleOn = this@PlayerActivity.shuffleOn; repeatMode = this@PlayerActivity.repeatIdx; visibility = View.GONE; playerProvider = { activePlayer }; setThumb(ref.thumb); shownArt = ref.thumb; accent = 0xFF9D86FF.toInt()
             onNext = { goNext() }; onPrev = { goPrev() }

@@ -1,9 +1,11 @@
 <!-- whatsnew-for: 1.0.5.41-beta -->
 <!-- whatsnew:ar -->
-- التشغيل: المقاطع المقيّدة بالعمر تُطلب من الحساب أولًا حين يكون الحساب مسجّلًا، بدل محاولة أولى بلا حساب تذهب هدرًا. والرابط الذي يصل متأخرًا يُفحص قبل تشغيله، فلا يستبدل رابطًا يعمل برابط لا يعمل.
-- الموسيقى: الصفحات المبنية على شبكة أو على رف عمودي تُعرض الآن بدل أن تقول إنه لا يوجد شيء. والصفحة التي تحمل رسالتها الخاصة تُعرض رسالتها بدل رسالة عامة.
+- التشغيل: كل تشغيل صار يحمل حساب Google المسجّل، وليس المقاطع المقيّدة بالعمر وحدها، فالمقطع الذي يحتاج إلى الحساب يُشغَّل من المحاولة الأولى بدل أن يدفع أولًا محاولة بلا حساب.
+- المقطع الذي يرفضه يوتيوب بسبب العمر ولم يكن أحد مسجّل الدخول: صار يقول ذلك برسالة واضحة وزر تسجيل الدخول، بدل سطر الفشل العام.
+- الموسيقى: الصفحات المبنية على شبكة أو على رف عمودي تُعرض الآن بدل أن تقول إنه لا يوجد شيء، والصفحة التي تحمل رسالتها الخاصة تُعرض رسالتها.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback: age-restricted videos ask the account first when one is signed in, instead of a first attempt without it that is wasted. And a link that arrives late is checked before it plays, so a working link is not replaced by one that does not play.
-- Music: pages built as a grid or a vertical shelf now fill instead of saying there is nothing. And a page that carries its own message shows that message instead of a generic one.
+- Playback: every playback now carries the signed-in Google account, not only the age-restricted ones, so a video that needs the account plays on the first attempt instead of paying a run without it first.
+- A video that YouTube refuses for age while nobody is signed in now says so with a clear message and a sign-in button, instead of the generic failure line.
+- Music: pages built as a grid or a vertical shelf now fill instead of saying there is nothing, and a page that carries its own message shows that message.
 <!-- /whatsnew -->
