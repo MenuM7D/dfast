@@ -45,7 +45,7 @@ object YtAccountApi {
             val ts = System.currentTimeMillis() / 1000
             val origin = "https://$host"
             val body = extra.put("context", JSONObject().put("client", JSONObject()
-                .put("clientName", client).put("clientVersion", ver).put("hl", java.util.Locale.getDefault().language.ifEmpty { "en" })))
+                .put("clientName", client).put("clientVersion", ver).put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })))
             val conn = URL("$origin/youtubei/v1/$path?prettyPrint=false").openConnection() as HttpURLConnection
             conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 15000; conn.readTimeout = 20000
             conn.setRequestProperty("Content-Type", "application/json")

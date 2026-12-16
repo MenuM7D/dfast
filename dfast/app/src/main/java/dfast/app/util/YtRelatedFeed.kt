@@ -88,7 +88,7 @@ object YtRelatedFeed {
 
     private fun post(host: String, body: JSONObject, client: String, ver: String): JSONObject? = try {
         val origin = "https://$host"
-        val cl = JSONObject().put("clientName", client).put("clientVersion", ver).put("hl", java.util.Locale.getDefault().language.ifEmpty { "en" })
+        val cl = JSONObject().put("clientName", client).put("clientVersion", ver).put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })
         if (visitor.isNotEmpty()) cl.put("visitorData", visitor)
         body.put("context", JSONObject().put("client", cl))
         val conn = java.net.URL("$origin/youtubei/v1/next?prettyPrint=false").openConnection() as java.net.HttpURLConnection

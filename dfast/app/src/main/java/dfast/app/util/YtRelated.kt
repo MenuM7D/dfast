@@ -81,7 +81,7 @@ object YtRelated {
         synchronized(cache) { cache[videoId]?.let { if (System.currentTimeMillis() - it.first < TTL_MS) return it.second } }
         val list = runCatching {
             val body = JSONObject().put("videoId", videoId).put("context", JSONObject().put("client", JSONObject()
-                .put("clientName", "WEB").put("clientVersion", "2.20250120.01.00").put("hl", java.util.Locale.getDefault().language.ifEmpty { "en" })))
+                .put("clientName", "WEB").put("clientVersion", "2.20250120.01.00").put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })))
             val conn = java.net.URL("https://www.youtube.com/youtubei/v1/next?prettyPrint=false").openConnection() as java.net.HttpURLConnection
             conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 8000; conn.readTimeout = 10000
             conn.setRequestProperty("Content-Type", "application/json")

@@ -123,7 +123,7 @@ class MusicAlbumActivity : AppCompatActivity() {
     }
 
     private fun load() {
-        val lang = Locale.getDefault().language
+        val lang = dfast.app.util.LocaleUtil.currentLocale().language
         Thread {
             val a = MusicAlbum.load(albumId, lang)
             runOnUiThread { if (isFinishing || isDestroyed) Unit else if (a == null) failed() else draw(a) }
