@@ -267,7 +267,12 @@ object YtAccountApi {
     }
 
 
-    data class MCard(val title: String, val sub: String, val thumb: String, val playlistId: String)
+    /**
+     * A card's target, kept as the kind it really is: [playlistId] is a playlist ("OLAK5uy_..." / "PL..."), [albumId] is
+     * an album browse id ("MPREb_..."). Flattening the two into one string is what made an album open as a playlist
+     * and come back empty: the playlist reader asks for "VL" + the id, and "VLMPREb_..." is not a playlist.
+     */
+    data class MCard(val title: String, val sub: String, val thumb: String, val playlistId: String, val albumId: String = "")
     data class MShelf(val title: String, val songs: List<dfast.app.database.models.ResultItem>, val cards: List<MCard>, val list: Boolean = false)
     data class MChip(val title: String, val params: String)
     /** [message] is the page's own sentence when it has no shelves to show (a signed-out library page says so instead of being empty). */
@@ -306,11 +311,12 @@ object YtAccountApi {
                     // a list row that is a playlist or an album (no video id) used to be dropped, which made its whole shelf vanish: keep it as a card
                     val nav = rl.optJSONObject("navigationEndpoint")
                     var pl = nav?.optJSONObject("watchPlaylistEndpoint")?.optString("playlistId").orEmpty()
+                    var alb = ""
                     if (pl.isEmpty()) {
                         val b = nav?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
-                        if (b.startsWith("VL")) pl = b.substring(2) else if (b.startsWith("MPRE") || b.startsWith("OLAK")) pl = b
+                        if (b.startsWith("VL")) pl = b.substring(2) else if (b.startsWith("MPRE")) alb = b else if (b.startsWith("OLAK")) pl = b
                     }
-                    if (pl.isNotEmpty()) cards.add(MCard(col(0), col(1), mThumb(rl.optJSONObject("thumbnail")), pl))
+                    if (pl.isNotEmpty() || alb.isNotEmpty()) cards.add(MCard(col(0), col(1), mThumb(rl.optJSONObject("thumbnail")), pl, alb))
                 }
                 continue
             }
@@ -320,11 +326,12 @@ object YtAccountApi {
             val th = mThumb(tr.optJSONObject("thumbnailRenderer"))
             if (vid.isNotEmpty()) { songs.add(item(vid, txt(tr.optJSONObject("title")), txt(tr.optJSONObject("subtitle")), "", th)); continue }
             var pl = nav?.optJSONObject("watchPlaylistEndpoint")?.optString("playlistId").orEmpty()
+            var alb = ""
             if (pl.isEmpty()) {
                 val b = nav?.optJSONObject("browseEndpoint")?.optString("browseId").orEmpty()
-                if (b.startsWith("VL")) pl = b.substring(2) else if (b.startsWith("MPRE") || b.startsWith("OLAK")) pl = b
+                if (b.startsWith("VL")) pl = b.substring(2) else if (b.startsWith("MPRE")) alb = b else if (b.startsWith("OLAK")) pl = b
             }
-            if (pl.isNotEmpty()) cards.add(MCard(txt(tr.optJSONObject("title")), txt(tr.optJSONObject("subtitle")), th, pl))
+            if (pl.isNotEmpty() || alb.isNotEmpty()) cards.add(MCard(txt(tr.optJSONObject("title")), txt(tr.optJSONObject("subtitle")), th, pl, alb))
         }
         if ((titled && title.isEmpty()) || (songs.isEmpty() && cards.isEmpty())) return null
         return MShelf(title, songs, cards, list = songs.size >= 3 && cards.isEmpty() && contents.optJSONObject(0)?.has("musicResponsiveListItemRenderer") == true)
