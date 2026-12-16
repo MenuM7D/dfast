@@ -58,6 +58,22 @@ class MusicShelfShapesTest {
         assertEquals("and they are not chip-cloud chips either", 0, YtAccountApi.parseChips(doc).size)
     }
 
+    /**
+     * An album card must keep its album id as an album id. The new-releases page carries albums as a browse id
+     * ("MPREb_...") and nothing else - recorded in new-releases-carousel.json - and handing that to the playlist reader
+     * ("VL" + id) is what made an album open on "no results".
+     */
+    @Test fun anAlbumCardKeepsItsAlbumIdAndAPlaylistKeepsItsPlaylistId() {
+        val doc = fixture("new-releases-carousel.json")
+        val shelves = YtAccountApi.parseShelves(doc)
+        val cards = shelves.flatMap { it.cards }
+        val albums = cards.filter { it.albumId.isNotEmpty() }
+        assertTrue("the recorded new-releases page has album cards", albums.isNotEmpty())
+        assertTrue("an album id is a browse id, never a playlist id", albums.all { it.albumId.startsWith("MPREb") && it.playlistId.isEmpty() })
+        // a song card is not an album and keeps its video id in the songs list, not as an album
+        assertTrue("nothing that is a video is marked as an album", cards.none { it.albumId.isNotEmpty() && it.albumId.startsWith("PL") })
+    }
+
     /** A library page read without a session answers with a sentence and no rows: the tab must be able to say it. */
     @Test fun anEmptyLibraryPageSaysItsOwnSentence() {
         val doc = fixture("library-empty-message.json")

@@ -37,7 +37,10 @@ class YtMusicShelfTest {
             .put("header", JSONObject().put("musicCarouselShelfBasicHeaderRenderer", JSONObject().put("title", JSONObject().put("runs", JSONArray().put(JSONObject().put("text", "Featured playlists"))))))
             .put("contents", JSONArray().put(row("Mix A", "VLRDCLAKabc")).put(row("Album B", "MPREb_xyz")).put(row("Not a playlist", "UCchannel")))
         val sh = YtAccountApi.parseShelf(shelf)!!
-        assertEquals(listOf("RDCLAKabc", "MPREb_xyz"), sh.cards.map { it.playlistId })
+        // an album row keeps its browse id as an album id, never as a playlist id: "VL" + "MPREb_..." is not a playlist,
+        // and flattening the two is what made an album open on "no results"
+        assertEquals(listOf("RDCLAKabc", ""), sh.cards.map { it.playlistId })
+        assertEquals(listOf("", "MPREb_xyz"), sh.cards.map { it.albumId })
         assertEquals(0, sh.songs.size)
     }
 }

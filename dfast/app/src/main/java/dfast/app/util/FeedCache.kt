@@ -11,7 +11,13 @@ import java.io.File
  * Used when a live load returns nothing, so a YouTube-side change never leaves an empty screen.
  */
 object FeedCache {
-    private fun f(c: Context, key: String) = File(File(c.filesDir, "feedcache").apply { mkdirs() }, key.replace(Regex("[^A-Za-z0-9_]"), "_") + ".json")
+    /**
+     * A cached page is written under the language it was asked for: a page fetched in Arabic is never served to an
+     * English app (and the other way round) just because the key matched. Switching language costs a refetch, not a
+     * wrong-language page.
+     */
+    private fun f(c: Context, key: String) = File(File(c.filesDir, "feedcache").apply { mkdirs() },
+        key.replace(Regex("[^A-Za-z0-9_]"), "_") + "_" + dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" } + ".json")
 
     fun save(c: Context, key: String, items: List<ResultItem>) {
         if (items.isEmpty()) return

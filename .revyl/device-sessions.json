@@ -1,8 +1,8 @@
 {
   "active": 0,
-  "next_index": 2,
-  "org_id": "e6042adb-9154-4ea6-a044-43671e731dfa",
-  "user_email": "revly1@pmtland.site",
+  "next_index": 4,
+  "org_id": "d411d86f-e5e3-43c6-928d-93e7c2e8e0a5",
+  "user_email": "mm3877464+revly2@gmail.com",
   "sessions": [
     {
       "auto_git_branch_enabled": true,
@@ -43,6 +43,44 @@
       "started_at": "2026-12-13T21:21:13.551956171+02:00",
       "last_activity": "2026-12-13T21:21:13.551956171+02:00",
       "idle_timeout": 900000000000
+    },
+    {
+      "index": 2,
+      "session_id": "7dfe3332-4c12-497b-9654-a3b6b2d05dc3",
+      "workflow_run_id": "f5aeb10e-4c0b-45e0-aaf0-5006094e91c1",
+      "trace_id": "e4cbbf3bb13b346490abae47fe04dacf",
+      "worker_base_url": "https://cog-own-01a27cfb30ef7da0abcf6c7ee21dd136.revyl.ai",
+      "viewer_url": "https://app.revyl.ai/sessions/7dfe3332-4c12-497b-9654-a3b6b2d05dc3",
+      "whep_url": "https://revyl-realtime-bridge.revyl.workers.dev/play/ba6c93b3f98e4148",
+      "platform": "android",
+      "device_model": "Pixel 7",
+      "os_version": "Android 14",
+      "screen_width": 1080,
+      "screen_height": 2400,
+      "started_at": "2026-12-16T03:57:27.260787Z",
+      "last_activity": "2026-12-16T05:59:26.108420803+02:00",
+      "idle_timeout": 900000000000
+    },
+    {
+      "auto_git_branch_enabled": true,
+      "build_id": "77d9bd93-5ee9-4e72-833d-bbaa9e7ac2a8",
+      "branch_id": "176d8a89-17d6-4c30-bf58-0958a6f2e69c",
+      "branch_name": "main",
+      "index": 3,
+      "session_id": "240e9d8a-459f-48c5-814f-c8c6c3ad8048",
+      "workflow_run_id": "62a8e93c-44a5-458c-8265-af5d40471441",
+      "trace_id": "3c9a11d9771de79a0c941d2743f814a5",
+      "worker_base_url": "https://cog-own-01a27d00d74278aabdf961a04d8ef0de.revyl.ai",
+      "viewer_url": "https://app.revyl.ai/sessions/240e9d8a-459f-48c5-814f-c8c6c3ad8048",
+      "platform": "android",
+      "device_model": "Pixel 7",
+      "os_version": "Android 14",
+      "screen_width": 1080,
+      "screen_height": 2400,
+      "device_ready": true,
+      "started_at": "2026-12-16T05:59:33.218871082+02:00",
+      "last_activity": "2026-12-16T05:59:33.218871082+02:00",
+      "idle_timeout": 900000000000
     }
   ],
   "started_here": [
@@ -53,11 +91,15 @@
     {
       "session_id": "e77c1ed4-e06a-400a-b92b-0099fa9c03c7",
       "workflow_run_id": "cea7c84f-f786-409d-81f8-12a5baed8345"
+    },
+    {
+      "session_id": "240e9d8a-459f-48c5-814f-c8c6c3ad8048",
+      "workflow_run_id": "62a8e93c-44a5-458c-8265-af5d40471441"
     }
   ],
   "selected": {
-    "session_id": "e77c1ed4-e06a-400a-b92b-0099fa9c03c7",
-    "workflow_run_id": "cea7c84f-f786-409d-81f8-12a5baed8345"
+    "session_id": "240e9d8a-459f-48c5-814f-c8c6c3ad8048",
+    "workflow_run_id": "62a8e93c-44a5-458c-8265-af5d40471441"
   },
   "last_untargeted": {
     "session_id": "8dd3dbbd-d49d-4a65-bbb5-84722dd305cf",

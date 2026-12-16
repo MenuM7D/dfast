@@ -136,7 +136,7 @@ object ChannelBrowse {
     }
 
     private fun post(body: JSONObject): JSONObject? = try {
-        val ctx = JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260101.00.00").put("hl", "en").put("gl", "US"))
+        val ctx = JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", "2.20260101.00.00").put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" }).put("gl", "US"))
         body.put("context", ctx)
         val h = mapOf("Content-Type" to listOf("application/json"), "Origin" to listOf("https://www.youtube.com"))
         val r = NewPipe.getDownloader().post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", h, body.toString().toByteArray(Charsets.UTF_8))

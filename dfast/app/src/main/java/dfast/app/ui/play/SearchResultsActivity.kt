@@ -566,7 +566,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         scroll.visibility = View.GONE; webHolder.visibility = View.VISIBLE
         val site = platformSites.firstOrNull { it.first.lowercase() == chip }
         val q = (if (site != null) "site:${site.second} " else "") + query
-        val lang = java.util.Locale.getDefault().language
+        val lang = dfast.app.util.LocaleUtil.currentLocale().language
         web.loadUrl("https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&tbm=vid&hl=" + lang)
         if (site != null) { banner.visibility = View.VISIBLE; bannerText.text = getString(R.string.o_site_signin, site.first) } else banner.visibility = View.GONE
     }
@@ -605,7 +605,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // our own reader first, the extractor behind it: the extractor's surface answers some networks with nothing
             if (engine == "ytsearch") {
                 val id = dfast.app.util.UrlIds.of(target)
-                val own = if (id.isEmpty()) null else dfast.app.util.YtVideoInfo.load(id, java.util.Locale.getDefault().language)
+                val own = if (id.isEmpty()) null else dfast.app.util.YtVideoInfo.load(id, dfast.app.util.LocaleUtil.currentLocale().language)
                 // logged so a frame and its logcat together say which reader answered for a pasted video
                 if (own != null) return listOf(StreamInfoItem(ServiceList.YouTube.serviceId, own.watchUrl, own.title,
                     org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM).also {
@@ -632,7 +632,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // still reads correctly
             val listId = pu.substringAfter("list=", "").substringBefore("&")
             if (listId.isNotEmpty()) {
-                val own = dfast.app.util.YtPlaylist.page(listId, java.util.Locale.getDefault().language)
+                val own = dfast.app.util.YtPlaylist.page(listId, dfast.app.util.LocaleUtil.currentLocale().language)
                 own?.title?.takeIf { it.isNotBlank() }?.let { playlistName = it }
                 if (own != null && own.rows.isNotEmpty()) {
                     plId = listId; plNext = own.next.ifEmpty { null }; plLoading = false
@@ -743,7 +743,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         // the id the service issued us: presented on every search so the request stops looking like a brand new client
         val visitor = dfast.app.util.MusicSearch.visitor()
-        val language = java.util.Locale.getDefault().language
+        val language = dfast.app.util.LocaleUtil.currentLocale().language
         var request = ""
         val body = dfast.app.util.MusicSearch.search(q, language, params = params, visitor = visitor,
             trace = if (devLine == null) null else { value -> request = value })
@@ -846,7 +846,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val my = job
         lifecycleScope.launch {
             val page = withContext(Dispatchers.IO) {
-                runCatching { dfast.app.util.YtPlaylist.page(plId, java.util.Locale.getDefault().language, continuation = tok) }.getOrNull()
+                runCatching { dfast.app.util.YtPlaylist.page(plId, dfast.app.util.LocaleUtil.currentLocale().language, continuation = tok) }.getOrNull()
             }
             plLoading = false
             if (my != job) return@launch
@@ -1462,7 +1462,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             return
         }
         val my = job
-        val lang = java.util.Locale.getDefault().language
+        val lang = dfast.app.util.LocaleUtil.currentLocale().language
         lifecycleScope.launch {
             val shelves = withContext(Dispatchers.IO) {
                 runCatching { dfast.app.util.ChanMusicHome.browse(id, lang) }.getOrNull()
