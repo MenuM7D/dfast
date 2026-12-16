@@ -1,11 +1,11 @@
-<!-- whatsnew-for: 1.0.5.41-beta -->
+<!-- whatsnew-for: 1.0.5.42-beta -->
 <!-- whatsnew:ar -->
-- التشغيل: كل تشغيل صار يحمل حساب Google المسجّل، وليس المقاطع المقيّدة بالعمر وحدها، فالمقطع الذي يحتاج إلى الحساب يُشغَّل من المحاولة الأولى بدل أن يدفع أولًا محاولة بلا حساب.
-- المقطع الذي يرفضه يوتيوب بسبب العمر ولم يكن أحد مسجّل الدخول: صار يقول ذلك برسالة واضحة وزر تسجيل الدخول، بدل سطر الفشل العام.
-- الموسيقى: الصفحات المبنية على شبكة أو على رف عمودي تُعرض الآن بدل أن تقول إنه لا يوجد شيء، والصفحة التي تحمل رسالتها الخاصة تُعرض رسالتها.
+- الموسيقى: صفحة الألبوم تُفتح وتُعرض بدل أن تقول «لا توجد نتائج»، والضغط على بطاقة الألبوم يفتح الألبوم نفسه.
+- لغة بيانات الأغاني والألبومات تتبع لغة التطبيق في كل الصفحات، بدل أن تبقى على لغة واحدة.
+- التشغيل: الرابط الذي لا يستطيع تقديم بيانات صار يُكتشف ويُستبدل فورًا، بمدة 1.3 ثانية بدل 32.5 ثانية في الحالة نفسها، والمحاولة الواحدة الإضافية محدودة بمرة واحدة لكل مقطع ومُثبتة باختبار.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback: every playback now carries the signed-in Google account, not only the age-restricted ones, so a video that needs the account plays on the first attempt instead of paying a run without it first.
-- A video that YouTube refuses for age while nobody is signed in now says so with a clear message and a sign-in button, instead of the generic failure line.
-- Music: pages built as a grid or a vertical shelf now fill instead of saying there is nothing, and a page that carries its own message shows that message.
+- Music: an album page now opens and shows its content instead of saying there are no results, and tapping an album card opens that album.
+- The language of song and album metadata now follows the app language on every page instead of staying on one language.
+- Playback: a stream link that cannot serve bytes is now caught and replaced immediately, 1.3 s instead of 32.5 s in the same situation; the single extra retry is bounded to one per video and is asserted by test.
 <!-- /whatsnew -->

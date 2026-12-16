@@ -62,3 +62,9 @@ Applies to every future beta and release. This is permanent, not a one-time requ
 2. If anything in the code changed, the failed number is skipped and never reused. The next beta takes the following number, as 1.0.5.5 did on Dec 10 2026.
 3. A published release is never re-pointed. Reusing a number is only for a run that failed before anything was published under it.
 4. Say which case it was in the report, so the owner never has to ask.
+
+## Build and device notes
+
+- Revyl build for any branch, run from the app root (`dfast/`): `revyl build --branch <branch> --build-profile test`. The `--build-profile test` is required; without it the command errors with "multiple build choices require --build-profile".
+- `revyl device launch` can land on Settings once the session's foreground app has changed, so a screenshot is the only way to know what is on screen.
+- `revyl device open-app <pkg>` brings the app back but drops a queued paste, so type or paste only after the app is confirmed in front.
