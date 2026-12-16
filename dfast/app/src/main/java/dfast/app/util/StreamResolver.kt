@@ -84,12 +84,16 @@ object StreamResolver {
     private val fScope = CoroutineScope(Dispatchers.IO)
 
     suspend fun ytdlpFormats(ctx: Context, url: String, waitMs: Long = 45_000): List<dfast.app.database.models.Format> {
-        fCache[url]?.let { if (SystemClock.elapsedRealtime() - it.at < TTL_MS) return it.formats }
+        // a listing carries titles and format labels, so it belongs to the language it was asked in: a listing fetched
+        // in Arabic is not served to an English app. The stream-URL cache below is deliberately NOT keyed this way -
+        // a media URL has no language, and dropping links that still play would cost a fresh extraction for nothing.
+        val lk = url + "|" + dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" }
+        fCache[lk]?.let { if (SystemClock.elapsedRealtime() - it.at < TTL_MS) return it.formats }
         val app = ctx.applicationContext
-        val job = fJobs.getOrPut(url) {
+        val job = fJobs.getOrPut(lk) {
             fScope.async {
                 try { listingWithAccountRetry(app, url) } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
-                    .also { if (it.isNotEmpty()) fCache[url] = FEntry(it, SystemClock.elapsedRealtime()); fJobs.remove(url) }
+                    .also { if (it.isNotEmpty()) fCache[lk] = FEntry(it, SystemClock.elapsedRealtime()); fJobs.remove(lk) }
             }
         }
         return withTimeoutOrNull(waitMs) { job.await() }.orEmpty()
@@ -128,7 +132,7 @@ object StreamResolver {
     /** true when a fresh resolved link for this song is already cached (the Developer-mode Next timing uses it) */
     fun isCached(url: String, audioOnly: Boolean = false): Boolean = cache[key(url, audioOnly)]?.let { SystemClock.elapsedRealtime() - it.at < TTL_MS } == true
 
-    fun forget(url: String) { fCache.remove(url); viaMem.remove(url); NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) } }
+    fun forget(url: String) { fCache.keys.filter { it == url || it.startsWith(url + "|") }.forEach { fCache.remove(it) }; viaMem.remove(url); NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) } }
 
     /** yt-dlp for the first play of a video: the ONE shared listing (it also feeds the quality list and every pick), and only if that gives nothing the old single-pick run. */
     private suspend fun viaYtdlp(app: Context, url: String, audioOnly: Boolean, progressive: Boolean = false): List<String> {
