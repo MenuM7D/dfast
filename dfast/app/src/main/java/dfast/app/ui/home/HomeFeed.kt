@@ -442,8 +442,8 @@ object HomeFeed {
                 // not a playlist, so the page had nothing to draw and said "no results"
                 val target = dfast.app.util.CardTarget.of(c)
                 when (target.kind) {
-                    dfast.app.util.CardTarget.ALBUM -> ctx.startActivity(dfast.app.ui.play.MusicAlbumActivity.intent(ctx, target.id, c.title, c.sub, c.thumb))
-                    dfast.app.util.CardTarget.PLAYLIST -> ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, "https://www.youtube.com/playlist?list=" + target.id, c.title, audio = true))
+                    dfast.app.util.CardTarget.ALBUM -> ctx.startActivity(dfast.app.ui.play.MusicAlbumActivity.intent(ctx, c.albumId, c.title, c.sub, c.thumb))
+                    dfast.app.util.CardTarget.PLAYLIST -> ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, "https://www.youtube.com/playlist?list=" + c.playlistId, c.title, audio = true))
                     else -> ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i]))
                 }
             }
