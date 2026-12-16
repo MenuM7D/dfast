@@ -268,7 +268,19 @@ object YtAccountApi {
 
 
     data class MCard(val title: String, val sub: String, val thumb: String, val playlistId: String)
-    data class MShelf(val title: String, val songs: List<dfast.app.database.models.ResultItem>, val cards: List<MCard>, val list: Boolean = false)
+    /** the shape the section had on the page: a row of cards, a grid of tiles, or a vertical list of rows */
+    const val SHAPE_CAROUSEL = 0
+    const val SHAPE_GRID = 1
+    const val SHAPE_LIST = 2
+
+    data class MShelf(
+        val title: String,
+        val songs: List<dfast.app.database.models.ResultItem>,
+        val cards: List<MCard>,
+        val list: Boolean = false,
+        val shape: Int = SHAPE_CAROUSEL,
+        val columns: Int = 0
+    )
     data class MChip(val title: String, val params: String)
     /** [message] is the page's own sentence when it has no shelves to show (a signed-out library page says so instead of being empty). */
     data class MPage(val chips: List<MChip>, val shelves: List<MShelf>, val message: String = "")
@@ -291,7 +303,7 @@ object YtAccountApi {
      * page itself had content. The items inside are the same two renderers the carousels carry, so one mapper serves
      * every shape and the drawing code is untouched.
      */
-    internal fun shelfOf(title: String, contents: JSONArray, titled: Boolean = true): MShelf? {
+    internal fun shelfOf(title: String, contents: JSONArray, titled: Boolean = true, shape: Int = SHAPE_CAROUSEL, columns: Int = 0): MShelf? {
         val songs = ArrayList<dfast.app.database.models.ResultItem>()
         val cards = ArrayList<MCard>()
         for (i in 0 until contents.length()) {
@@ -327,7 +339,16 @@ object YtAccountApi {
             if (pl.isNotEmpty()) cards.add(MCard(txt(tr.optJSONObject("title")), txt(tr.optJSONObject("subtitle")), th, pl))
         }
         if ((titled && title.isEmpty()) || (songs.isEmpty() && cards.isEmpty())) return null
-        return MShelf(title, songs, cards, list = songs.size >= 3 && cards.isEmpty() && contents.optJSONObject(0)?.has("musicResponsiveListItemRenderer") == true)
+        // the shape is what the page said it was, not what the items happen to be: a list of albums is still a list,
+        // and drawing it as a carousel of small cards is what made the singles and albums lists look wrong
+        val rows = cards.isEmpty() && songs.size >= 3 &&
+            (shape == SHAPE_LIST || contents.optJSONObject(0)?.has("musicResponsiveListItemRenderer") == true)
+        return MShelf(
+            title, songs, cards,
+            list = rows,
+            shape = shape,
+            columns = columns
+        )
     }
 
     /** Parser entry point for the browse shapes, also used by the regression tests (src/test). */
@@ -371,17 +392,19 @@ object YtAccountApi {
                 // a grid of albums or artists: the page shape behind "moods and genres" and the new-releases grid
                 o.optJSONObject("gridRenderer")?.let { g ->
                     val items = g.optJSONArray("items")
-                    if (items != null) shelfOf(txt(g.optJSONObject("header")?.optJSONObject("gridHeaderRenderer")?.optJSONObject("title")), items)?.let { out.add(it) }
+                    // the service draws these grids two across on a phone; the renderer takes the count it is given
+                    val cols = g.optInt("columnCount", 0).takeIf { it in 1..4 } ?: 2
+                    if (items != null) shelfOf(txt(g.optJSONObject("header")?.optJSONObject("gridHeaderRenderer")?.optJSONObject("title")), items, shape = SHAPE_GRID, columns = cols)?.let { out.add(it) }
                 }
                 // a vertical shelf: a chart page opens on one, and its rows are the same row renderer a carousel holds
                 o.optJSONObject("musicShelfRenderer")?.let { m ->
                     val items = m.optJSONArray("contents")
-                    if (items != null) shelfOf(txt(m.optJSONObject("title")), items)?.let { out.add(it) }
+                    if (items != null) shelfOf(txt(m.optJSONObject("title")), items, shape = SHAPE_LIST)?.let { out.add(it) }
                 }
                 // a plain item section: history and library pages are one of these and nothing else
                 o.optJSONObject("itemSectionRenderer")?.let { m ->
                     val items = m.optJSONArray("contents")
-                    if (items != null) shelfOf(txt(m.optJSONObject("header")?.optJSONObject("musicShelfHeaderRenderer")?.optJSONObject("title")), items)?.let { out.add(it) }
+                    if (items != null) shelfOf(txt(m.optJSONObject("header")?.optJSONObject("musicShelfHeaderRenderer")?.optJSONObject("title")), items, shape = SHAPE_LIST)?.let { out.add(it) }
                 }
                 o.keys().forEach { shelves(o.opt(it), out) }
             }

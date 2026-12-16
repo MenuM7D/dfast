@@ -35,6 +35,25 @@ class MusicShelfShapesTest {
         val shelves = YtAccountApi.parseShelves(doc)
         assertTrue("the vertical shelf and the carousels under it must all be read", shelves.size >= 2)
         assertTrue("the chart shelf must bring its rows", shelves.any { it.songs.size + it.cards.size >= 1 })
+        // the shape has to survive the mapper: the page said "vertical shelf", so the tab draws rows, not a carousel
+        assertEquals("a musicShelfRenderer stays a list", YtAccountApi.SHAPE_LIST, shelves.first().shape)
+        assertTrue("and the carousels under it stay carousels", shelves.drop(1).all { it.shape == YtAccountApi.SHAPE_CAROUSEL })
+    }
+
+    /**
+     * A grid section is drawn as a grid. The page carries the count in gridRenderer.columnCount; when it does not, the
+     * mapper says two, which is what the service itself draws on a phone.
+     */
+    @Test fun aGridSectionKeepsItsColumns() {
+        val doc = org.json.JSONObject("""{"gridRenderer":{"items":[],"columnCount":3}}""")
+        val shelves = YtAccountApi.parseShelves(doc)
+        assertEquals("a grid with no items is not a shelf", 0, shelves.size)
+        val one = org.json.JSONObject("""{"gridRenderer":{"columnCount":3,"items":[{"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"A"}]},"thumbnailRenderer":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://x/1.jpg"}]}}},"navigationEndpoint":{"browseEndpoint":{"browseId":"MPREb_a"}}}}]}}""")
+        val grid = YtAccountApi.parseShelves(one)
+        assertEquals(1, grid.size)
+        assertEquals(YtAccountApi.SHAPE_GRID, grid[0].shape)
+        assertEquals(3, grid[0].columns)
+        assertEquals(1, grid[0].cards.size)
     }
 
     @Test fun aNewReleasesPageReadsAsCarousels() {

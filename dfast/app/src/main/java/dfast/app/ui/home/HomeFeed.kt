@@ -289,9 +289,16 @@ object HomeFeed {
                     text = sh.title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
                 })
-                if (sh.list) songRows(ctx, body, sh.songs.take(20))
-                else if (sh.songs.isNotEmpty()) addCards(ctx, body, sh.songs.map { dfast.app.util.YtAccountApi.MCard(it.title, it.author, it.thumb, "") } + sh.cards, sh.songs)
-                else addCards(ctx, body, sh.cards, emptyList())
+                // one layout per shape the page actually used: a grid stays a grid, a list stays rows, and only a
+                // carousel is a carousel. Text is bounded in every one of them, so a long album name cannot set the height
+                when {
+                    sh.list -> songRows(ctx, body, sh.songs.take(20))
+                    sh.shape == dfast.app.util.YtAccountApi.SHAPE_GRID ->
+                        gridCards(ctx, body, sh.songs.map { dfast.app.util.YtAccountApi.MCard(it.title, it.author, it.thumb, "") } + sh.cards, sh.songs, if (sh.columns > 0) sh.columns else 2)
+                    sh.shape == dfast.app.util.YtAccountApi.SHAPE_LIST && sh.cards.isNotEmpty() -> cardRows(ctx, body, sh.cards)
+                    sh.songs.isNotEmpty() -> addCards(ctx, body, sh.songs.map { dfast.app.util.YtAccountApi.MCard(it.title, it.author, it.thumb, "") } + sh.cards, sh.songs)
+                    else -> addCards(ctx, body, sh.cards, emptyList())
+                }
             }
         }
         fun buildChips(chips: List<dfast.app.util.YtAccountApi.MChip>, load: (String) -> Unit) {
@@ -422,6 +429,87 @@ object HomeFeed {
         box.addView(pager)
     }
 
+    /** One tap target for a card: an album or playlist opens its page, a song opens the player with the row as queue. */
+    private fun cardClick(ctx: Context, c: dfast.app.util.YtAccountApi.MCard, i: Int, queue: List<MediaRef>, songs: List<ResultItem>): () -> Unit = {
+        if (c.playlistId.isNotEmpty()) ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, "https://www.youtube.com/playlist?list=" + c.playlistId, c.title, audio = true))
+        else if (i >= 0 && i < queue.size) ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i]))
+    }
+
+    /**
+     * A grid section keeps its grid: the page said how many across, and every cell is the same width, the cover is
+     * square, the title is two lines and the subtitle one, so the grid lines up in Arabic RTL and in English alike.
+     */
+    private fun gridCards(ctx: Context, box: LinearLayout, cards: List<dfast.app.util.YtAccountApi.MCard>, songs: List<ResultItem>, columns: Int) {
+        val d = ctx.resources.displayMetrics.density
+        val cols = columns.coerceIn(1, 4)
+        val pad = (16 * d).toInt()
+        val gap = (10 * d).toInt()
+        val cell = (ctx.resources.displayMetrics.widthPixels - 2 * pad - gap * (cols - 1)) / cols
+        val queue = songs.map { MediaRef(it.url, it.title, it.author, it.thumb, it.duration, true) }
+        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, 0, pad, 0) }
+        cards.take(30).withIndex().chunked(cols).forEach { line ->
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, (10 * d).toInt()) }
+            line.forEachIndexed { j, idx ->
+                val i = idx.index
+                val c = idx.value
+                val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                val img = ImageView(ctx).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                    background = GradientDrawable().apply { cornerRadius = 12 * d; setColor(OrbitColors.glass2(ctx)) }
+                    outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, 12 * d) } }
+                }
+                if (c.thumb.isNotEmpty()) runCatching { Picasso.get().load(c.thumb).resize(480, 480).centerCrop().into(img) }
+                col.addView(img, LinearLayout.LayoutParams(cell, cell))
+                col.addView(TextView(ctx).apply {
+                    text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); setPadding(0, (6 * d).toInt(), 0, 0)
+                    maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setLines(2)
+                }, LinearLayout.LayoutParams(cell, -2))
+                col.addView(TextView(ctx).apply {
+                    text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
+                    maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                }, LinearLayout.LayoutParams(cell, -2))
+                col.setOnClickListener { cardClick(ctx, c, i, queue, songs).invoke() }
+                row.addView(col, LinearLayout.LayoutParams(cell, -2).apply { if (j < cols - 1) marginEnd = gap })
+            }
+            // a short last line keeps its cells at the same width instead of stretching them
+            repeat(cols - line.size) { row.addView(View(ctx), LinearLayout.LayoutParams(cell, 1).apply { if (it < cols - 1) marginEnd = gap }) }
+            grid.addView(row)
+        }
+        box.addView(grid)
+    }
+
+    /**
+     * A vertical list of albums or playlists keeps its rows: cover on the leading edge, title and subtitle beside it.
+     * This is the shape YouTube Music uses for a "see all" page and for a list of singles, and it is not a carousel.
+     */
+    private fun cardRows(ctx: Context, box: LinearLayout, cards: List<dfast.app.util.YtAccountApi.MCard>) {
+        val d = ctx.resources.displayMetrics.density
+        val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((16 * d).toInt(), 0, (16 * d).toInt(), 0) }
+        cards.take(40).forEach { c ->
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt()); gravity = android.view.Gravity.CENTER_VERTICAL }
+            val img = ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP; clipToOutline = true
+                background = GradientDrawable().apply { cornerRadius = 8 * d; setColor(OrbitColors.glass2(ctx)) }
+                outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, 8 * d) } }
+            }
+            if (c.thumb.isNotEmpty()) runCatching { Picasso.get().load(c.thumb).resize(240, 240).centerCrop().into(img) }
+            row.addView(img, LinearLayout.LayoutParams((56 * d).toInt(), (56 * d).toInt()))
+            val text = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((12 * d).toInt(), 0, 0, 0) }
+            text.addView(TextView(ctx).apply {
+                text = c.title; textSize = 14f; setTextColor(OrbitColors.ink(ctx))
+                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            if (c.sub.isNotEmpty()) text.addView(TextView(ctx).apply {
+                text = c.sub; textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx))
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
+            row.setOnClickListener { cardClick(ctx, c, -1, emptyList(), emptyList()).invoke() }
+            list.addView(row)
+        }
+        box.addView(list)
+    }
+
     private fun addCards(ctx: Context, box: LinearLayout, cards: List<dfast.app.util.YtAccountApi.MCard>, songs: List<ResultItem>) {
         val d = ctx.resources.displayMetrics.density
         val row = LinearLayout(ctx).apply { setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0) }
@@ -435,8 +523,16 @@ object HomeFeed {
             }
             if (c.thumb.isNotEmpty()) runCatching { Picasso.get().load(c.thumb).resize(420, 420).centerCrop().into(img) }
             card.addView(img, LinearLayout.LayoutParams((148 * d).toInt(), (148 * d).toInt()))
-            card.addView(TextView(ctx).apply { text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); setPadding(0, (6 * d).toInt(), 0, 0) }, LinearLayout.LayoutParams((148 * d).toInt(), -2))
-            if (c.sub.isNotEmpty()) card.addView(TextView(ctx).apply { text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx)) }, LinearLayout.LayoutParams((148 * d).toInt(), -2))
+            // two lines are always reserved for the title and one for the subtitle, so every card in the row is the
+            // same height and a long name ellipsizes instead of pushing the row taller
+            card.addView(TextView(ctx).apply {
+                text = c.title; textSize = 13f; setTextColor(OrbitColors.ink(ctx)); setPadding(0, (6 * d).toInt(), 0, 0)
+                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setLines(2)
+            }, LinearLayout.LayoutParams((148 * d).toInt(), -2))
+            card.addView(TextView(ctx).apply {
+                text = c.sub; textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams((148 * d).toInt(), -2))
             card.setOnClickListener {
                 if (c.playlistId.isNotEmpty()) ctx.startActivity(dfast.app.ui.play.SearchResultsActivity.playlistIntent(ctx, "https://www.youtube.com/playlist?list=" + c.playlistId, c.title, audio = true))
                 else ctx.startActivity(PlayerActivity.intent(ctx, queue[i], queue.drop(i + 1), songs[i]))
