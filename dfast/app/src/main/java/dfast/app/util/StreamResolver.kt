@@ -257,7 +257,18 @@ object StreamResolver {
             // start yt-dlp at the same moment and take the first answer, so the fallback costs no extra
             val slowHost = Services.newPipeSlow(url)
             val r = if (slowHost) null else withTimeoutOrNull(PATIENCE_MS) { np.await() }
-            if (!r.isNullOrEmpty()) { urls = r; via = "newpipe" }
+            if (!r.isNullOrEmpty()) {
+                // the same byte-probe the raced yt-dlp answer gets. A NewPipe link that definitively refuses a byte is
+                // not handed to the player at all: it goes to yt-dlp at once, instead of costing a player error and a
+                // watchdog round. Only a definite refusal counts (see probeVerdict), so a slow-but-working link is used
+                // as before, and a probe that cannot tell costs nothing but its own round trip.
+                if (probe(r) == PROBE_BAD) {
+                    android.util.Log.d("DFastQuality", "probe: the NewPipe link refused a byte, asking yt-dlp instead")
+                    npFailed.set(true)
+                    val y = viaYtdlp(app, url, audioOnly)
+                    if (y.isNotEmpty()) { urls = y; via = "ytdlp" } else { urls = r; via = "newpipe" }
+                } else { urls = r; via = "newpipe" }
+            }
             else if (r == null) {
                 // slow, not failed: ask yt-dlp as well, first answer wins
                 triedYtdlp = true

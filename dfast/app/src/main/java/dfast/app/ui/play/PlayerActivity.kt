@@ -349,6 +349,8 @@ class PlayerActivity : AppCompatActivity() {
     private var pictureFixed = HashSet<String>()
     /** Attempt chain for one open: 0 = NewPipe (fast), 1 = yt-dlp with fresh links, 2 = yt-dlp single ready-made file (no merging). How far the chain runs before the failure screen is a per-service fact, see lastStage. */
     private var stage = 0
+    /** videos whose link has already been dropped and re-resolved on an IO error, so the immediate retry happens once */
+    private val ioRetried = HashSet<String>()
     private var progressiveMode = false
     private var lastReason = ""
     private var wdBuffered = 0L
@@ -470,6 +472,19 @@ class PlayerActivity : AppCompatActivity() {
             if (expectedLocalUri != null && !skipLocal) { // the saved file does not play: stream it instead
                 skipLocal = true; expectedLocalUri = null
                 lifecycleScope.launch { startPlayback() }
+                return
+            }
+            // a link that cannot serve bytes is not worth waiting for. The first IO/HTTP error on a stream drops the
+            // cached links and re-resolves now, instead of leaving the person in a watchdog round; once per video,
+            // and the ladder behind it (lastStage) still decides how many attempts there are, so a video that is
+            // genuinely unavailable cannot turn into a retry storm - it walks the same ladder it always did.
+            val ioError = error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+            if (ioError && stage < lastStage && openedUrl.startsWith("http") && ioRetried.add(openedUrl)) {
+                android.util.Log.d("DFastStartup", "io error on the link: dropping the cached links and re-resolving now")
+                handler.removeCallbacks(watchdog)
+                retryPlayback("io-error")
                 return
             }
             // for streams the queue already retries once with a fresh link; if that fails too, say so
