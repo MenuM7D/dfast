@@ -17,6 +17,7 @@ object NetworkUtil {
         val responseContent = StringBuilder()
         val conn: HttpURLConnection
         var json = JSONObject()
+        val net = dfast.app.util.NetTiming.start("feed")
         try {
             val req = URL(url)
             conn = req.openConnection() as HttpURLConnection
@@ -24,8 +25,10 @@ object NetworkUtil {
             conn.connectTimeout = 3000
             conn.readTimeout = 5000
             if (conn.responseCode < 300) {
+                net.connected()
                 reader = BufferedReader(InputStreamReader(conn.inputStream))
                 while (reader.readLine().also { line = it } != null) {
+                    net.firstByte()
                     responseContent.append(line)
                 }
                 reader.close()
@@ -35,7 +38,9 @@ object NetworkUtil {
                 }
             }
             conn.disconnect()
+            dfast.app.util.NetTiming.done(net, responseContent.length.toLong())
         } catch (e: Exception) {
+            dfast.app.util.NetTiming.done(net, responseContent.length.toLong(), true)
             Log.e(NetworkUtil.toString(), e.toString())
         }
         return json
@@ -48,6 +53,7 @@ object NetworkUtil {
         val responseContent = StringBuilder()
         val conn: HttpURLConnection
         var json = JSONArray()
+        val net = dfast.app.util.NetTiming.start("feed-array")
         try {
             val req = URL(url)
             conn = req.openConnection() as HttpURLConnection
@@ -55,15 +61,19 @@ object NetworkUtil {
             conn.connectTimeout = 3000
             conn.readTimeout = 5000
             if (conn.responseCode < 300) {
+                net.connected()
                 reader = BufferedReader(InputStreamReader(conn.inputStream))
                 while (reader.readLine().also { line = it } != null) {
+                    net.firstByte()
                     responseContent.append(line)
                 }
                 reader.close()
                 json = JSONArray(responseContent.toString())
             }
             conn.disconnect()
+            dfast.app.util.NetTiming.done(net, responseContent.length.toLong())
         } catch (e: Exception) {
+            dfast.app.util.NetTiming.done(net, responseContent.length.toLong(), true)
             Log.e(NetworkUtil.toString(), e.toString())
         }
         return json

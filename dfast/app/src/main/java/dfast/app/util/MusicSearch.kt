@@ -224,6 +224,7 @@ object MusicSearch {
 
     /** Blocking: POST the anonymous music search and return the body, or null when the call itself failed. Call off the main thread. */
     fun search(query: String, language: String, timeoutMs: Int = 12_000, params: String = "", visitor: String = "", trace: ((String) -> Unit)? = null): JSONObject? = try {
+        val net = dfast.app.util.NetTiming.start("music-search")
         val conn = java.net.URL("https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true
         conn.connectTimeout = timeoutMs; conn.readTimeout = timeoutMs
@@ -248,7 +249,16 @@ object MusicSearch {
         val status = conn.responseCode
         lastResponseCode = status
         if (description != null) trace?.invoke("HTTP $status | $description")
-        if (status in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()) else null
+        net.connected()
+        if (status in 200..299) {
+            val text = conn.inputStream.bufferedReader().readText()
+            net.firstByte()
+            dfast.app.util.NetTiming.done(net, text.length.toLong())
+            JSONObject(text)
+        } else {
+            dfast.app.util.NetTiming.done(net, 0, true)
+            null
+        }
     } catch (e: Exception) {
         null
     }

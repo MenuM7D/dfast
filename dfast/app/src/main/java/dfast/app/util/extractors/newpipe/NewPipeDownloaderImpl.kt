@@ -72,7 +72,9 @@ class NewPipeDownloaderImpl(builder: OkHttpClient.Builder) : Downloader() {
             }
         }
 
+        val net = dfast.app.util.NetTiming.start("resolve")
         val response: okhttp3.Response = client.newCall(requestBuilder.build()).execute()
+        net.connected()
 
         if (response.code == 429) {
             response.close()
@@ -81,6 +83,8 @@ class NewPipeDownloaderImpl(builder: OkHttpClient.Builder) : Downloader() {
 
         val body = response.body
         val responseBodyToReturn = body.string()
+        net.firstByte()
+        dfast.app.util.NetTiming.done(net, responseBodyToReturn.length.toLong(), response.code !in 200..299)
         val latestUrl = response.request.url.toString()
         return Response(
             response.code, response.message, response.headers.toMultimap(),
