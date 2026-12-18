@@ -152,7 +152,7 @@ class PlaybackService : MediaSessionService() {
             val b = androidx.core.app.NotificationCompat.Builder(this, "dfast_playback")
                 .setSmallIcon(dfast.app.R.drawable.ic_stat_music)
                 .setContentTitle(dfast.app.util.CardText.oneLine(md.title) ?: getString(dfast.app.R.string.app_name))
-                .setContentText(dfast.app.util.CardText.oneLine(listOf(dfast.app.util.ArtistText.clean(md.artist?.toString()), md.subtitle?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")))
+                .setContentText(dfast.app.util.CardText.oneLine(dfast.app.util.ArtistText.clean(md.artist?.toString())))
                 .setContentIntent(open).setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
                 .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(playing)
@@ -328,12 +328,7 @@ class PlaybackService : MediaSessionService() {
             val meta = MediaMetadata.Builder()
                 .setTitle(intent.getStringExtra("title").orEmpty())
                 .setArtist(intent.getStringExtra("author").orEmpty())
-                .apply { if (autoplay) {
-                    val label = getString(dfast.app.R.string.o_autoplay)
-                    setSubtitle(label)
-                    // System media controls read displayTitle and artist, not the display subtitle.
-                    setDisplayTitle("$label · ${intent.getStringExtra("title").orEmpty()}")
-                } }
+                .apply { if (autoplay) setSubtitle(getString(dfast.app.R.string.o_autoplay)) }
                 .apply { intent.getStringExtra("art")?.takeIf { it.isNotBlank() }?.let { setArtworkUri(Uri.parse(it)) } }
                 .build()
             val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dfast.app.util.VideoPlayerUtil.cacheFactory(this))
