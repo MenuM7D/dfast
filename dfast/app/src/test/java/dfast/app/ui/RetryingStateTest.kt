@@ -51,7 +51,7 @@ class RetryingStateTest {
         val s = player
         assertTrue("no attempts left clears the retry flag before the box", s.contains("retryingNow = false\n            showFailure()"))
         assertTrue("a retry that never answers still lands on the box",
-            s.contains("handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, 20_000)"))
+            s.contains("handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, if (stage >= 3) 35_000 else 20_000)"))
         assertTrue("the box is what a listener sees, with its Retry button", s.contains("failBox.visibility = View.VISIBLE"))
         assertTrue("the deadline is cleared once the sound is going",
             s.contains("handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000)"))
