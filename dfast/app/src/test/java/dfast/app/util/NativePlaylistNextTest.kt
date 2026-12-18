@@ -32,6 +32,18 @@ class NativePlaylistNextTest {
         assertTrue(next.rows.all { it.audio })
     }
 
+    @Test fun musicPanelRequiresTheNamedPlaylistInsideTheWatchColumn() {
+        val observed = fixture("music-seed")
+        val id = observed.getString("playlistId")
+        val wrong = JSONObject().put("playlistId", "PLdifferent")
+        val column = JSONObject().put("musicQueueRenderer", JSONObject().put("contents", org.json.JSONArray()
+            .put(JSONObject().put("playlistPanelRenderer", wrong))
+            .put(JSONObject().put("playlistPanelRenderer", observed))))
+        val root = JSONObject().put("contents", JSONObject().put("singleColumnMusicWatchNextResultsRenderer", column))
+        assertEquals(id, NativePlaylistNext.musicPanel(root, id)?.optString("playlistId"))
+        assertEquals(null, NativePlaylistNext.musicPanel(root, "PLabsent"))
+    }
+
     @Test fun failureAndConfirmedEmptyAreDifferent() {
         assertEquals(NativePlaylistNext.Result.Unavailable, NativePlaylistNext.parseMusicPage(JSONObject()))
         assertEquals(NativePlaylistNext.Result.Empty, NativePlaylistNext.parseMusicPage(JSONObject("""{"contents":[]}""")))

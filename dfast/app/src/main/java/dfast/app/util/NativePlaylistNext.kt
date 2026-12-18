@@ -32,11 +32,12 @@ object NativePlaylistNext {
         val body = JSONObject().put("playlistId", playlist.id).put("videoId", current).put("index", index)
         if (!playlist.music) return web(body)?.let { parseWeb(it, playlist.id, current) } ?: Result.Unavailable
         val root = music(body.put("isAudioOnly", true)) ?: return unavailable("music-playlist-request")
-        val panel = musicPanel(root) ?: run {
+        val panel = musicPanel(root, playlist.id) ?: run {
             // Shape and status only: never persist visit tokens, headers, names, URLs or response contents.
             val cols = root.optJSONObject("contents")
             val status = root.path("playabilityStatus")?.optString("status")?.takeIf { it.matches(Regex("[A-Z_]{2,40}")) }.orEmpty()
-            android.util.Log.d("DFastNativeTail", "music reply contents=${cols != null} singleColumn=${cols?.has("singleColumnMusicWatchNextResultsRenderer") == true} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status")
+            val column = cols?.optJSONObject("singleColumnMusicWatchNextResultsRenderer")
+            android.util.Log.d("DFastNativeTail", "music reply contents=${cols != null} singleColumn=${column != null} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status shape=${musicShape(column)}")
             return unavailable("music-playlist-panel")
         }
         if (panel.optString("playlistId") != playlist.id || root.path("currentVideoEndpoint", "watchEndpoint")?.optString("videoId") != current)
@@ -50,7 +51,7 @@ object NativePlaylistNext {
         }
         val seed = parseMusicSeed(panel) ?: return unavailable("music-automix-seed")
         val next = music(JSONObject().put("playlistId", seed.id).put("params", seed.params).put("isAudioOnly", true)) ?: return unavailable("music-automix-request")
-        val nextPanel = musicPanel(next)?.takeIf { it.optString("playlistId") == seed.id } ?: return unavailable("music-automix-panel")
+        val nextPanel = musicPanel(next, seed.id) ?: return unavailable("music-automix-panel")
         return parseMusicPage(nextPanel)
     }
 
@@ -90,9 +91,44 @@ object NativePlaylistNext {
         o.optJSONArray("runs").objects().joinToString("") { it.optString("text") }
     }
 
-    internal fun musicPanel(root: JSONObject): JSONObject? = root
-        .path("contents", "singleColumnMusicWatchNextResultsRenderer", "tabbedRenderer", "watchNextTabbedResultsRenderer")
-        ?.optJSONArray("tabs").objects().firstNotNullOfOrNull { it.path("tabRenderer", "content", "musicQueueRenderer", "content", "playlistPanelRenderer") }
+    internal fun musicPanel(root: JSONObject, expectedId: String): JSONObject? {
+        val column = root.path("contents", "singleColumnMusicWatchNextResultsRenderer") ?: return null
+        val tabs = column.path("tabbedRenderer", "watchNextTabbedResultsRenderer")?.optJSONArray("tabs").objects()
+        val usual = tabs.firstNotNullOfOrNull {
+            it.path("tabRenderer", "content", "musicQueueRenderer", "content", "playlistPanelRenderer")
+                ?.takeIf { p -> p.optString("playlistId") == expectedId }
+        }
+        if (usual != null) return usual
+        // The same panel can be wrapped differently in the Music watch column. Do not accept another list,
+        // a sidebar, or a recommendation panel with no playlist identity.
+        fun find(node: Any?, depth: Int): JSONObject? {
+            if (depth > 14) return null
+            return when (node) {
+                is JSONObject -> node.optJSONObject("playlistPanelRenderer")?.takeIf { it.optString("playlistId") == expectedId }
+                    ?: node.keys().asSequence().filterNot { it == "counterpart" }.firstNotNullOfOrNull { find(node.opt(it), depth + 1) }
+                is JSONArray -> node.objects().firstNotNullOfOrNull { find(it, depth + 1) }
+                else -> null
+            }
+        }
+        return find(column, 0)
+    }
+
+    private fun musicShape(root: JSONObject?): String {
+        val keys = linkedSetOf<String>()
+        fun walk(node: Any?, depth: Int) {
+            if (depth > 9 || keys.size >= 32) return
+            when (node) {
+                is JSONObject -> for (key in node.keys()) {
+                    if (key.matches(Regex("[A-Za-z]{2,65}")) && listOf("queue", "playlist", "tab", "continuation", "browse", "engagement", "content").any { key.contains(it, ignoreCase = true) }) keys.add(key)
+                    if (keys.size >= 32) return
+                    walk(node.opt(key), depth + 1)
+                }
+                is JSONArray -> node.objects().take(4).forEach { walk(it, depth + 1) }
+            }
+        }
+        walk(root, 0)
+        return keys.joinToString(",")
+    }
 
     internal fun parseMusicSeed(panel: JSONObject): Seed? = panel.optJSONArray("contents").objects().firstNotNullOfOrNull { row ->
         row.path("automixPreviewVideoRenderer", "content", "automixPlaylistVideoRenderer", "navigationEndpoint", "watchPlaylistEndpoint")

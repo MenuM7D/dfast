@@ -190,11 +190,27 @@ class PlayerActivity : AppCompatActivity() {
     /** nothing passed the normal rules: the song played longest ago from the lists on hand, never one of the last two played (a Next that bounced between two videos); null = say so instead of looping */
     private fun safeFallback(): MediaRef? = dfast.app.util.AutoplayPick.lastResort((relatedPool + queueRefs).filter { !dfast.app.util.PlayChain.isFailed(it.url) }, ref.url, dfast.app.util.AutoplayState.recent()) { it.url }
 
+    /** The loaded playlist boundary is known even while the service is still opening its last track. */
+    private fun nativeTailHere(): Boolean {
+        if (nativePlaylist == null) return false
+        if (source == dfast.app.util.PlaySource.AUTOPLAY && showingAutoplayItem) return true
+        val inOrder = source == dfast.app.util.PlaySource.PLAYLIST ||
+            (plContext && queueRefs.size == 1 && source == dfast.app.util.PlaySource.defaultFor(userAudio))
+        return inOrder && !shuffleOn && queueRefs.indexOfFirst { it.url == ref.url }.let { it >= 0 && it == queueRefs.lastIndex }
+    }
+
+    private fun nativeTailReady(p: Player?): Boolean {
+        if (p == null || p.currentMediaItem?.mediaId != ref.url || p.mediaItemCount > 1) return false
+        publishChain()
+        return dfast.app.util.PlayChain.atNativeTail(p)
+    }
+
     private fun startNextFlow() {
         autoJob?.cancel()
         autoJob = lifecycleScope.launch {
             val p = PlaybackService.player
-            if (dfast.app.util.PlayChain.atNativeTail(p)) {
+            if (nativeTailHere()) {
+                if (!nativeTailReady(p)) return@launch
                 if (audioOnly) {
                     if (!suggestOnly && stillEnded()) dfast.app.util.PlayChain.next(p)
                 } else {
@@ -1065,6 +1081,11 @@ class PlayerActivity : AppCompatActivity() {
      * (its own YouTube Related, same rules). Never disabled: when nothing fits, the first related item is used.
      */
     private fun goNext() {
+        if (nativeTailHere()) {
+            val p = PlaybackService.player
+            if (!isFinishing && nativeTailReady(p)) dfast.app.util.PlayChain.next(p)
+            return // do not switch to an unrelated picker while the service opens this playlist item
+        }
         // same screen, same song keeps playing until the next one is ready (no new screen, no stop); falls back to the old way when the chain does not own the song
         if (!isFinishing && dfast.app.util.PlayChain.next(PlaybackService.player)) return
         lifecycleScope.launch {
@@ -1098,8 +1119,10 @@ class PlayerActivity : AppCompatActivity() {
     private fun navFromCard(forward: Boolean): Boolean {
         if (isFinishing || isDestroyed) return false
         val p = PlaybackService.player
-        if (dfast.app.util.PlayChain.atNativeTail(p))
-            return if (forward) dfast.app.util.PlayChain.next(p) else dfast.app.util.PlayChain.prev(p)
+        if (nativeTailHere()) {
+            if (nativeTailReady(p)) return if (forward) dfast.app.util.PlayChain.next(p) else dfast.app.util.PlayChain.prev(p)
+            if (forward) return true // the Foreground playlist, not the old item still in the player, owns this tap
+        }
         if (forward) {
             lifecycleScope.launch {
                 val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: safeFallback() ?: return@launch
