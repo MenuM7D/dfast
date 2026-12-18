@@ -375,6 +375,7 @@ class PlayerActivity : AppCompatActivity() {
     private val stallState = dfast.app.util.StallWatch.State()
     /** true while a silent reopen is in flight, so the play it starts replaces the item instead of resetting the queue */
     private var reopeningNow = false
+    private var recoveryItem: androidx.media3.common.MediaItem? = null
     private val MAX_AUTO_RETRIES = 2
     private var progressiveMode = false
     private var lastReason = ""
@@ -518,7 +519,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                autoRecoveringFor = ""; reopeningNow = false
+                autoRecoveringFor = ""; reopeningNow = false; recoveryItem = null
                 handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000)
                 retryingNow = false; hideFailure(); updateSpinner()
                 // the attempt budget is only cleared after the sound has really kept going: a 300 ms blip must not
@@ -931,10 +932,12 @@ class PlayerActivity : AppCompatActivity() {
                     android.util.Log.d("DFastStartup", "reuse-reopen stream8=$stream8")
                 }
                 autoRecoveringFor = "" // the next error may now spend the fresh attempt
-                dfast.app.util.StreamReplay.at(p, pos)
+                stallState.started = false
                 handler.postDelayed(watchdog, 8_000)
+                dfast.app.util.StreamReplay.at(p, pos)
             } else {
                 reopeningNow = true
+                recoveryItem = item
                 StreamResolver.forgetStreams(url)
                 stage = 0; forceYtdlp = false; progressiveMode = false
                 skipLocal = true; seekOnReady = maxOf(seekOnReady, pos)
@@ -1796,7 +1799,13 @@ class PlayerActivity : AppCompatActivity() {
                     dfast.app.util.PlayTrace.note("stream8", stream8)
                     android.util.Log.d("DFastStartup", "${if (reopeningNow) "fresh-reopen" else "open"} stream8=$stream8")
                 }
+                val recoveryIndex = if (reopeningNow) {
+                    val p = PlaybackService.player ?: return
+                    if (p.currentMediaItem !== recoveryItem) return // another navigation won during the lookup
+                    p.currentMediaItemIndex
+                } else C.INDEX_UNSET
                 PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true,
+                    startMs = if (reopeningNow) seekOnReady else 0L, recoveryIndex = recoveryIndex,
                     fresh = !intent.getBooleanExtra("chain", false) && !reopeningNow)
                 var tries = 0
                 fun attach() {

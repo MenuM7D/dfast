@@ -335,6 +335,9 @@ class PlaybackService : MediaSessionService() {
             val first = factory.createMediaSource(MediaItem.Builder().setMediaId(intent.getStringExtra("page").orEmpty().ifBlank { streams[0] }).setUri(Uri.parse(streams[0])).setMediaMetadata(meta).apply { if (dfast.app.util.StreamResolver.isHls(streams[0])) setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8) }.build())
             player?.let { p ->
                 val exo = p as androidx.media3.exoplayer.ExoPlayer
+                val recoveryIndex = intent.getIntExtra("s_recovery_index", androidx.media3.common.C.INDEX_UNSET)
+                if (recoveryIndex >= 0 && (p.currentMediaItemIndex != recoveryIndex || p.currentMediaItem?.mediaId != page))
+                    return super.onStartCommand(intent, flags, startId)
                 val src = if (streams.size >= 2) androidx.media3.exoplayer.source.MergingMediaSource(first, factory.createMediaSource(MediaItem.fromUri(Uri.parse(streams[1])))) else first
                 val startMs = intent.getLongExtra("s_start", 0L).coerceAtLeast(0L) // 0 = from the beginning, exactly as before
                 val prevViewer = lastViewer
@@ -347,7 +350,8 @@ class PlaybackService : MediaSessionService() {
                 if (!fresh && (p.mediaItemCount >= 2 || (p.mediaItemCount == 1 && p.currentMediaItem?.mediaId.orEmpty().let { it.isNotBlank() && (keep || (it != prevViewer && it != page)) }))) {
                     // a queue (or a single song somebody queued, not a video the player screen opened) exists: the opened video/song joins it as the current item and the rest stays (shuffle/repeat untouched)
                     val oldItem = p.currentMediaItem
-                    var at = if (page.isBlank()) -1 else (0 until p.mediaItemCount).firstOrNull { p.getMediaItemAt(it).mediaId == page } ?: -1
+                    var at = if (recoveryIndex >= 0) recoveryIndex else if (page.isBlank()) -1
+                        else (0 until p.mediaItemCount).firstOrNull { p.getMediaItemAt(it).mediaId == page } ?: -1
                     if (at >= 0) exo.removeMediaItem(at) else at = (p.currentMediaItemIndex + 1).coerceIn(0, p.mediaItemCount)
                     exo.addMediaSource(at, src); exo.seekTo(at, startMs); exo.prepare(); exo.play()
                     if (keep && oldItem != null && oldItem.mediaId != page && oldItem.mediaId == prevViewer && oldItem.mediaId.startsWith("http") && !dfast.app.util.PlayQueue.isPending(oldItem)) {
@@ -430,11 +434,12 @@ class PlaybackService : MediaSessionService() {
         /** The song the player screen itself opened last. Alone in the player it is replaced by the next one; next to a real queue it is kept. */
         @Volatile var lastViewer: String = ""
 
-        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false, autoplay: Boolean? = null) {
+        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false, autoplay: Boolean? = null, recoveryIndex: Int = androidx.media3.common.C.INDEX_UNSET) {
             if (urls.isEmpty()) return
             val i = Intent(context, PlaybackService::class.java)
                 .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh).putExtra("s_keep", keep)
             if (autoplay != null) i.putExtra("s_autoplay", autoplay)
+            if (recoveryIndex >= 0) i.putExtra("s_recovery_index", recoveryIndex)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 
