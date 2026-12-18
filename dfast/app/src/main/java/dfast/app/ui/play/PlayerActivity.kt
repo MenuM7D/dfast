@@ -215,11 +215,15 @@ class PlayerActivity : AppCompatActivity() {
                 if (!nativeTailReady(p)) return@launch
                 if (audioOnly) {
                     if (!suggestOnly && stillEnded()) dfast.app.util.PlayChain.next(p)
-                } else {
-                    val native = dfast.app.util.PlayChain.previewNative(p, feedback = !suggestOnly) ?: return@launch
-                    if (inFront() && endedNow()) showNextCard(native, autoplayLabel = true)
+                    return@launch
                 }
-                return@launch
+                val native = dfast.app.util.PlayChain.previewNative(p, feedback = false)
+                if (native != null) {
+                    if (inFront() && endedNow()) showNextCard(native, autoplayLabel = true)
+                    return@launch
+                }
+                // The service sent no Autoplay queue for this song: keep going on the ordinary Related chain below,
+                // exactly as before this feature, and do not label it Autoplay.
             }
             val n = queueNext() ?: computePick() ?: return@launch // inside a playlist the song that follows it in the list (same rule as the Next button); elsewhere unchanged
             if (suggestOnly) { if (inFront() && endedNow()) showNextCard(n); return@launch }
