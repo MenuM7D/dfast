@@ -191,6 +191,8 @@ class PlayerActivity : AppCompatActivity() {
     private fun safeFallback(): MediaRef? = dfast.app.util.AutoplayPick.lastResort((relatedPool + queueRefs).filter { !dfast.app.util.PlayChain.isFailed(it.url) }, ref.url, dfast.app.util.AutoplayState.recent()) { it.url }
 
     /** The loaded playlist boundary is known even while the service is still opening its last track. */
+    private var pendingTailNext = false
+
     private fun nativeTailHere(): Boolean {
         if (nativePlaylist == null) return false
         if (source == dfast.app.util.PlaySource.AUTOPLAY && showingAutoplayItem) return true
@@ -972,6 +974,7 @@ class PlayerActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         // the picture or sound is really going for OUR item: whatever flags a retry or fallback left behind, the loading state is over
         if (p != null && p.isPlaying && isMine(p.currentMediaItem)) { following = true; loadFailed = false; retryingNow = false; hideFailure() }
+        if (pendingTailNext && nativeTailReady(p)) { pendingTailNext = false; dfast.app.util.PlayChain.next(p) }
         val ended = endedNow()
         val nativeLoading = ended && dfast.app.util.PlayChain.nativeLoading(p)
         val nativeFailure = dfast.app.util.PlayChain.nativeFailureFor(p).takeIf { ended && !nativeLoading }
@@ -1084,6 +1087,7 @@ class PlayerActivity : AppCompatActivity() {
         if (nativeTailHere()) {
             val p = PlaybackService.player
             if (!isFinishing && nativeTailReady(p)) dfast.app.util.PlayChain.next(p)
+            else pendingTailNext = true // the tap is honoured as soon as the playlist item is really the player's
             return // do not switch to an unrelated picker while the service opens this playlist item
         }
         // same screen, same song keeps playing until the next one is ready (no new screen, no stop); falls back to the old way when the chain does not own the song
