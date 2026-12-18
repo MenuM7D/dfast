@@ -274,7 +274,7 @@ class MiniPlayer(private val activity: Activity) {
             val next = PlayChain.autoplayUpcoming(p.currentMediaItem?.mediaId.orEmpty())
             sheetList.addView(header(activity.getString(R.string.o_up_next) + " · " + provenance))
             (next.map { it.title }.ifEmpty { listOf(activity.getString(R.string.o_autoplay_native_next)) }).forEach {
-                sheetList.addView(TextView(activity).apply { text = it; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(4), dp(7), dp(4), dp(7)) })
+                sheetList.addView(TextView(activity).apply { text = it; textSize = 14f; setTextColor(queueTitle.currentTextColor); setPadding(dp(4), dp(7), dp(4), dp(7)) })
             }
         }
     }

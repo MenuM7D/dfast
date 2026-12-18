@@ -1866,7 +1866,12 @@ class PlayerActivity : AppCompatActivity() {
         val songs = feed?.songs.orEmpty().map { toRef(it) }
         val mixes = feed?.mixes.orEmpty().map { toRef(it) }
         val native = songs.isNotEmpty() || mixes.isNotEmpty()
-        if (pool.isEmpty() && !native && !playlistUsable() && !showingAutoplayItem) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
+        if (pool.isEmpty() && !native && !playlistUsable()) {
+            if (!showingAutoplayItem) {
+                box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) })
+                return
+            }
+        }
         if (pool.isNotEmpty()) { relatedPool = pool; publishChain() }
         val dl: Set<String> = withContext(Dispatchers.IO) {
             runCatching { DBManager.getInstance(this@PlayerActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
@@ -1910,16 +1915,13 @@ class PlayerActivity : AppCompatActivity() {
             val shown = when (mode) { "songs" -> songs; "mixes" -> mixes; "same" -> sameCh; "other" -> otherCh; else -> pool }
             shown.forEach { rows.addView(relatedRow(it, dl)) }
         }
-        val specs: List<Pair<String, String>> = if (native)
+        val feedSpecs: List<Pair<String, String>> = if (native)
             listOfNotNull(if (songs.isNotEmpty()) "songs" to getString(R.string.o_songs) else null, if (mixes.isNotEmpty()) "mixes" to getString(R.string.o_rel_mixes) else null, if (sameCh.isNotEmpty()) "same" to getString(R.string.o_rel_same) else null)
         else if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)) else emptyList()
         // the playlist chip is the first chip only while the song came from a playlist or album (hidden otherwise: a normal open looks exactly as before)
-        val allSpecs: List<Pair<String, String>> = when {
-            plOk -> listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs
-            showingAutoplayItem -> listOf(dfast.app.util.PlaySource.AUTOPLAY to getString(R.string.o_autoplay)) + specs
-            else -> specs
-        }
-        if (allSpecs.size > 1 || plOk || showingAutoplayItem) { // a lone playlist chip (offline playlist) still shows
+        val specs = if (showingAutoplayItem) listOf(dfast.app.util.PlaySource.AUTOPLAY to getString(R.string.o_autoplay)) + feedSpecs else feedSpecs
+        val allSpecs: List<Pair<String, String>> = if (plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs
+        if (allSpecs.size > 1 || plOk) { // a lone playlist chip (offline playlist) still shows
             val chipsRow = LinearLayout(this).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }
             fun paint() {
                 chipsRow.removeAllViews()
