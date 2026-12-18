@@ -359,6 +359,8 @@ class PlayerActivity : AppCompatActivity() {
     private var autoRecoveringFor = ""
     /** the stall clock: position at the last tick, and when the buffer and the position both stopped */
     private val stallState = dfast.app.util.StallWatch.State()
+    /** true while a silent reopen is in flight, so the play it starts replaces the item instead of resetting the queue */
+    private var reopeningNow = false
     private val MAX_AUTO_RETRIES = 2
     private var progressiveMode = false
     private var lastReason = ""
@@ -506,13 +508,17 @@ class PlayerActivity : AppCompatActivity() {
             // still on screen. The failure box appears only when the attempt budget is spent, so one dead link is a
             // two-second recovery instead of a failure he has to fix by closing the screen. Bounded by [MAX_AUTO_RETRIES]
             // per video so a genuinely unavailable video still lands on the box instead of looping.
+            // a 403/404/410 on a NewPipe link is real evidence against that extractor for this video; a stall, a
+            // timeout or a picture problem is not, and demoting on those is what made one bad minute cost a day
+            if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
+                StreamResolver.viaOf(openedUrl) == "newpipe") StreamResolver.markNewPipeBad(openedUrl)
             if (reopenSilently("player error ${error.errorCodeName}")) return
             // budget spent: this video is not playable here, and now he is told
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                autoRecoveringFor = ""
+                autoRecoveringFor = ""; reopeningNow = false
                 handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000)
                 retryingNow = false; hideFailure(); updateSpinner()
                 // the attempt budget is only cleared after the sound has really kept going: a 300 ms blip must not
@@ -573,7 +579,6 @@ class PlayerActivity : AppCompatActivity() {
             if (urls.isEmpty()) urls = withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, key, false, false) }
             if (isDestroyed) return@launch
             if (urls.isEmpty()) { noPicture(); return@launch }
-            if (!forceYtdlp && StreamResolver.viaOf(key) != "ytdlp") StreamResolver.markNewPipeBad(key)
             if (mine) { expectedLocalUri = null; skipLocal = true; forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos }
             PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos)
         }
@@ -605,7 +610,6 @@ class PlayerActivity : AppCompatActivity() {
             val urls = if (q > 0) StreamResolver.resolveHeight(this@PlayerActivity, key, q, skipNewPipe = true)
                        else withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, key, false, false, skipNewPipe = true) }
             if (isDestroyed || urls.size < 2) return@launch // nothing better to offer: keep what plays today
-            if (!forceYtdlp && StreamResolver.viaOf(key) != "ytdlp") StreamResolver.markNewPipeBad(key)
             forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos
             PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos)
         }
@@ -874,8 +878,8 @@ class PlayerActivity : AppCompatActivity() {
         hideFailure(); loadFailed = false; following = false
         StreamResolver.forget(openedUrl)
         stage = (stage + 1).coerceAtMost(lastStage); lastReason = reason
-        // blame the extractor that produced the failed link: after a raced yt-dlp answer, NewPipe was never the problem
-        if (!forceYtdlp && StreamResolver.viaOf(openedUrl) != "ytdlp") StreamResolver.markNewPipeBad(openedUrl)
+        // NewPipe is not demoted here any more: a stall or a timeout is not evidence against the extractor. The one
+        // place that demotes is the player error below, and only for a definite refusal of a NewPipe link.
         skipLocal = true; pictureFixed.remove(openedUrl)
         // the last stage is the attempt a reopen makes: NewPipe first again, both extractors, every answer verified.
         // Before it, yt-dlp goes first (its link is not the one that just failed) and the stage after that takes the
@@ -898,6 +902,7 @@ class PlayerActivity : AppCompatActivity() {
         val tries = autoRetries[openedUrl] ?: 0
         if (tries >= MAX_AUTO_RETRIES) return false
         autoRecoveringFor = openedUrl
+        reopeningNow = true
         autoRetries[openedUrl] = tries + 1
         android.util.Log.d("DFastStartup", "$reason: reopening this song from stage 0 (attempt ${tries + 1})")
         StartupTrace.mark("reopen", "$reason ${tries + 1}")
@@ -1735,7 +1740,9 @@ class PlayerActivity : AppCompatActivity() {
                     }, 2_000)
                 }
                 loadQualities(); preResolveQualities()
-                PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true, fresh = !intent.getBooleanExtra("chain", false))
+                // a recovery must not wipe the timeline: it puts this song back in place and leaves the queue alone
+                PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true,
+                    fresh = !intent.getBooleanExtra("chain", false) && !reopeningNow)
                 var tries = 0
                 fun attach() {
                     val p = PlaybackService.player
