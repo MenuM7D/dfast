@@ -151,22 +151,13 @@ class WelcomeActivity : AppCompatActivity() {
         const val PREF_COMPLETED = "welcome_completed"
         const val EXTRA_NEXT_INTENT = "welcome_next_intent"
         const val EXTRA_FROM_WELCOME = "from_welcome"
-        /** Debug builds only, see [skippedForHarness]. */
-        const val EXTRA_SKIP_WELCOME = "skip_welcome"
         private const val LAST_PAGE = 1
 
         /** Users who already answered the old update dialog have been through setup, so they skip this. */
-        fun isNeeded(preferences: SharedPreferences, intent: android.content.Intent? = null): Boolean =
-            !skippedForHarness(intent) &&
+        /** Fresh debug installs start in the app. Release builds always use the saved welcome state. */
+        fun isNeeded(preferences: SharedPreferences, showWelcomeInDebug: Boolean = false): Boolean =
+            (!dfast.app.BuildConfig.DEBUG || showWelcomeInDebug) &&
                     !preferences.getBoolean(PREF_COMPLETED, false) &&
                     !preferences.getBoolean("asked_auto_update_preferences", false)
-
-        /**
-         * Debug builds only: `--ez skip_welcome true` on the launch intent skips the welcome flow, so an emulator run
-         * starts on the screen it is measuring instead of walking onboarding again. A release build cannot see the
-         * extra at all - the whole check is compiled out - and with no extra the behaviour is exactly as before.
-         */
-        private fun skippedForHarness(intent: android.content.Intent?): Boolean =
-            dfast.app.BuildConfig.DEBUG && intent?.getBooleanExtra(EXTRA_SKIP_WELCOME, false) == true
     }
 }

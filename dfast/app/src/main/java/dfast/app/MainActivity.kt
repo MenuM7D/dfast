@@ -139,7 +139,7 @@ class MainActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // first run: the welcome flow asks for permissions and update preferences, then reopens this
-        if (WelcomeActivity.isNeeded(PreferenceManager.getDefaultSharedPreferences(this), intent)) {
+        if (WelcomeActivity.isNeeded(PreferenceManager.getDefaultSharedPreferences(this))) {
             startActivity(Intent(this, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_NEXT_INTENT, intent))
             finish()
             return
