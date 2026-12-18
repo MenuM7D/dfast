@@ -34,8 +34,9 @@ class DeadLinkFixTest {
     @Test fun aPlayerErrorReopensTheSongFromStageZeroAndIsBounded() {
         val s = src("ui/play/PlayerActivity.kt")
         assertTrue("the error drops that video's links", s.contains("StreamResolver.forget(openedUrl)"))
-        assertTrue("it resets the ladder to the top", s.contains("stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0"))
+        assertTrue("it resets the ladder to the top", s.contains("stage = 0; forceYtdlp = false; progressiveMode = false"))
+        assertTrue("and his quality choice survives it", !s.contains("stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0"))
         assertTrue("it keeps the preparing state instead of showing the box", s.contains("retryingNow = true; loadFailed = false"))
-        assertTrue("and the attempts are bounded", s.contains("tries < MAX_AUTO_RETRIES"))
+        assertTrue("and the attempts are bounded", s.contains("tries >= MAX_AUTO_RETRIES"))
     }
 }
