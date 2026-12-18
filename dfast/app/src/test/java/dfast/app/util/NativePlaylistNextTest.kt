@@ -40,6 +40,12 @@ class NativePlaylistNextTest {
                     .put("reloadContinuationData", JSONObject().put("continuation", "token-1")))))))))
         val root = JSONObject().put("contents", JSONObject().put("singleColumnMusicWatchNextResultsRenderer", column))
         assertEquals("token-1", NativePlaylistNext.musicQueueReload(root))
+        val otherTab = JSONObject().put("tabRenderer", JSONObject().put("content", JSONObject().put("sectionListRenderer",
+            JSONObject().put("continuations", org.json.JSONArray().put(JSONObject().put("reloadContinuationData", JSONObject().put("continuation", "comments")))))))
+        val withComments = JSONObject().put("contents", JSONObject().put("singleColumnMusicWatchNextResultsRenderer", JSONObject()
+            .put("tabbedRenderer", JSONObject().put("watchNextTabbedResultsRenderer", JSONObject().put("tabs",
+                org.json.JSONArray().put(JSONObject().put("tabRenderer", JSONObject().put("content", JSONObject().put("musicQueueRenderer", JSONObject().put("musicQueueHeaderRenderer", JSONObject()))))).put(otherTab))))))
+        assertEquals(null, NativePlaylistNext.musicQueueReload(withComments)) // a comments token is never the queue
         assertEquals(null, NativePlaylistNext.musicPanel(root, "OLAK5uy_anything"))
         assertEquals(null, NativePlaylistNext.musicQueueReload(JSONObject().put("contents", JSONObject())))
     }

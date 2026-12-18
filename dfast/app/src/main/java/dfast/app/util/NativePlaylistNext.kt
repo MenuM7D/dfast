@@ -126,9 +126,10 @@ object NativePlaylistNext {
         return find(column, 0)
     }
 
-    /** The Music watch column's own token for the queue it did not send: reloadContinuationData inside musicQueueRenderer. */
+    /** The Music queue renderer's own token for the queue it did not send: reloadContinuationData inside musicQueueRenderer. */
     internal fun musicQueueReload(root: JSONObject): String? {
         val column = root.path("contents", "singleColumnMusicWatchNextResultsRenderer") ?: return null
+        // Only the queue's own subtree: the watch column also carries a comments tab whose reload token is not a queue.
         fun find(node: Any?, depth: Int): String? {
             if (depth > 12) return null
             return when (node) {
@@ -141,7 +142,9 @@ object NativePlaylistNext {
                 else -> null
             }
         }
-        return find(column, 0)
+        val queue = column.path("tabbedRenderer", "watchNextTabbedResultsRenderer")?.optJSONArray("tabs").objects()
+            .mapNotNull { it.path("tabRenderer", "content", "musicQueueRenderer") }
+        return queue.firstNotNullOfOrNull { find(it, 0) }
     }
 
     private fun musicShape(root: JSONObject?): String {
