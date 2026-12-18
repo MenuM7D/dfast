@@ -1716,7 +1716,14 @@ class PlayerActivity : AppCompatActivity() {
                 StartupTrace.mark("play-sent")
                 // debug-only: a real player error two seconds in, so recovery can be proven deterministically. Never in
                 // a release build (FaultInject is BuildConfig.DEBUG), once per process, and named on the row.
-                if (dfast.app.util.FaultInject.take()) {
+                if (dfast.app.util.FaultInject.takeStall()) {
+                    handler.postDelayed({
+                        StartupTrace.mark("injected", "stall")
+                        android.util.Log.d("DFastStartup", "injected stall: the player stops delivering (debug build only)")
+                        activePlayer?.stop() // IDLE: no bytes, no movement, and no player error - the shape of his bug
+                    }, 2_000)
+                }
+                if (dfast.app.util.FaultInject.takeError()) {
                     handler.postDelayed({
                         if (activePlayer?.isPlaying == true) {
                             StartupTrace.mark("injected", "player-error")

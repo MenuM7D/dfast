@@ -10,12 +10,20 @@ import dfast.app.BuildConfig
  * contains it can never be read later as a real defect.
  */
 object FaultInject {
-    private var armed = BuildConfig.DEBUG
+    private var errorArmed = BuildConfig.DEBUG
+    private var stallArmed = BuildConfig.DEBUG
 
-    /** true exactly once per process, and never at all in a release build */
-    fun take(): Boolean {
-        if (!BuildConfig.DEBUG || !armed) return false
-        armed = false
+    /** a real player error, once per process, never in a release build */
+    fun takeError(): Boolean {
+        if (!BuildConfig.DEBUG || !errorArmed) return false
+        errorArmed = false
+        return true
+    }
+
+    /** a real stall - the player stops delivering, which raises no error at all - once per process, debug only */
+    fun takeStall(): Boolean {
+        if (!BuildConfig.DEBUG || !stallArmed) return false
+        stallArmed = false
         return true
     }
 }
