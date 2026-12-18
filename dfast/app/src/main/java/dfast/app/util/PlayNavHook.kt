@@ -12,12 +12,15 @@ object PlayNavHook {
     @Volatile private var owner: Any? = null
     @Volatile private var nextFn: (() -> Boolean)? = null
     @Volatile private var prevFn: (() -> Boolean)? = null
+    @Volatile private var errorFn: ((Player) -> Boolean)? = null
 
     /** true while a player screen is in front: then it runs end-of-song autoplay itself; otherwise the service does */
     @Volatile var screenFront = false
 
-    fun register(o: Any, next: () -> Boolean, prev: () -> Boolean) { owner = o; nextFn = next; prevFn = prev }
-    fun unregister(o: Any) { if (owner === o) { owner = null; nextFn = null; prevFn = null } }
+    fun register(o: Any, next: () -> Boolean, prev: () -> Boolean, error: (Player) -> Boolean = { false }) { owner = o; nextFn = next; prevFn = prev; errorFn = error }
+    fun unregister(o: Any) { if (owner === o) { owner = null; nextFn = null; prevFn = null; errorFn = null } }
+
+    fun ownsError(p: Player): Boolean = screenFront && errorFn?.invoke(p) == true
 
     /** true when the related chain should drive the card: the screen is registered and the service has at most one song */
     fun takes(p: Player?): Boolean = (nextFn != null && (p == null || p.mediaItemCount <= 1)) || PlayChain.owns(p)

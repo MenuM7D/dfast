@@ -58,6 +58,7 @@ class PlaybackService : MediaSessionService() {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 // skip a broken track instead of leaving the notification stuck
                 if (dfast.app.util.PlayQueue.isPending(p.currentMediaItem)) return
+                if (dfast.app.util.PlayNavHook.ownsError(p)) return
                 if (dfast.app.util.PlayQueue.willRecover(p.currentMediaItem)) return
                 if (p.hasNextMediaItem()) { p.seekToNextMediaItem(); p.prepare(); p.play() }
                 else if (dfast.app.util.PlayChain.recover(p)) { /* retry once, then the next song */ }

@@ -49,6 +49,7 @@ object PlayQueue {
     }
 
     private val retried = HashMap<String, Long>()
+    private val replayed = HashMap<String, Long>()
 
     /** True from the moment the user asks the (restored) queue to play until sound really starts, or it fails. Drives the spinner on the pill, bubble and notification. */
     @Volatile var starting = false
@@ -137,10 +138,22 @@ object PlayQueue {
     private fun recover() {
         val p = PlaybackService.player as? ExoPlayer ?: return
         val cur = p.currentMediaItem ?: return
-        if (!willRecover(cur)) return
+        if (PlayNavHook.ownsError(p) || !willRecover(cur)) return
         val id = cur.mediaId
-        retried[id] = System.currentTimeMillis()
         val pos = p.currentPosition
+        val now = System.currentTimeMillis()
+        if (now - (replayed[id] ?: 0L) > 60_000L) {
+            if (replayed.size > 200) replayed.clear()
+            replayed[id] = now
+            mainH.post {
+                if (PlaybackService.player === p && p.currentMediaItem === cur && !PlayNavHook.ownsError(p)) {
+                    android.util.Log.d("DFastStartup", "queue reopen route=reuse")
+                    StreamReplay.at(p, pos)
+                }
+            }
+            return
+        }
+        retried[id] = now
         scope.launch {
             // a video opened on the player screen must stay a video (picture + sound); queue songs are audio
             val video = id == PlaybackService.lastViewer
@@ -151,8 +164,9 @@ object PlayQueue {
                 // because it is the source whose link just failed, and NewPipe answers if yt-dlp has nothing playable.
                 StreamResolver.playable(app, id, !video, true, skipNewPipe = true)
             }
+            if (PlaybackService.player !== p || p.currentMediaItem !== cur) return@launch
             val idx = p.currentMediaItemIndex
-            if (urls.isEmpty() || p.currentMediaItem?.mediaId != id) {
+            if (urls.isEmpty()) {
                 if (p.hasNextMediaItem()) { p.seekToNextMediaItem(); p.prepare(); p.play() }
                 else Toast.makeText(app, app.getString(R.string.o_load_fail_audio), Toast.LENGTH_LONG).show()
                 return@launch

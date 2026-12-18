@@ -29,11 +29,12 @@ class DeadLinkFixTest {
         assertTrue("and the playable path does not wait on one", s.contains("if (urls.isNotEmpty() && !recentlyVerified(urls)) probeLater(urls)"))
     }
 
-    /** The first IO/HTTP error re-resolves immediately, once per video, and the ladder behind it still bounds attempts. */
-    /** The app performs his close-and-reopen itself, silently, from stage 0, and only the budget can stop it. */
-    @Test fun aPlayerErrorReopensTheSongFromStageZeroAndIsBounded() {
+    /** First retry uses the same installed sources. Only a second failure goes back to the resolver. */
+    @Test fun aPlayerErrorReopensTheSameSourceBeforeResolvingAndIsBounded() {
         val s = src("ui/play/PlayerActivity.kt")
-        assertTrue("the error drops that video's links", s.contains("StreamResolver.forget(openedUrl)"))
+        val reopen = s.substringAfter("private fun reopenSilently(").substringBefore("private fun updateSpinner(")
+        assertTrue("the first attempt re-prepares the same timeline", reopen.contains("val reuse = tries == 0") && reopen.contains("StreamReplay.at(p, pos)"))
+        assertTrue("only the fresh branch drops the links", reopen.indexOf("StreamResolver.forgetStreams(url)") > reopen.indexOf("StreamReplay.at(p, pos)"))
         assertTrue("it resets the ladder to the top", s.contains("stage = 0; forceYtdlp = false; progressiveMode = false"))
         assertTrue("and his quality choice survives it", !s.contains("stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0"))
         assertTrue("it keeps the preparing state instead of showing the box", s.contains("retryingNow = true; loadFailed = false"))

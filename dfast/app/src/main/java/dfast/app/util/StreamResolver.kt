@@ -56,6 +56,8 @@ object StreamResolver {
     /** which extractor produced the link being played, per page url, so a failure can blame the right one */
     private val viaMem = ConcurrentHashMap<String, String>()
     fun viaOf(url: String): String = viaMem[url].orEmpty()
+    fun wasNewPipeStream(stream: String?): Boolean = stream != null &&
+        cache.values.any { it.via == "newpipe" && stream in it.urls }
 
     /** URLs that are HLS manifests, so the player builds an HLS media source for them: their paths carry no .m3u8. */
     private val hlsUrls = java.util.Collections.synchronizedSet(HashSet<String>())
@@ -143,6 +145,7 @@ object StreamResolver {
      * five to seven seconds on the emulator, and a recovery that pays it every time is a recovery he can feel.
      */
     fun forgetStreams(url: String) {
+        NewPipeUtil.forgetInfo(url) // the next NewPipe extraction must not reuse its old signed URLs
         viaMem.remove(url)
         for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y)
         cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) }
@@ -252,7 +255,7 @@ object StreamResolver {
         var urls: List<String> = emptyList()
         var via = ""
         var triedYtdlp = false
-        /** set when NewPipe itself came back empty or threw, never when it was merely slower than the race */
+        /** Set only for a NewPipe extractor failure, not empty results or a network error. */
         val npFailed = java.util.concurrent.atomic.AtomicBoolean(false)
         // SoundCloud's own answer, first and in parallel: two small JSON calls give a plain progressive file or an HLS
         // variant, and Media3 plays the variant once the item is marked as HLS. It races the extractors rather than
@@ -271,16 +274,19 @@ object StreamResolver {
         if (knownAgeGated) android.util.Log.d("DFastQuality", "known age-gated video: straight to the account path")
         if (urls.isEmpty() && !progressive && !skipNewPipe && !knownAgeGated && (newPipeForAll || Services.newPipeServes(url))) {
             val np = scope.async {
-                val r = runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier) }.getOrNull()
+                val r = NewPipeUtil(app).getStreamingUrlAndChapters(url, audioOnly, 0, pairAudioTier)
                 // B: NewPipe tells us exactly why it failed. An age gate is the one answer worth keeping: the video is
                 // marked for the account path, so the next play skips this attempt instead of re-learning it.
-                if (r?.exceptionOrNull() is org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException) {
+                if (r.exceptionOrNull() is org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException) {
                     StreamAccount.markNeeded(app, url)
                     android.util.Log.d("DFastQuality", "newpipe: age-restricted, remembered for the account path")
                 }
-                val res = r?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
-                if (res.isEmpty()) npFailed.set(true)
-                res
+                val error = r.exceptionOrNull()
+                if (error is org.schabi.newpipe.extractor.exceptions.ExtractionException &&
+                    generateSequence<Throwable>(error) { it.cause }.none {
+                        it is java.io.IOException || it is java.util.concurrent.TimeoutException || it is kotlinx.coroutines.CancellationException
+                    }) npFailed.set(true)
+                r.getOrNull()?.first.orEmpty().filter { it.isNotBlank() }
             }
             // on a host NewPipe has never answered for inside our patience, do not sit out the wait:
             // start yt-dlp at the same moment and take the first answer, so the fallback costs no extra

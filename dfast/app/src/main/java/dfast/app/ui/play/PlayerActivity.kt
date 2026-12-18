@@ -355,6 +355,7 @@ class PlayerActivity : AppCompatActivity() {
     private val ioRetried = HashSet<String>()
     /** how many times the player's own error may reopen the same song before the failure box is the honest answer */
     private val autoRetries = HashMap<String, Int>()
+    private var stablePlayStarted = 0L
     /** the song a recovery is already running for, so one failure cannot start three of them */
     private var autoRecoveringFor = ""
     /** the stall clock: position at the last tick, and when the buffer and the position both stopped */
@@ -367,8 +368,6 @@ class PlayerActivity : AppCompatActivity() {
     private var wdBuffered = 0L
     private var wdRounds = 0
     private var wdIdle = 0
-    /** the player was found IDLE after the stream was handed over, and re-preparing it once did not help */
-    private var idleReprepared = false
     /** the listener pressed pause themselves: the watchdog must not undo that */
     private var userPaused = false
     /** where the song was when the stream died, so a re-resolved stream continues instead of starting over */
@@ -391,7 +390,7 @@ class PlayerActivity : AppCompatActivity() {
     }
     private val watchdog: Runnable = Runnable {
         val p = PlaybackService.player
-        if (p == null || !isMine(p.currentMediaItem)) return@Runnable
+        if (!inFront() || p == null || !isMine(p.currentMediaItem)) return@Runnable
         if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) return@Runnable
         if (p.isPlaying) { handler.postDelayed(watchdog, 10_000); return@Runnable }
         android.util.Log.d("DFastStartup", "watchdog: state=${p.playbackState} pwr=${p.playWhenReady} buffered=${p.totalBufferedDuration} pos=${p.currentPosition}")
@@ -411,14 +410,6 @@ class PlayerActivity : AppCompatActivity() {
         // playWhenReady true and nothing fed, no error, for as long as the screen was watched.
         if (p.playbackState == androidx.media3.common.Player.STATE_IDLE) {
             if (wdIdle++ < 2) { handler.postDelayed(watchdog, 4_000); return@Runnable }
-            if (!idleReprepared) {
-                idleReprepared = true
-                stalledAt = p.currentPosition // where it died, so the song continues instead of starting over
-                android.util.Log.d("DFastStartup", "watchdog: idle with the song loaded, preparing it again at ${stalledAt}ms")
-                runCatching { p.seekTo(p.currentMediaItemIndex, stalledAt); p.prepare(); p.play() }
-                handler.postDelayed(watchdog, 4_000)
-                return@Runnable
-            }
             stalledAt = p.currentPosition
             android.util.Log.d("DFastStartup", "watchdog: still idle at ${stalledAt}ms, re-resolving")
             // a stall raises no player error, so this is where his symptom is caught: same silent reopen from stage 0,
@@ -429,7 +420,7 @@ class PlayerActivity : AppCompatActivity() {
             giveUp("idle")
             return@Runnable
         }
-        wdIdle = 0; idleReprepared = false
+        wdIdle = 0
         // the judgement is whether BYTES ARRIVE, not whether the position moved: a slow connection that is still
         // filling is left alone, a link that stopped delivering is re-resolved now instead of after 25 seconds
         val b = p.totalBufferedDuration
@@ -495,7 +486,7 @@ class PlayerActivity : AppCompatActivity() {
     private val healthListener = object : androidx.media3.common.Player.Listener {
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             val p = PlaybackService.player ?: return
-            if (!isMine(p.currentMediaItem)) return
+            if (!inFront() || !isMine(p.currentMediaItem)) return
             android.util.Log.d("DFastStartup", "player error ${error.errorCodeName} (attempt $stage)")
             StartupTrace.mark("player-error", error.errorCodeName)
             if (expectedLocalUri != null && !skipLocal) { // the saved file does not play: stream it instead
@@ -503,15 +494,11 @@ class PlayerActivity : AppCompatActivity() {
                 lifecycleScope.launch { startPlayback() }
                 return
             }
-            // What he does by hand, the app now does itself: the moment the player errors on a link, that video's
-            // links are dropped and the whole ladder is walked again from the top, silently, with the preparing state
-            // still on screen. The failure box appears only when the attempt budget is spent, so one dead link is a
-            // two-second recovery instead of a failure he has to fix by closing the screen. Bounded by [MAX_AUTO_RETRIES]
-            // per video so a genuinely unavailable video still lands on the box instead of looping.
-            // a 403/404/410 on a NewPipe link is real evidence against that extractor for this video; a stall, a
-            // timeout or a picture problem is not, and demoting on those is what made one bad minute cost a day
-            if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
-                StreamResolver.viaOf(openedUrl) == "newpipe") StreamResolver.markNewPipeBad(openedUrl)
+            // A stall, timeout or another HTTP status does not condemn NewPipe. Inspect the actual response.
+            val http = generateSequence(error.cause) { it.cause }
+                .filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+            if (http != null && http.responseCode in setOf(403, 404, 410) &&
+                StreamResolver.wasNewPipeStream(p.currentMediaItem?.localConfiguration?.uri?.toString())) StreamResolver.markNewPipeBad(openedUrl)
             if (reopenSilently("player error ${error.errorCodeName}")) return
             // budget spent: this video is not playable here, and now he is told
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
@@ -524,8 +511,12 @@ class PlayerActivity : AppCompatActivity() {
                 // the attempt budget is only cleared after the sound has really kept going: a 300 ms blip must not
                 // reset it, or a dead song could recover for ever
                 val u = openedUrl
-                handler.postDelayed({ if (activePlayer?.isPlaying == true) autoRetries.remove(u) }, 3_000)
-            }
+                val began = android.os.SystemClock.elapsedRealtime()
+                stablePlayStarted = began
+                handler.postDelayed({
+                    if (stablePlayStarted == began && activePlayer?.isPlaying == true && isMine(activePlayer?.currentMediaItem)) autoRetries.remove(u)
+                }, 3_000)
+            } else stablePlayStarted = 0L
         }
         override fun onPlaybackStateChanged(state: Int) {
             val p = PlaybackService.player ?: return
@@ -617,7 +608,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun watchHealth(p: androidx.media3.common.Player) {
         if (healthOn !== p) { healthOn?.removeListener(healthListener); p.addListener(healthListener); healthOn = p }
-        wdBuffered = 0L; wdRounds = 0; wdIdle = 0; stalledAt = 0L; idleReprepared = false
+        wdBuffered = 0L; wdRounds = 0; wdIdle = 0; stalledAt = 0L
         // first look after 8 s: a dead link shows itself as "nothing arriving" long before 25 s, and the whole point
         // is that a listener sees seconds of freeze instead of half a minute
         handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 8_000)
@@ -895,26 +886,50 @@ class PlayerActivity : AppCompatActivity() {
         lifecycleScope.launch { startPlayback() }
     }
 
-    /**
-     * What he does by hand, done by the app: drop this video's streams, walk the ladder again from the top, keep the
-     * preparing state on screen, and keep his quality choice. One at a time per song, and only while the budget lasts;
-     * when it is spent the caller falls through to the failure box.
-     */
+    /** Retry the exact installed source first. Only a second failure spends a fresh lookup. */
     private fun reopenSilently(reason: String): Boolean {
-        if (!openedUrl.startsWith("http") || autoRecoveringFor == openedUrl) return false
-        val tries = autoRetries[openedUrl] ?: 0
+        val p = PlaybackService.player ?: return false
+        val item = p.currentMediaItem ?: return false
+        val url = openedUrl
+        if (!url.startsWith("http") || item.mediaId != url || expectedLocalUri != null) return false
+        if (autoRecoveringFor == url) return true // an already scheduled retry owns this failure
+        val tries = autoRetries[url] ?: 0
         if (tries >= MAX_AUTO_RETRIES) return false
-        autoRecoveringFor = openedUrl
-        reopeningNow = true
-        autoRetries[openedUrl] = tries + 1
-        android.util.Log.d("DFastStartup", "$reason: reopening this song from stage 0 (attempt ${tries + 1})")
-        StartupTrace.mark("reopen", "$reason ${tries + 1}")
-        StreamResolver.forgetStreams(openedUrl)
-        stage = 0; forceYtdlp = false; progressiveMode = false // qChosen is his choice, so it survives the reopen
+        autoRecoveringFor = url
+        autoRetries[url] = tries + 1
+        val pos = p.currentPosition
+        val reuse = tries == 0
+        val route = if (reuse) "reuse" else "fresh"
+        StartupTrace.close("retried", reason)
+        android.util.Log.d("DFastStartup", "$reason: reopen route=$route (attempt ${tries + 1})")
         retryingNow = true; loadFailed = false
         hideFailure(); updateSpinner()
         handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline)
-        lifecycleScope.launch { startPlayback() }
+        handler.post {
+            if (isFinishing || isDestroyed || p !== PlaybackService.player || p.currentMediaItem !== item) {
+                if (autoRecoveringFor == url) autoRecoveringFor = ""
+                return@post
+            }
+            if (reuse) {
+                StartupTrace.begin("reopen-reuse"); StartupTrace.engine(url); StartupTrace.mark("play-sent")
+                if (dfast.app.BuildConfig.DEBUG) item.localConfiguration?.uri?.toString()?.let { link ->
+                    val stream8 = dfast.app.util.PlayTrace.streamId(link)
+                    dfast.app.util.PlayTrace.note("stream8", stream8)
+                    android.util.Log.d("DFastStartup", "reuse-reopen stream8=$stream8")
+                }
+                autoRecoveringFor = "" // the next error may now spend the fresh attempt
+                dfast.app.util.StreamReplay.at(p, pos)
+                handler.postDelayed(watchdog, 8_000)
+            } else {
+                reopeningNow = true
+                StreamResolver.forgetStreams(url)
+                stage = 0; forceYtdlp = false; progressiveMode = false
+                skipLocal = true; seekOnReady = maxOf(seekOnReady, pos)
+                lifecycleScope.launch {
+                    try { startPlayback() } finally { if (autoRecoveringFor == url) autoRecoveringFor = "" }
+                }
+            }
+        }
         return true
     }
 
@@ -1291,7 +1306,9 @@ class PlayerActivity : AppCompatActivity() {
         live.removeAll { it.get() == null || it.get() === this }
         live.forEach { it.get()?.takeIf { o -> !o.isFinishing }?.finish() }
         live.clear(); live.add(java.lang.ref.WeakReference(this))
-        dfast.app.util.PlayNavHook.register(this, { navFromCard(true) }, { navFromCard(false) })
+        dfast.app.util.PlayNavHook.register(this, { navFromCard(true) }, { navFromCard(false) }) { p ->
+            inFront() && healthOn === p && isMine(p.currentMediaItem)
+        }
         dfast.app.util.PlayState.shuffle.listen(stateListener); dfast.app.util.PlayState.repeat.listen(stateListener)
         val i = intent
         ref = MediaRef(i.getStringExtra("url").orEmpty(), i.getStringExtra("title").orEmpty(), i.getStringExtra("author").orEmpty(),
@@ -1744,8 +1761,11 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 loadQualities(); preResolveQualities()
                 // a recovery must not wipe the timeline: it puts this song back in place and leaves the queue alone
-                if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
-                if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "reopen stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
+                if (dfast.app.BuildConfig.DEBUG) {
+                    val stream8 = dfast.app.util.PlayTrace.streamId(urls[0])
+                    dfast.app.util.PlayTrace.note("stream8", stream8)
+                    android.util.Log.d("DFastStartup", "${if (reopeningNow) "fresh-reopen" else "open"} stream8=$stream8")
+                }
                 PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true,
                     fresh = !intent.getBooleanExtra("chain", false) && !reopeningNow)
                 var tries = 0
@@ -1983,6 +2003,7 @@ class PlayerActivity : AppCompatActivity() {
         recreateFavIcon(PlayStore.isFavorite(this, ref.url))
         autoSwitch?.setOn(autoplayOn())
         handler.removeCallbacks(tick); handler.postDelayed(tick, 1500)
+        healthOn?.takeIf { isMine(it.currentMediaItem) }?.let { watchHealth(it) }
     }
 
     override fun onStop() {
@@ -1993,6 +2014,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!isChangingConfigurations && ownPlayer == null && !audioOnly && !bgVideoOff && PlaybackService.player?.currentMediaItem != null &&
             live.none { it.get() != null && it.get() !== this }) { bgVideoOff = true; setVideoTrack(true) }
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(watchdog)
         releaseHold()
         cancelNext()
         ownPlayer?.pause()
