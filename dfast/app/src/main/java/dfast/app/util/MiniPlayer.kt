@@ -270,6 +270,12 @@ class MiniPlayer(private val activity: Activity) {
         if (cur + 1 < p.mediaItemCount) {
             sheetList.addView(header(activity.getString(R.string.o_up_next) + " · " + (p.mediaItemCount - cur - 1)))
             for (i in cur + 1 until p.mediaItemCount) sheetList.addView(queueRow(p, i, false))
+        } else if (provenance.isNotBlank()) {
+            val next = PlayChain.autoplayUpcoming(p.currentMediaItem?.mediaId.orEmpty())
+            sheetList.addView(header(activity.getString(R.string.o_up_next) + " · " + provenance))
+            (next.map { it.title }.ifEmpty { listOf(activity.getString(R.string.o_autoplay_native_next)) }).forEach {
+                sheetList.addView(TextView(activity).apply { text = it; textSize = 14f; setTextColor(Color.WHITE); setPadding(dp(4), dp(7), dp(4), dp(7)) })
+            }
         }
     }
 

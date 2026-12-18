@@ -11,6 +11,7 @@ package dfast.app.util
  */
 object PlaySource {
     const val PLAYLIST = "pl"
+    const val AUTOPLAY = "native_autoplay"
     const val SONGS = "songs"
     const val MIXES = "mixes"
     const val SAME = "same"

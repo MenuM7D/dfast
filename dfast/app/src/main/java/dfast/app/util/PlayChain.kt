@@ -35,12 +35,19 @@ object PlayChain {
     // Only the actual end and the separate Autoplay lane use the native provider. Middle-of-list Next is unchanged.
     private fun nativeMode(base: MediaRef): Boolean {
         val spec = nativePlaylist ?: return false
-        if (base.url in autoplayIds) return true
+        if (base.url in autoplayIds) return source == PlaySource.AUTOPLAY
         val inPlaylist = source == PlaySource.PLAYLIST || (plContext && queue.size == 1 && source == PlaySource.defaultFor(audio))
         return inPlaylist && !shuffle && spec.id.isNotEmpty() && queue.indexOfFirst { it.url == base.url }.let { it >= 0 && it == queue.lastIndex }
     }
 
     fun atNativeTail(p: Player?): Boolean = owns(p) && cur?.let(::nativeMode) == true
+
+    fun autoplayUpcoming(url: String): List<MediaRef> {
+        if (nativePlaylist?.music != true || cur?.url != url || url !in autoplayIds || source != PlaySource.AUTOPLAY) return emptyList()
+        val rows = mixPage?.rows.orEmpty()
+        val index = rows.indexOfFirst { it.url == url }
+        return if (index >= 0) rows.drop(index + 1).take(5) else emptyList()
+    }
 
     private suspend fun nativeResult(base: MediaRef): NativePlaylistNext.Result {
         val spec = nativePlaylist ?: return NativePlaylistNext.Result.Unavailable
@@ -253,9 +260,12 @@ object PlayChain {
                     autoplayIds.add(tt.url)
                     nativePreview = null
                 }
+                val fromAutoplay = native != null || (!forward && nativePlaylist != null && tt.url in autoplayIds)
+                if (fromAutoplay) source = PlaySource.AUTOPLAY
+                else if (source == PlaySource.AUTOPLAY || (!forward && base.url in autoplayIds && queue.any { it.url == tt.url }))
+                    source = if (queue.any { it.url == tt.url }) PlaySource.PLAYLIST else PlaySource.defaultFor(audio)
                 cur = tt; mediaId = tt.url; pool = emptyList()
-                PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true,
-                    autoplay = nativePlaylist != null && tt.url in autoplayIds)
+                PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true, autoplay = fromAutoplay)
                 // Developer mode: how long this Next took to reach the switch, and what was ready
                 if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false))
                     android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"} | prep ahead: ${if (audio || !PlayNavHook.screenFront) "on" else "off (video on screen)"}", android.widget.Toast.LENGTH_SHORT).show()

@@ -91,6 +91,7 @@ class PlayerActivity : AppCompatActivity() {
     private var userAudio = false
     private var plContext = false
     private var nativePlaylist: dfast.app.util.NativePlaylistNext.Playlist? = null
+    private var showingAutoplayItem = false
     private var source = dfast.app.util.PlaySource.SONGS
     private fun playlistUsable() = dfast.app.util.PlaySource.playlistUsable(plContext, queueRefs.size, queueRefs.any { it.url == ref.url })
     // shuffle and repeat are one app-wide state (PlayState): a new screen, the media card, the widget and the headset all see the same value
@@ -1009,6 +1010,11 @@ class PlayerActivity : AppCompatActivity() {
         metaTv.text = listOf(artist, md.subtitle?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
         if (art != shownArt) { shownArt = art; disc.setThumb(art) }
         if (item.mediaId.startsWith("http") && item.mediaId != ref.url) {
+            val wasAutoplay = showingAutoplayItem
+            showingAutoplayItem = nativePlaylist != null && !md.subtitle.isNullOrBlank()
+            if (showingAutoplayItem) source = dfast.app.util.PlaySource.AUTOPLAY
+            else if (wasAutoplay && queueRefs.any { it.url == item.mediaId }) source = dfast.app.util.PlaySource.PLAYLIST
+            else if (source == dfast.app.util.PlaySource.AUTOPLAY) source = dfast.app.util.PlaySource.defaultFor(userAudio)
             ref = ref.copy(url = item.mediaId, title = title.ifBlank { ref.title }, author = artist, thumb = art, duration = "")
             recreateFavIcon(PlayStore.isFavorite(this, ref.url))
             refreshRelated(ref.url)
@@ -1860,7 +1866,7 @@ class PlayerActivity : AppCompatActivity() {
         val songs = feed?.songs.orEmpty().map { toRef(it) }
         val mixes = feed?.mixes.orEmpty().map { toRef(it) }
         val native = songs.isNotEmpty() || mixes.isNotEmpty()
-        if (pool.isEmpty() && !native && !playlistUsable()) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
+        if (pool.isEmpty() && !native && !playlistUsable() && !showingAutoplayItem) { box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) }); return }
         if (pool.isNotEmpty()) { relatedPool = pool; publishChain() }
         val dl: Set<String> = withContext(Dispatchers.IO) {
             runCatching { DBManager.getInstance(this@PlayerActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
@@ -1881,6 +1887,7 @@ class PlayerActivity : AppCompatActivity() {
         val modeDefault = if (native) (if (userAudio && songs.isNotEmpty() || mixes.isEmpty()) "songs" else "mixes") else "all"
         // the chip in use: the playlist when the song came from one, else the one carried from the previous song of this session, else the mode's own default (as before)
         var mode = when {
+            source == dfast.app.util.PlaySource.AUTOPLAY && showingAutoplayItem -> dfast.app.util.PlaySource.AUTOPLAY
             source == dfast.app.util.PlaySource.PLAYLIST && plOk -> dfast.app.util.PlaySource.PLAYLIST
             native && source == "same" && sameCh.isNotEmpty() -> "same"
             native && source == "songs" && songs.isNotEmpty() -> "songs"
@@ -1892,6 +1899,14 @@ class PlayerActivity : AppCompatActivity() {
         fun fill() {
             rows.removeAllViews()
             if (mode == dfast.app.util.PlaySource.PLAYLIST) { queueRefs.forEach { rows.addView(relatedRow(it, dl, true)) }; return }
+            if (mode == dfast.app.util.PlaySource.AUTOPLAY) {
+                val upcoming = dfast.app.util.PlayChain.autoplayUpcoming(ref.url)
+                val labels = if (upcoming.isEmpty()) listOf(getString(R.string.o_autoplay_native_next)) else upcoming.map { it.title }
+                labels.forEach { title -> rows.addView(TextView(this).apply {
+                    text = title; textSize = 13f; setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(6), dp(16), dp(6))
+                }) }
+                return
+            }
             val shown = when (mode) { "songs" -> songs; "mixes" -> mixes; "same" -> sameCh; "other" -> otherCh; else -> pool }
             shown.forEach { rows.addView(relatedRow(it, dl)) }
         }
@@ -1899,8 +1914,12 @@ class PlayerActivity : AppCompatActivity() {
             listOfNotNull(if (songs.isNotEmpty()) "songs" to getString(R.string.o_songs) else null, if (mixes.isNotEmpty()) "mixes" to getString(R.string.o_rel_mixes) else null, if (sameCh.isNotEmpty()) "same" to getString(R.string.o_rel_same) else null)
         else if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)) else emptyList()
         // the playlist chip is the first chip only while the song came from a playlist or album (hidden otherwise: a normal open looks exactly as before)
-        val allSpecs: List<Pair<String, String>> = if (plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs
-        if (allSpecs.size > 1 || plOk) { // a lone playlist chip (offline playlist) still shows
+        val allSpecs: List<Pair<String, String>> = when {
+            plOk -> listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs
+            showingAutoplayItem -> listOf(dfast.app.util.PlaySource.AUTOPLAY to getString(R.string.o_autoplay)) + specs
+            else -> specs
+        }
+        if (allSpecs.size > 1 || plOk || showingAutoplayItem) { // a lone playlist chip (offline playlist) still shows
             val chipsRow = LinearLayout(this).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }
             fun paint() {
                 chipsRow.removeAllViews()
@@ -1947,7 +1966,10 @@ class PlayerActivity : AppCompatActivity() {
         row.setOnClickListener {
             history.push(ref)
             // a row of the playlist continues the playlist from that row; a row of any other list is his own choice to leave it: a new radio in the same mode
-            startActivity(navIntent(r.copy(audio = userAudio), queueRefs).putExtra("pl", fromPlaylist && plContext).putExtra("src", if (fromPlaylist) dfast.app.util.PlaySource.PLAYLIST else ""))
+            startActivity(navIntent(r.copy(audio = userAudio), queueRefs).putExtra("pl", fromPlaylist && plContext)
+                .putExtra("src", if (fromPlaylist) dfast.app.util.PlaySource.PLAYLIST else "").apply {
+                    if (!fromPlaylist) removeExtra("native_playlist_id")
+                })
             finish()
         }
         return row

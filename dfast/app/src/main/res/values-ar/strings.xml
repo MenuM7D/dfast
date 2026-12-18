@@ -1079,4 +1079,5 @@
     <string name="o_autoplay_empty">لا توجد اقتراحات أخرى للتشغيل التلقائي.</string>
     <string name="o_playlist_more_unloaded">تتوفر عناصر أخرى في قائمة التشغيل. افتح القائمة مرة أخرى لتحميلها.</string>
     <string name="o_autoplay_retry">تعذّر تحميل التشغيل التلقائي. اضغط على التالي للمحاولة مجددًا.</string>
+    <string name="o_autoplay_native_next">يختار يوتيوب ما يتم تشغيله بعد ذلك.</string>
 </resources>
