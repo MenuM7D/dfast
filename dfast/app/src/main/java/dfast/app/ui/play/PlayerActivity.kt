@@ -225,7 +225,11 @@ class PlayerActivity : AppCompatActivity() {
                 // The service sent no Autoplay queue for this song: keep going on the ordinary Related chain below,
                 // exactly as before this feature, and do not label it Autoplay.
             }
-            val n = queueNext() ?: computePick() ?: return@launch // inside a playlist the song that follows it in the list (same rule as the Next button); elsewhere unchanged
+            val n = queueNext() ?: computePick() ?: run {
+                // the service had nothing and the list after this song has nothing: say so, do not go quiet
+                if (nativeTailHere()) dfast.app.util.PlayChain.reportTailUnavailable()
+                return@launch
+            } // inside a playlist the song that follows it in the list (same rule as the Next button); elsewhere unchanged
             if (suggestOnly) { if (inFront() && endedNow()) showNextCard(n); return@launch }
             if (audioOnly) { if (stillEnded()) openAuto(n); return@launch } // audio mode: straight to the next one, no wait
             showNextCard(n)

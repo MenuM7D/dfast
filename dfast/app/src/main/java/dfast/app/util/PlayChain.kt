@@ -100,6 +100,13 @@ object PlayChain {
         return nativeCandidate(base, result).also { if (feedback && it == null) app?.let { nativeProblem(it, result) } }
     }
 
+    /** The service sent no queue and the app's own chain has nothing either: the player says so instead of going quiet. */
+    fun reportTailUnavailable() {
+        val url = cur?.url ?: return
+        nativeFailure = url to dfast.app.R.string.o_autoplay_retry
+        app?.let { android.widget.Toast.makeText(it, it.getString(dfast.app.R.string.o_autoplay_retry), android.widget.Toast.LENGTH_SHORT).show() }
+    }
+
     private fun clearNative() { nativePlaylist = null; autoplayIds.clear(); mixPage = null; nativePreview = null; nativeFailure = null; nativeTicket = null }
 
     private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
@@ -271,7 +278,11 @@ object PlayChain {
                 if (target == null || urls.isEmpty()) {
                     target?.let { markFailed(it.url) }
                     NavGate.settle(t)
-                    if (NavGate.isLatest(t)) withContext(Dispatchers.Main) { android.widget.Toast.makeText(ctx, ctx.getString(dfast.app.R.string.o_no_related), android.widget.Toast.LENGTH_SHORT).show() }
+                    // nothing to play at all: say what happened on the player. A silent stop reads as a freeze.
+                    if (NavGate.isLatest(t)) {
+                        if (fellBack) nativeProblem(ctx, NativePlaylistNext.Result.Unavailable)
+                        else withContext(Dispatchers.Main) { android.widget.Toast.makeText(ctx, ctx.getString(dfast.app.R.string.o_no_related), android.widget.Toast.LENGTH_SHORT).show() }
+                    }
                     return@launch
                 }
                 if (!NavGate.isLatest(t)) return@launch // a later tap took over
