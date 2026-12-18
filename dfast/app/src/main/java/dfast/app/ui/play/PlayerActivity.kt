@@ -848,6 +848,7 @@ class PlayerActivity : AppCompatActivity() {
             seekOnReady = now; frameRendered = false
             // debug only: which stream link this open was given, so two opens of one song can be compared in runs.csv
             if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
+            if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "open stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
             PlaybackService.playStream(this@PlayerActivity, urls, ref.title, ref.author, ref.thumb, openedUrl, viewer = true, startMs = now)
             PlaybackService.player?.let { watchHealth(it) }
             updateSpinner()
@@ -1744,6 +1745,7 @@ class PlayerActivity : AppCompatActivity() {
                 loadQualities(); preResolveQualities()
                 // a recovery must not wipe the timeline: it puts this song back in place and leaves the queue alone
                 if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
+                if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "reopen stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
                 PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true,
                     fresh = !intent.getBooleanExtra("chain", false) && !reopeningNow)
                 var tries = 0
