@@ -357,6 +357,10 @@ class PlayerActivity : AppCompatActivity() {
     private val autoRetries = HashMap<String, Int>()
     /** the song a recovery is already running for, so one failure cannot start three of them */
     private var autoRecoveringFor = ""
+    /** the stall clock: position at the last tick, and when the buffer and the position both stopped */
+    private var wdPos = 0L
+    private var wdStallFrom = 0L
+    private val STALL_MS = 6_000L
     private val MAX_AUTO_RETRIES = 2
     private var progressiveMode = false
     private var lastReason = ""
@@ -430,6 +434,19 @@ class PlayerActivity : AppCompatActivity() {
             handler.postDelayed(watchdog, 4_000)
             return@Runnable
         }
+        // A stall raises no player error at all: his symptom is the disc spinning with nothing happening, so waiting for
+        // onPlayerError would never fire for the case that matters. Six seconds with no buffer at all AND no movement of
+        // the position is treated as a failure and the same silent reopen runs. A slow-but-working stream is not
+        // touched: it either has bytes buffered or its position is moving, and either one resets this clock.
+        val now = SystemClock.elapsedRealtime()
+        if (b == 0L && p.currentPosition == wdPos) {
+            if (wdStallFrom == 0L) wdStallFrom = now
+            val stalledFor = now - wdStallFrom
+            if (stalledFor >= STALL_MS) {
+                wdStallFrom = 0L
+                if (reopenSilently("stall ${stalledFor}ms buffered=0")) return@Runnable
+            }
+        } else { wdStallFrom = 0L; wdPos = p.currentPosition }
         // nothing is arriving is detected by the second tick in updateSpinner, which says it on screen
         if (wdRounds++ < 3) {
             android.util.Log.d("DFastStartup", "watchdog: nothing arriving (buffered ${b}ms), waiting")
@@ -489,21 +506,7 @@ class PlayerActivity : AppCompatActivity() {
             // still on screen. The failure box appears only when the attempt budget is spent, so one dead link is a
             // two-second recovery instead of a failure he has to fix by closing the screen. Bounded by [MAX_AUTO_RETRIES]
             // per video so a genuinely unavailable video still lands on the box instead of looping.
-            val tries = autoRetries[openedUrl] ?: 0
-            // single flight: the error listener, the watchdog and the chain cannot all reopen the same song at once
-            if (autoRecoveringFor == openedUrl) return
-            if (openedUrl.startsWith("http") && tries < MAX_AUTO_RETRIES) {
-                autoRecoveringFor = openedUrl
-                autoRetries[openedUrl] = tries + 1
-                android.util.Log.d("DFastStartup", "player error ${error.errorCodeName}: reopening this song from stage 0 (attempt ${tries + 1})")
-                StreamResolver.forgetStreams(openedUrl)
-                stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0
-                retryingNow = true; loadFailed = false
-                hideFailure(); updateSpinner()
-                handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline)
-                lifecycleScope.launch { startPlayback() }
-                return
-            }
+            if (reopenSilently("player error ${error.errorCodeName}")) return
             // budget spent: this video is not playable here, and now he is told
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
@@ -883,6 +886,28 @@ class PlayerActivity : AppCompatActivity() {
         updateSpinner()
         handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, if (stage >= 3) 35_000 else 20_000) // the full fresh attempt gets the time a first open gets
         lifecycleScope.launch { startPlayback() }
+    }
+
+    /**
+     * What he does by hand, done by the app: drop this video's streams, walk the ladder again from the top, keep the
+     * preparing state on screen, and keep his quality choice. One at a time per song, and only while the budget lasts;
+     * when it is spent the caller falls through to the failure box.
+     */
+    private fun reopenSilently(reason: String): Boolean {
+        if (!openedUrl.startsWith("http") || autoRecoveringFor == openedUrl) return false
+        val tries = autoRetries[openedUrl] ?: 0
+        if (tries >= MAX_AUTO_RETRIES) return false
+        autoRecoveringFor = openedUrl
+        autoRetries[openedUrl] = tries + 1
+        android.util.Log.d("DFastStartup", "$reason: reopening this song from stage 0 (attempt ${tries + 1})")
+        StartupTrace.mark("reopen", "$reason ${tries + 1}")
+        StreamResolver.forgetStreams(openedUrl)
+        stage = 0; forceYtdlp = false; progressiveMode = false // qChosen is his choice, so it survives the reopen
+        retryingNow = true; loadFailed = false
+        hideFailure(); updateSpinner()
+        handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline)
+        lifecycleScope.launch { startPlayback() }
+        return true
     }
 
     private fun updateSpinner() {
