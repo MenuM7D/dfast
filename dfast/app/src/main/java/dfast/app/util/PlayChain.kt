@@ -236,24 +236,24 @@ object PlayChain {
                 val ctx = app ?: return@launch
                 val pickPrepared = forward && (isQueueNext(base) || prepared(base, true) != null)
                 if (atNativeTail) TailDebug.d("handoff begin music=${nativePlaylist?.music == true}")
-                val native = if (atNativeTail) nativeResult(base) else null
-                if (native != null) TailDebug.d("metadata=${native.javaClass.simpleName}")
+                val answer = if (atNativeTail) nativeResult(base) else null
+                if (answer != null) TailDebug.d("metadata=${answer.javaClass.simpleName}")
                 if (!NavGate.isLatest(t)) return@launch
-                // The service did not hand us its Autoplay queue for this song. Keep the playlist going on the app's own
-                // Related chain, exactly as an ordinary Next does, and never call that Autoplay. The message is only for
+                // The service did not hand us its Autoplay queue for this song: keep the playlist going on the app's own
+                // Related chain, exactly as an ordinary Next does, and never label that Autoplay. The message is only for
                 // the case where nothing at all can be played.
-                val fellBack = native == NativePlaylistNext.Result.Unavailable
+                val fellBack = answer == NativePlaylistNext.Result.Unavailable
                 if (fellBack) TailDebug.d("fallback=related")
-                val useNative = native != null && !fellBack
-                var target: MediaRef? = if (!useNative) pickFor(base, forward) else nativeCandidate(base, native)
+                val native = if (fellBack) null else answer
+                var target: MediaRef? = if (native == null) pickFor(base, forward) else nativeCandidate(base, native)
                 val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
                 var urls = target?.let {
-                    if (!useNative) resolveUrls(ctx, it.url)
+                    if (native == null) resolveUrls(ctx, it.url)
                     else withTimeoutOrNull(45_000) { resolveUrls(ctx, it.url, audio = audio) }.orEmpty().also { urls ->
                         TailDebug.d("stream=${if (urls.isEmpty()) "unavailable" else "ready"}")
                     }
                 }.orEmpty()
-                if (useNative && (target == null || urls.isEmpty())) {
+                if (native != null && (target == null || urls.isEmpty())) {
                     if (target != null) nativePreview = null
                     NavGate.settle(t)
                     if (NavGate.isLatest(t)) nativeProblem(ctx, if (target == null) native else NativePlaylistNext.Result.Unavailable)
@@ -278,13 +278,13 @@ object PlayChain {
                 NavGate.pending = target
                 if (forward) PlayerActivity.history.push(base)
                 val tt = target.copy(audio = audio)
-                if (useNative && native is NativePlaylistNext.Result.Page) {
+                if (native is NativePlaylistNext.Result.Page) {
                     val previous = mixPage
                     mixPage = native.copy(rows = (previous?.rows.orEmpty() + native.rows).distinctBy { it.url }.takeLast(500))
                     autoplayIds.add(tt.url)
                     nativePreview = null
                 }
-                val fromAutoplay = useNative || (!forward && nativePlaylist != null && tt.url in autoplayIds)
+                val fromAutoplay = native != null || (!forward && nativePlaylist != null && tt.url in autoplayIds)
                 if (fromAutoplay) source = PlaySource.AUTOPLAY
                 else if (source == PlaySource.AUTOPLAY || (!forward && base.url in autoplayIds && queue.any { it.url == tt.url }))
                     source = if (queue.any { it.url == tt.url }) PlaySource.PLAYLIST else PlaySource.defaultFor(audio)
