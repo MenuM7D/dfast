@@ -25,7 +25,7 @@ This is the real answer behind the whole thread. Facts, all from 18 Dec:
 
 - The device's response to the watch-next request for the last track of an album playlist is a single-column Music payload that contains `musicQueueRenderer` with **only** `musicQueueConfig` and `musicQueueHeaderRenderer`. There is no `content.playlistPanelRenderer` and no queue reload token inside that renderer.
 - The same request from a Linux workspace against the real service returns the panel **and** its AutoMix seed (`automixPreviewVideoRenderer`), for both test seeds, at the first index and at the real last index, with no visitor data and with visitor data, and with and without `enablePersistentPlaylistPanel` / `tunerSettingValue` / `watchEndpointMusicSupportedConfigs`. So the request body, client name (`WEB_REMIX 1.20250120.01.00`), headers and `isAudioOnly` are **not** the difference.
-- Therefore something about the device's client identity (network/region, or the way the service treats that session) decides the shape. Not yet identified. Next probe: compare the two environments' response `responseContext` (`visitorData`, `serviceTrackingParams`, region) for the identical body, then try the same body with the device's visitor value and with an explicit `gl` from the device's region.
+- What is left, after every request-side difference was excluded: the transport, not the body. The app uses `HttpURLConnection` (HTTP/1.1, no cookies, Java TLS fingerprint), the workspace probes used Python's default stack, and the two run from different networks. The next probe is to capture the device response's `responseContext` once (debug-only) and compare its region and `serviceTrackingParams` with the workspace's, then to replay the identical body through a browser-grade client from the device's network.
 
 ### Routes ruled out today, with the evidence
 
@@ -33,7 +33,8 @@ This is the real answer behind the whole thread. Facts, all from 18 Dec:
 2. **The comments tab's reload token.** `reloadContinuationData` in that response belongs to the comments tab; following it returns `reloadContinuationItemsCommand` with comment threads. Refused by code and by a test (`aCommentsTokenIsNeverTheQueue` behaviour in `NativePlaylistNextTest`).
 3. **The queue renderer's own reload token.** The scoped lookup exists (`musicQueueReload`), but on the device that renderer carries no token at all, so there is nothing to follow.
 4. **Request fields that ytmusicapi sets.** `enablePersistentPlaylistPanel`, `tunerSettingValue=AUTOMIX_SETTING_NORMAL` and `watchEndpointMusicSupportedConfigs.watchEndpointMusicConfig.hasPersistentPlaylistPanel` were tested against the real service: they changed nothing (panel present either way in the workspace). Not a fix, not the cause.
-5. **Falling back to the playlist's own rows.** Implemented; it keeps a playlist playing when there is a next row, but at the last track it has nothing, which is why item 1 exists.
+5. **Locale, region, client version, cross-host visitor.** `hl=ar`, `gl=EG`, an older and a newer `WEB_REMIX` client version, and a `visitorData` taken from a `www.youtube.com` WEB response (the app shares one visitor across both hosts) were all tested against the real service: every one still returned the panel and its AutoMix seed, with the same `musicQueueRenderer` keys. So none of those is the trigger either.
+6. **Falling back to the playlist's own rows.** Implemented; it keeps a playlist playing when there is a next row, but at the last track it has nothing, which is why item 1 exists.
 
 ### Code map
 
