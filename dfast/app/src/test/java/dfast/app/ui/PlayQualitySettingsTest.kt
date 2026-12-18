@@ -43,7 +43,7 @@ class PlayQualitySettingsTest {
     @Test fun videoDefaultAppliesOnlyToTheFirstOpenAndFallsBackToTheNormalPick() {
         val p = t("java/dfast/app/ui/play/PlayerActivity.kt")
         assertTrue(p.contains("qCap > 0 && !audioOnly && stage == 0 && !forceYtdlp && qChosen == 0 && ref.url.isYoutubeURL()"))
-        assertTrue(p.contains("defaultQ.takeIf { it.isNotEmpty() } ?: (("))
+        assertTrue(p.contains("defaultQ.takeIf { it.isNotEmpty() } ?: stored.takeIf { it.isNotEmpty() }"))
     }
     @Test fun cacheKeepsTheChosenSongQualityApart() {
         val r = t("java/dfast/app/util/StreamResolver.kt")

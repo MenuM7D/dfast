@@ -114,7 +114,7 @@ object PlayChain {
                 n = (if (i == 0) pickNext(x) else pickNext(x, mem, durOf(x))) ?: return
                 if (!seen.add(n.url)) return
             }
-            val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(ctx, n.url, false, false) }.getOrDefault(emptyList()) }
+            val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.playable(ctx, n.url, false, false) }.getOrDefault(emptyList()) }
             if (urls.none { it.isNotBlank() }) return
             NextPrefetch.store(x.url, n, sh, stamp)
             // A/B (2026-12-09): the warm is off while the stall count is measured - see StreamWarm.WARM_NEXT
@@ -185,7 +185,7 @@ object PlayChain {
     }
 
     private suspend fun resolveUrls(ctx: Context, url: String): List<String> =
-        try { StreamResolver.resolve(ctx, url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
+        try { StreamResolver.playable(ctx, url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
 
     private suspend fun pickFor(base: MediaRef, forward: Boolean): MediaRef? =
         if (forward) (if (isQueueNext(base)) pickNext(base) else (prepared(base, true) ?: pickNext(base)))
@@ -204,7 +204,7 @@ object PlayChain {
         scope.launch {
             if (retried.add(c.url)) {
                 StreamResolver.forget(c.url)
-                val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.resolve(ctx, c.url, false, false, skipNewPipe = true) }.getOrDefault(emptyList()) }.filter { it.isNotBlank() }
+                val urls = withContext(Dispatchers.IO) { runCatching { StreamResolver.playable(ctx, c.url, false, false, skipNewPipe = true) }.getOrDefault(emptyList()) }.filter { it.isNotBlank() }
                     .ifEmpty { resolveUrls(ctx, c.url) }
                 if (urls.isNotEmpty()) { PlaybackService.playStream(ctx, urls, c.title, c.author, c.thumb, c.url, viewer = true, startMs = pos); return@launch }
             }
