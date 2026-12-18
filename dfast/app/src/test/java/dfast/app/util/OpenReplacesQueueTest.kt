@@ -22,7 +22,10 @@ class OpenReplacesQueueTest {
     @Test fun onlyTheFirstOpenOfAScreenIsFresh() {
         val a = src("ui/play/PlayerActivity.kt")
         assertEquals(1, Regex("\\bfresh = ").findAll(a).count())
-        assertTrue(a.contains("ref.url, viewer = true, fresh = !intent.getBooleanExtra(\"chain\", false))"))
+        assertTrue(a.contains("ref.url, viewer = true,"))
+        // a silent recovery is a reopen of the same song, not a new session: it replaces the item in place so the
+        // queue and the index behind it survive. That is the one non-fresh path this guard now allows.
+        assertTrue(a.contains("fresh = !intent.getBooleanExtra(\"chain\", false) && !reopeningNow)"))
         // retries and quality switches (same song, a position to keep) and the chain's own Next never ask for a fresh session
         assertTrue(!Regex("\\bfresh = |s_fresh").containsMatchIn(src("util/PlayChain.kt")))
     }
