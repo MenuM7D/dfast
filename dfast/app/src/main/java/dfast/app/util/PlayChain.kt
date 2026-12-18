@@ -221,19 +221,21 @@ object PlayChain {
      * already in the disk cache when it was prepared ahead).
      */
     private fun go(forward: Boolean) {
+        val base = NavGate.pending ?: cur ?: return
+        val atNativeTail = forward && nativeMode(base)
+        if (atNativeTail && nativeTicket?.second == base.url) return
         val t = NavGate.begin()
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val base = NavGate.pending ?: cur ?: return
+        if (atNativeTail) {
+            // Media3 can deliver READY-with-end-hold and ENDED for one item before the coroutine starts.
+            nativeTicket = t to base.url
+            nativeFailure = null
+        }
         scope.launch {
             try {
                 val ctx = app ?: return@launch
                 val pickPrepared = forward && (isQueueNext(base) || prepared(base, true) != null)
-                val atNativeTail = forward && nativeMode(base)
-                if (atNativeTail) {
-                    nativeFailure = null
-                    nativeTicket = t to base.url
-                    android.util.Log.d("DFastNativeTail", "handoff begin music=${nativePlaylist?.music == true}")
-                }
+                if (atNativeTail) android.util.Log.d("DFastNativeTail", "handoff begin music=${nativePlaylist?.music == true}")
                 val native = if (atNativeTail) nativeResult(base) else null
                 if (native != null) android.util.Log.d("DFastNativeTail", "metadata=${native.javaClass.simpleName}")
                 if (!NavGate.isLatest(t)) return@launch

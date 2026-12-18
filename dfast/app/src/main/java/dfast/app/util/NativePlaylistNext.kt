@@ -22,8 +22,8 @@ object NativePlaylistNext {
     }
     private val videoId = Regex("[A-Za-z0-9_-]{11}")
     val listId = Regex("[A-Za-z0-9_-]{2,100}")
-    private fun web(body: JSONObject) = YtRelatedFeed.post(WEB, body, "WEB", "2.20250120.01.00", timeoutMs = 4000)
-    private fun music(body: JSONObject) = YtRelatedFeed.post(MUSIC, body, "WEB_REMIX", "1.20250120.01.00", timeoutMs = 4000)
+    private fun web(body: JSONObject) = YtRelatedFeed.post(WEB, body, "WEB", "2.20250120.01.00", timeoutMs = 4000, reuseVisitor = false)
+    private fun music(body: JSONObject) = YtRelatedFeed.post(MUSIC, body, "WEB_REMIX", "1.20250120.01.00", timeoutMs = 4000, reuseVisitor = false)
     private fun JSONObject.path(vararg keys: String): JSONObject? = keys.fold(this as JSONObject?) { v, k -> v?.optJSONObject(k) }
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
@@ -32,7 +32,13 @@ object NativePlaylistNext {
         val body = JSONObject().put("playlistId", playlist.id).put("videoId", current).put("index", index)
         if (!playlist.music) return web(body)?.let { parseWeb(it, playlist.id, current) } ?: Result.Unavailable
         val root = music(body.put("isAudioOnly", true)) ?: return unavailable("music-playlist-request")
-        val panel = musicPanel(root) ?: return unavailable("music-playlist-panel")
+        val panel = musicPanel(root) ?: run {
+            // Shape and status only: never persist visit tokens, headers, names, URLs or response contents.
+            val cols = root.optJSONObject("contents")
+            val status = root.path("playabilityStatus")?.optString("status")?.takeIf { it.matches(Regex("[A-Z_]{2,40}")) }.orEmpty()
+            android.util.Log.d("DFastNativeTail", "music reply contents=${cols != null} singleColumn=${cols?.has("singleColumnMusicWatchNextResultsRenderer") == true} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status")
+            return unavailable("music-playlist-panel")
+        }
         if (panel.optString("playlistId") != playlist.id || root.path("currentVideoEndpoint", "watchEndpoint")?.optString("videoId") != current)
             return unavailable("music-playlist-identity")
         if (panel.optJSONArray("continuations")?.length()?.let { it > 0 } == true) return Result.MorePlaylist

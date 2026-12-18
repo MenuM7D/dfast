@@ -86,10 +86,10 @@ object YtRelatedFeed {
         return out
     }
 
-    internal fun post(host: String, body: JSONObject, client: String, ver: String, timeoutMs: Int? = null): JSONObject? = try {
+    internal fun post(host: String, body: JSONObject, client: String, ver: String, timeoutMs: Int? = null, reuseVisitor: Boolean = true): JSONObject? = try {
         val origin = "https://$host"
         val cl = JSONObject().put("clientName", client).put("clientVersion", ver).put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })
-        if (visitor.isNotEmpty()) cl.put("visitorData", visitor)
+        if (reuseVisitor && visitor.isNotEmpty()) cl.put("visitorData", visitor)
         body.put("context", JSONObject().put("client", cl))
         val conn = java.net.URL("$origin/youtubei/v1/next?prettyPrint=false").openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = timeoutMs ?: 8000; conn.readTimeout = timeoutMs ?: 10000
@@ -97,7 +97,7 @@ object YtRelatedFeed {
         conn.setRequestProperty("Origin", origin)
         conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()).also { r -> if (visitor.isEmpty()) visitorOf(r).let { if (it.isNotEmpty()) visitor = it } } else null
+        if (conn.responseCode in 200..299) JSONObject(conn.inputStream.bufferedReader().readText()).also { r -> if (reuseVisitor && visitor.isEmpty()) visitorOf(r).let { if (it.isNotEmpty()) visitor = it } } else null
     } catch (e: Exception) { null }
 
     /** Start the queue the site's artist action actually named, preserving its returned order. */
