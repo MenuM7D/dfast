@@ -15,22 +15,25 @@ object StallWatch {
 
     class State {
         var position = 0L
-        var since = 0L
+        /** when both signals were last seen still, or [UNSET]; -1 and not 0, because a clock may legitimately read 0 */
+        var since = UNSET
     }
+
+    private const val UNSET = -1L
 
     /** One watchdog tick. Returns true exactly once per stall, when the window has elapsed. */
     fun tick(s: State, nowMs: Long, bufferedMs: Long, positionMs: Long): Boolean {
         if (bufferedMs > 0L || positionMs != s.position) {
             s.position = positionMs
-            s.since = 0L
+            s.since = UNSET
             return false
         }
-        if (s.since == 0L) {
+        if (s.since == UNSET) {
             s.since = nowMs
             return false
         }
         if (nowMs - s.since >= WINDOW_MS) {
-            s.since = 0L // fires once: the next window has to be earned again
+            s.since = UNSET // fires once: the next window has to be earned again
             return true
         }
         return false
