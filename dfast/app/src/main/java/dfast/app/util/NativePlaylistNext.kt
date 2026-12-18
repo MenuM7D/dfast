@@ -32,16 +32,29 @@ object NativePlaylistNext {
         val body = JSONObject().put("playlistId", playlist.id).put("videoId", current).put("index", index)
         if (!playlist.music) return web(body)?.let { parseWeb(it, playlist.id, current) } ?: Result.Unavailable
         val root = music(body.put("isAudioOnly", true)) ?: return unavailable("music-playlist-request")
-        val panel = musicPanel(root, playlist.id) ?: run {
-            // Shape and status only: never persist visit tokens, headers, names, URLs or response contents.
-            val cols = root.optJSONObject("contents")
-            val status = root.path("playabilityStatus")?.optString("status")?.takeIf { it.matches(Regex("[A-Z_]{2,40}")) }.orEmpty()
-            val column = cols?.optJSONObject("singleColumnMusicWatchNextResultsRenderer")
-            android.util.Log.d("DFastNativeTail", "music reply contents=${cols != null} singleColumn=${column != null} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status shape=${musicShape(column)}")
-            return unavailable("music-playlist-panel")
-        }
-        if (panel.optString("playlistId") != playlist.id || root.path("currentVideoEndpoint", "watchEndpoint")?.optString("videoId") != current)
+        val endpoint = root.path("currentVideoEndpoint", "watchEndpoint")
+        if (endpoint?.optString("playlistId") != playlist.id || endpoint.optString("videoId") != current)
             return unavailable("music-playlist-identity")
+        var panel = musicPanel(root, playlist.id)
+        if (panel == null) {
+            // The Music watch column can hand back the queue lazily: a header and its own reload token instead of the panel.
+            // Follow that token and nothing else; the same response already named this playlist and this song.
+            panel = musicQueueReload(root)?.let { token ->
+                music(JSONObject().put("continuation", token).put("isAudioOnly", true))
+                    ?.path("continuationContents", "playlistPanelContinuation")
+                    ?.takeIf { it.optJSONArray("contents") != null }
+            }
+            if (panel == null) {
+                // Shape and status only: never persist visit tokens, headers, names, URLs or response contents.
+                val cols = root.optJSONObject("contents")
+                val status = root.path("playabilityStatus")?.optString("status")?.takeIf { it.matches(Regex("[A-Z_]{2,40}")) }.orEmpty()
+                val column = cols?.optJSONObject("singleColumnMusicWatchNextResultsRenderer")
+                android.util.Log.d("DFastNativeTail", "music reply contents=${cols != null} singleColumn=${column != null} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status shape=${musicShape(column)}")
+                return unavailable("music-playlist-panel")
+            }
+            android.util.Log.d("DFastNativeTail", "music queue loaded by reload")
+        }
+        panel.optString("playlistId").takeIf { it.isNotEmpty() }?.let { if (it != playlist.id) return unavailable("music-playlist-identity") }
         if (panel.optJSONArray("continuations")?.length()?.let { it > 0 } == true) return Result.MorePlaylist
         // A search page can stop early (or hand back a recommendations token). If it did not prove the end,
         // accept only the watch queue's own last playable track, never the last visible result alone.
@@ -106,6 +119,24 @@ object NativePlaylistNext {
             return when (node) {
                 is JSONObject -> node.optJSONObject("playlistPanelRenderer")?.takeIf { it.optString("playlistId") == expectedId }
                     ?: node.keys().asSequence().filterNot { it == "counterpart" }.firstNotNullOfOrNull { find(node.opt(it), depth + 1) }
+                is JSONArray -> node.objects().firstNotNullOfOrNull { find(it, depth + 1) }
+                else -> null
+            }
+        }
+        return find(column, 0)
+    }
+
+    /** The Music watch column's own token for the queue it did not send: reloadContinuationData inside musicQueueRenderer. */
+    internal fun musicQueueReload(root: JSONObject): String? {
+        val column = root.path("contents", "singleColumnMusicWatchNextResultsRenderer") ?: return null
+        fun find(node: Any?, depth: Int): String? {
+            if (depth > 12) return null
+            return when (node) {
+                is JSONObject -> {
+                    val token = node.optJSONObject("reloadContinuationData")?.optString("continuation")
+                    if (!token.isNullOrBlank()) token
+                    else node.keys().asSequence().filterNot { it == "counterpart" }.firstNotNullOfOrNull { find(node.opt(it), depth + 1) }
+                }
                 is JSONArray -> node.objects().firstNotNullOfOrNull { find(it, depth + 1) }
                 else -> null
             }

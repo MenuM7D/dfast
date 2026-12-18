@@ -32,6 +32,18 @@ class NativePlaylistNextTest {
         assertTrue(next.rows.all { it.audio })
     }
 
+    @Test fun aLazyQueueIsRecognisedByItsOwnReloadToken() {
+        val column = JSONObject().put("tabbedRenderer", JSONObject().put("watchNextTabbedResultsRenderer", JSONObject()
+            .put("tabs", org.json.JSONArray().put(JSONObject().put("tabRenderer", JSONObject().put("content",
+                JSONObject().put("musicQueueRenderer", JSONObject()
+                    .put("musicQueueHeaderRenderer", JSONObject().put("title", JSONObject().put("runs", org.json.JSONArray())))
+                    .put("reloadContinuationData", JSONObject().put("continuation", "token-1")))))))))
+        val root = JSONObject().put("contents", JSONObject().put("singleColumnMusicWatchNextResultsRenderer", column))
+        assertEquals("token-1", NativePlaylistNext.musicQueueReload(root))
+        assertEquals(null, NativePlaylistNext.musicPanel(root, "OLAK5uy_anything"))
+        assertEquals(null, NativePlaylistNext.musicQueueReload(JSONObject().put("contents", JSONObject())))
+    }
+
     @Test fun musicPanelRequiresTheNamedPlaylistInsideTheWatchColumn() {
         val observed = fixture("music-seed")
         val id = observed.getString("playlistId")
