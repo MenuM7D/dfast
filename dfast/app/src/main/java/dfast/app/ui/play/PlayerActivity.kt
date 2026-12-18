@@ -423,6 +423,7 @@ class PlayerActivity : AppCompatActivity() {
             android.util.Log.d("DFastStartup", "watchdog: still idle at ${stalledAt}ms, re-resolving")
             // a stall raises no player error, so this is where his symptom is caught: same silent reopen from stage 0,
             // same budget, and only when that is spent does the ladder's giveUp show him the box
+            StartupTrace.mark("stall-decided", "idle buffered=${p.totalBufferedDuration}ms pos=${stalledAt}ms")
             android.util.Log.d("DFastStartup", "stall decided: buffered=${p.totalBufferedDuration}ms pos=${stalledAt}ms state=idle")
             if (reopenSilently("stall idle buffered=${p.totalBufferedDuration}ms pos=${stalledAt}ms")) return@Runnable
             giveUp("idle")
@@ -448,6 +449,7 @@ class PlayerActivity : AppCompatActivity() {
             val stalledFor = now - wdStallFrom
             if (stalledFor >= STALL_MS) {
                 wdStallFrom = 0L
+                StartupTrace.mark("stall-decided", "buffered=0ms pos=${p.currentPosition}ms for ${stalledFor}ms")
                 android.util.Log.d("DFastStartup", "stall decided: buffered=0ms pos=${p.currentPosition}ms for ${stalledFor}ms")
                 if (reopenSilently("stall buffered=0ms pos=${p.currentPosition}ms for ${stalledFor}ms")) return@Runnable
             }
