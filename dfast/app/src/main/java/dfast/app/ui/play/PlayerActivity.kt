@@ -496,7 +496,7 @@ class PlayerActivity : AppCompatActivity() {
                 autoRecoveringFor = openedUrl
                 autoRetries[openedUrl] = tries + 1
                 android.util.Log.d("DFastStartup", "player error ${error.errorCodeName}: reopening this song from stage 0 (attempt ${tries + 1})")
-                StreamResolver.forget(openedUrl)
+                StreamResolver.forgetStreams(openedUrl)
                 stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0
                 retryingNow = true; loadFailed = false
                 hideFailure(); updateSpinner()
@@ -507,7 +507,17 @@ class PlayerActivity : AppCompatActivity() {
             // budget spent: this video is not playable here, and now he is told
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { autoRecoveringFor = ""; handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                autoRecoveringFor = ""
+                handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000)
+                retryingNow = false; hideFailure(); updateSpinner()
+                // the attempt budget is only cleared after the sound has really kept going: a 300 ms blip must not
+                // reset it, or a dead song could recover for ever
+                val u = openedUrl
+                handler.postDelayed({ if (activePlayer?.isPlaying == true) autoRetries.remove(u) }, 3_000)
+            }
+        }
         override fun onPlaybackStateChanged(state: Int) {
             val p = PlaybackService.player ?: return
             // a quality switch / re-fetch reloads the stream from 0: ask for the saved position as soon as the new stream is preparing,

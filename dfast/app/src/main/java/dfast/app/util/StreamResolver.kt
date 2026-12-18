@@ -138,6 +138,16 @@ object StreamResolver {
     /** true when a fresh resolved link for this song is already cached (the Developer-mode Next timing uses it) */
     fun isCached(url: String, audioOnly: Boolean = false): Boolean = cache[key(url, audioOnly)]?.let { SystemClock.elapsedRealtime() - it.at < TTL_MS } == true
 
+    /**
+     * Recovery drops the streams for a video, not the listing that produced them: re-running yt-dlp's listing costs
+     * five to seven seconds on the emulator, and a recovery that pays it every time is a recovery he can feel.
+     */
+    fun forgetStreams(url: String) {
+        viaMem.remove(url)
+        for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y)
+        cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) }
+    }
+
     fun forget(url: String) { fCache.keys.filter { it == url || it.startsWith(url + "|") }.forEach { fCache.remove(it) }; viaMem.remove(url); NewPipeUtil.forgetInfo(url); for (a in listOf(true, false)) for (y in listOf("", "|y", "|p")) cache.remove(key(url, a) + y); cache.keys.filter { it.endsWith(url) || it.contains("|$url") || it.contains("$url|h") }.forEach { cache.remove(it) } }
 
     /** yt-dlp for the first play of a video: the ONE shared listing (it also feeds the quality list and every pick), and only if that gives nothing the old single-pick run. */
