@@ -174,7 +174,14 @@ object StreamResolver {
 
     private suspend fun resolveHeightImpl(ctx: Context, url: String, height: Int, skipNewPipe: Boolean, newPipeOnly: Boolean): List<String> {
         val k = key(url, false) + "|h" + height + (if (skipNewPipe) "|y" else "")
-        cache[k]?.let { if (SystemClock.elapsedRealtime() - it.at < TTL_MS) return it.urls }
+        cache[k]?.let {
+            val age = SystemClock.elapsedRealtime() - it.at
+            if (age < TTL_MS) {
+                if (!needsVerify(age) || probe(it.urls) != PROBE_BAD) return it.urls
+                android.util.Log.d("DFastQuality", "cache: the stored ${height}p link refused a byte, resolving again")
+                cache.remove(k)
+            }
+        }
         val app = ctx.applicationContext
         var r = if (skipNewPipe) emptyList() else withTimeoutOrNull(PATIENCE_MS + 6_000) {
             kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { NewPipeUtil(app).getStreamingUrlAndChapters(url, false, height) }.getOrNull()?.getOrNull()?.first.orEmpty().filter { it.isNotBlank() } }
@@ -195,6 +202,10 @@ object StreamResolver {
             if (again.size > r.size) r = again
             android.util.Log.d("DFastQuality", "pick ${height}p: yt-dlp urls=${again.size}")
         }
+        if (r.isNotEmpty() && !recentlyVerified(r) && probe(r) == PROBE_BAD) {
+            android.util.Log.d("DFastQuality", "pick ${height}p: the answer refused a byte, nothing playable")
+            return emptyList()
+        }
         if (r.size >= 2 || (r.isNotEmpty() && !newPipeOnly)) cache[k] = Entry(r, SystemClock.elapsedRealtime())
         return r
     }
@@ -213,8 +224,14 @@ object StreamResolver {
         cache[k]?.let {
             // one entry per stream, not one per path: a play that must skip NewPipe may reuse an entry only
             // when yt-dlp produced it, so a NewPipe link that did not play is never served to it
-            if (SystemClock.elapsedRealtime() - it.at < TTL_MS && (!skipNewPipe || it.via.startsWith("ytdlp"))) {
-                StartupTrace.mark("resolve-end", "cache"); return it.urls
+            val age = SystemClock.elapsedRealtime() - it.at
+            if (age < TTL_MS && (!skipNewPipe || it.via.startsWith("ytdlp"))) {
+                // a stored link is a promise, not a fact: past REVERIFY_MS it is asked for a byte before it is served.
+                // This is the exact link a prefetch stored minutes ago and nobody ever played (owner's report of
+                // 2026-12-18: the first open of a song failed, closing it and opening it again played it).
+                if (!needsVerify(age) || probe(it.urls) != PROBE_BAD) { StartupTrace.mark("resolve-end", "cache"); return it.urls }
+                android.util.Log.d("DFastQuality", "cache: the stored link refused a byte, resolving again")
+                cache.remove(k)
             }
         }
         StartupTrace.mark("resolve-start")
@@ -326,8 +343,39 @@ object StreamResolver {
         // a yt-dlp answer is not evidence that NewPipe is broken: it may simply have been slower than the race.
         // Demoting it there is what turned one slow start into a day of yt-dlp-only attempts for that video.
         if (urls.isNotEmpty() && via.startsWith("ytdlp") && npFailed.get() && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
+        if (urls.isNotEmpty()) urls.forEach { if (looksLikeManifest(it)) markHls(it) }
         StartupTrace.mark("resolve-end", via.ifEmpty { "failed" })
         if (urls.isNotEmpty()) { cache[k] = Entry(urls, SystemClock.elapsedRealtime(), via); viaMem[url] = via }
+        return urls
+    }
+
+    /**
+     * The one way to get playable links, used by every path: the player screen's open and its retries, a quality
+     * switch, the picture and the sound fix, the background queue, its recovery, and the chain.
+     *
+     * [resolve] answers with links; this decides whether they may be handed over. The owner's report of 2026-12-18
+     * (1.0.5.42-beta, YouTube Music, and from inside a channel) is the reason: the same song failed on the first open
+     * and played when it was closed and opened again. A reopen is a full fresh attempt that starts from the first
+     * extractor; a retry inside the screen was not, because it skipped NewPipe and nothing checked the answer, and a
+     * link stored by a prefetch was served from the cache without ever being asked for a byte. So:
+     *  - an answer that definitively refuses a byte is never returned and never kept ([forget] drops the whole entry);
+     *  - the extractor that was not asked is asked before giving up, which is what closing and reopening did;
+     *  - an HLS answer is marked as HLS, so the player builds the source that can play it.
+     */
+    suspend fun playable(ctx: Context, url: String, audioOnly: Boolean, newPipeForAll: Boolean = false, skipNewPipe: Boolean = false,
+                         progressive: Boolean = false, pairAudioTier: String = PlayQuality.AUTO): List<String> {
+        var urls = resolve(ctx, url, audioOnly, newPipeForAll, skipNewPipe, progressive, pairAudioTier)
+        if (urls.isNotEmpty() && !recentlyVerified(urls) && probe(urls) == PROBE_BAD) {
+            android.util.Log.d("DFastQuality", "gate: the answer refused a byte, asking the other extractor")
+            forget(url)
+            urls = resolve(ctx, url, audioOnly, newPipeForAll, !skipNewPipe, progressive, pairAudioTier)
+            if (urls.isNotEmpty() && !recentlyVerified(urls) && probe(urls) == PROBE_BAD) {
+                android.util.Log.d("DFastQuality", "gate: both extractors refused a byte, nothing playable")
+                forget(url)
+                return emptyList()
+            }
+        }
+        urls.forEach { if (looksLikeManifest(it)) markHls(it) }
         return urls
     }
 
@@ -335,6 +383,42 @@ object StreamResolver {
     internal const val PROBE_BAD = 0
     /** the probe could not tell: a timeout, a network error, or a code that is not a refusal of the media itself */
     internal const val PROBE_UNKNOWN = -1
+
+    /** A stored link older than this is asked for a byte again at the moment it is used. */
+    internal const val REVERIFY_MS = 120_000L
+
+    /** Pure: does a stored link still have to prove itself before it is served? */
+    internal fun needsVerify(ageMs: Long): Boolean = ageMs >= REVERIFY_MS
+
+    /**
+     * The verdict for a whole answer, not for one URL. A video+audio pair is opened by two sources at once, so a
+     * definite refusal on EITHER half means the pair cannot play. The old rule returned OK as soon as one URL
+     * answered, which is how a dead audio link reached the player behind a healthy video link.
+     */
+    internal fun pairVerdict(verdicts: List<Int>): Int = when {
+        verdicts.isEmpty() -> PROBE_BAD
+        verdicts.any { it == PROBE_BAD } -> PROBE_BAD
+        verdicts.all { it == PROBE_OK } -> PROBE_OK
+        else -> PROBE_UNKNOWN
+    }
+
+    /** An HLS manifest under a URL that does not end in .m3u8 (YouTube serves them from manifest.googlevideo.com). */
+    internal fun looksLikeManifest(u: String): Boolean = u.contains(".m3u8") || u.contains("/manifest/")
+
+    /**
+     * Answers that have just been asked for a byte and did not refuse, so the gate does not ask twice for one answer:
+     * the race already probes the answer it is about to choose, and that same list then reaches the gate.
+     */
+    private const val VERIFY_MEMO_MS = 5_000L
+    private val verifiedAt = ConcurrentHashMap<String, Long>()
+    private fun answerKey(urls: List<String>) = urls.filter { it.startsWith("http") }.take(2).joinToString("|")
+    private fun recentlyVerified(urls: List<String>): Boolean {
+        val k = answerKey(urls)
+        val t = verifiedAt[k] ?: return false
+        if (SystemClock.elapsedRealtime() - t < VERIFY_MEMO_MS) return true
+        verifiedAt.remove(k)
+        return false
+    }
 
     /** What one probe answer means. Pure, so the classification is tested rather than trusted. */
     internal fun probeVerdict(code: Int?): Int = when {
@@ -348,25 +432,48 @@ object StreamResolver {
      * Asks the candidate for one byte. Only a definitive refusal (403 expired/unauthorised, 404, 410) counts as bad,
      * because the probe is a *range* request with a browser user agent and a CDN is allowed to answer it differently
      * from a full stream: 405, 416, 429, 5xx, a timeout or an exception are all "unknown", and unknown never delays a
-     * start. A false "bad" therefore costs at most the extra wait below and never a failure.
+     * start. A false "bad" therefore costs at most the other extractor's attempt and never a failure.
+     *
+     * Both halves of a pair are asked, at the same time, so a healthy pair costs no longer than one request did.
      */
-    private suspend fun probe(urls: List<String>): Int = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        var unknown = false
-        for (u in urls.filter { it.startsWith("http") }.take(2)) {
-            val code = runCatching {
-                val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = PROBE_MS.toInt(); readTimeout = PROBE_MS.toInt(); instanceFollowRedirects = true
-                    setRequestProperty("Range", "bytes=0-1")
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
-                }
-                try { c.responseCode } finally { c.disconnect() }
-            }.getOrNull()
-            when (probeVerdict(code)) {
-                PROBE_OK -> return@withContext PROBE_OK
-                PROBE_BAD -> return@withContext PROBE_BAD
-                else -> unknown = true
-            }
+    private suspend fun probe(urls: List<String>): Int = kotlinx.coroutines.coroutineScope {
+        val targets = urls.filter { it.startsWith("http") }.take(2)
+        if (targets.isEmpty()) return@coroutineScope PROBE_BAD
+        val jobs = targets.map { u -> this.async(Dispatchers.IO) { probeOne(u) } } // both halves at once: a healthy pair costs one round trip
+        val verdicts = jobs.map { it.await() }
+        val v = pairVerdict(verdicts)
+        if (v != PROBE_BAD) {
+            if (verifiedAt.size > 64) verifiedAt.clear()
+            verifiedAt[answerKey(targets)] = SystemClock.elapsedRealtime()
         }
-        if (unknown) PROBE_UNKNOWN else PROBE_BAD
+        v
+    }
+
+    /**
+     * Links that did not come from this resolver - a list stored on a result item, from a download listing - are
+     * usable only while they still serve a byte. Same rule as everything else: nothing reaches the player unchecked.
+     */
+    suspend fun verified(urls: List<String>): List<String> {
+        val list = urls.filter { it.isNotBlank() }
+        if (list.isEmpty()) return emptyList()
+        if (probe(list) == PROBE_BAD) {
+            android.util.Log.d("DFastQuality", "gate: a stored link refused a byte, resolving instead")
+            return emptyList()
+        }
+        list.forEach { if (looksLikeManifest(it)) markHls(it) }
+        return list
+    }
+
+    /** One URL, one byte, one verdict. */
+    private fun probeOne(u: String): Int {
+        val code = runCatching {
+            val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = PROBE_MS.toInt(); readTimeout = PROBE_MS.toInt(); instanceFollowRedirects = true
+                setRequestProperty("Range", "bytes=0-1")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+            }
+            try { c.responseCode } finally { c.disconnect() }
+        }.getOrNull()
+        return probeVerdict(code)
     }
 }

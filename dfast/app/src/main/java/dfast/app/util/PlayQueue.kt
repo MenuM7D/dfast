@@ -13,9 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MergingMediaSource
 import dfast.app.R
-import dfast.app.database.DBManager
 import dfast.app.services.PlaybackService
-import dfast.app.util.extractors.ytdlp.YTDLPUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -148,8 +146,10 @@ object PlayQueue {
             val video = id == PlaybackService.lastViewer
             val urls = withContext(Dispatchers.IO) {
                 StreamResolver.forget(id)
-                val yt = runCatching { YTDLPUtil(app, DBManager.getInstance(app).commandTemplateDao).getStreamingUrlAndChapters(id, !video).getOrNull()?.first.orEmpty() }.getOrDefault(emptyList()).filter { it.isNotBlank() }
-                if (yt.isNotEmpty()) yt else StreamResolver.resolve(app, id, !video, true)
+                // the one gate, not a second private route: this used to call yt-dlp directly and hand over whatever
+                // came back, unchecked, while every other path was being verified. yt-dlp is still asked first,
+                // because it is the source whose link just failed, and NewPipe answers if yt-dlp has nothing playable.
+                StreamResolver.playable(app, id, !video, true, skipNewPipe = true)
             }
             val idx = p.currentMediaItemIndex
             if (urls.isEmpty() || p.currentMediaItem?.mediaId != id) {
@@ -206,7 +206,7 @@ object PlayQueue {
     }
 
     /** Background playback is audio, so only the audio stream is resolved (cached, with a time-boxed fallback). */
-    private suspend fun resolve(url: String): List<String> = StreamResolver.resolve(app, url, true, true)
+    private suspend fun resolve(url: String): List<String> = StreamResolver.playable(app, url, true, true)
 
     private fun wasCurrentFail(p: Player, idx: Int) = starting // a failed load while the user is waiting ends the waiting state
 

@@ -224,8 +224,8 @@ class PlayerActivity : AppCompatActivity() {
                     if (dfast.app.util.NextPrefetch.take(forUrl, sh) != null) return@launch // already prepared under the same autoplay memory
                     val n = queueNext() ?: computePick(sh) ?: return@launch
                     withContext(Dispatchers.IO) {
-                        val r1 = runCatching { StreamResolver.resolve(this@PlayerActivity, n.url, false, false) }.getOrDefault(emptyList())
-                        if (audioOnly) runCatching { StreamResolver.resolve(this@PlayerActivity, n.url, true, false) }
+                        val r1 = runCatching { StreamResolver.playable(this@PlayerActivity, n.url, false, false) }.getOrDefault(emptyList())
+                        if (audioOnly) runCatching { StreamResolver.playable(this@PlayerActivity, n.url, true, false) }
                         if (r1.any { it.isNotBlank() }) dfast.app.util.NextPrefetch.store(forUrl, n, sh)
                         if (userAudio && r1.any { it.isNotBlank() }) dfast.app.util.StreamWarm.warm(this@PlayerActivity, r1) // first bytes in the disk cache (Wi-Fi only): the switch starts at once
                         // its own Related list too, so the next screen shows it at once
@@ -437,11 +437,13 @@ class PlayerActivity : AppCompatActivity() {
     /**
      * The last stage this item's ladder may reach. SoundCloud answers from its own API, so a re-try there only repeats
      * a failure and the person waits for nothing: one retry, then the box (three serial attempts used to sit in front of
-     * the person for about twelve seconds). Every other service, YouTube first, keeps all three stages, including
-     * yt-dlp's single ready-made file that rescues an item whose merged streams fail.
+     * the person for about twelve seconds). Every other service, YouTube first, keeps four stages: yt-dlp with fresh
+     * links, yt-dlp's single ready-made file for an item whose merged streams fail, and then the full fresh attempt a
+     * reopen makes (see [retryPlayback]) - because the device report of 2026-12-18 showed that closing the song and
+     * opening it again played it, which means one more full attempt is worth making before the failure is shown.
      */
     private val lastStage: Int
-        get() = if (dfast.app.util.extractors.newpipe.Services.isSoundCloud(openedUrl)) 1 else 2
+        get() = if (dfast.app.util.extractors.newpipe.Services.isSoundCloud(openedUrl)) 1 else 3
 
     /** Nothing played and nothing is filling: start once more from a fresh lookup; only if that was already done, say it failed. */
     private fun giveUp(reason: String) {
@@ -539,8 +541,8 @@ class PlayerActivity : AppCompatActivity() {
         val md = item.mediaMetadata
         lifecycleScope.launch {
             StreamResolver.forget(key)
-            var urls = withContext(Dispatchers.IO) { StreamResolver.resolve(this@PlayerActivity, key, false, false, skipNewPipe = true) }
-            if (urls.isEmpty()) urls = withContext(Dispatchers.IO) { StreamResolver.resolve(this@PlayerActivity, key, false, false) }
+            var urls = withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, key, false, false, skipNewPipe = true) }
+            if (urls.isEmpty()) urls = withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, key, false, false) }
             if (isDestroyed) return@launch
             if (urls.isEmpty()) { noPicture(); return@launch }
             if (!forceYtdlp && StreamResolver.viaOf(key) != "ytdlp") StreamResolver.markNewPipeBad(key)
@@ -573,7 +575,7 @@ class PlayerActivity : AppCompatActivity() {
             // a quality the user picked keeps its height: the retry asks yt-dlp for that exact height, never for the default pick
             val q = qChosen
             val urls = if (q > 0) StreamResolver.resolveHeight(this@PlayerActivity, key, q, skipNewPipe = true)
-                       else withContext(Dispatchers.IO) { StreamResolver.resolve(this@PlayerActivity, key, false, false, skipNewPipe = true) }
+                       else withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, key, false, false, skipNewPipe = true) }
             if (isDestroyed || urls.size < 2) return@launch // nothing better to offer: keep what plays today
             if (!forceYtdlp && StreamResolver.viaOf(key) != "ytdlp") StreamResolver.markNewPipeBad(key)
             forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos
@@ -805,7 +807,7 @@ class PlayerActivity : AppCompatActivity() {
         qChosen = h // the header shows the pick at once; a failed pick puts it back
         qBusy = true; updateSpinner() // the picture keeps playing while the new link is fetched; the ring in the dock says a switch is under way
         lifecycleScope.launch {
-            val urls = if (h == 0) withContext(Dispatchers.IO) { StreamResolver.resolve(this@PlayerActivity, openedUrl, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode) }
+            val urls = if (h == 0) withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, openedUrl, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode) }
                        else StreamResolver.resolveHeight(this@PlayerActivity, openedUrl, h, skipNewPipe = forceYtdlp)
             qBusy = false
             if (isDestroyed) return@launch
@@ -843,13 +845,18 @@ class PlayerActivity : AppCompatActivity() {
         if (stalledAt > 2_000) { seekOnReady = stalledAt; stalledAt = 0L }
         hideFailure(); loadFailed = false; following = false
         StreamResolver.forget(openedUrl)
-        stage = (stage + 1).coerceAtMost(2); lastReason = reason
+        stage = (stage + 1).coerceAtMost(lastStage); lastReason = reason
         // blame the extractor that produced the failed link: after a raced yt-dlp answer, NewPipe was never the problem
         if (!forceYtdlp && StreamResolver.viaOf(openedUrl) != "ytdlp") StreamResolver.markNewPipeBad(openedUrl)
-        skipLocal = true; forceYtdlp = true; progressiveMode = stage >= 2; pictureFixed.remove(openedUrl)
+        skipLocal = true; pictureFixed.remove(openedUrl)
+        // the last stage is the attempt a reopen makes: NewPipe first again, both extractors, every answer verified.
+        // Before it, yt-dlp goes first (its link is not the one that just failed) and the stage after that takes the
+        // single ready-made file. The one-way demotion this replaces is why a retry could never recover a song that a
+        // reopen played at once.
+        if (stage >= 3) { forceYtdlp = false; progressiveMode = false } else { forceYtdlp = true; progressiveMode = stage >= 2 }
         retryingNow = true
         updateSpinner()
-        handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, 20_000)
+        handler.removeCallbacks(retryDeadline); handler.postDelayed(retryDeadline, if (stage >= 3) 35_000 else 20_000) // the full fresh attempt gets the time a first open gets
         lifecycleScope.launch { startPlayback() }
     }
 
@@ -972,7 +979,7 @@ class PlayerActivity : AppCompatActivity() {
     /** next/previous asked by the media card, mini player or lock screen while this screen owns the song: same picks as the buttons, no new screen (a background start is not allowed) */
     private fun headlessGo(n: MediaRef, fromPrev: Boolean) {
         lifecycleScope.launch {
-            val urls = try { StreamResolver.resolve(this@PlayerActivity, n.url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
+            val urls = try { StreamResolver.playable(this@PlayerActivity, n.url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
             if (urls.isEmpty()) { dfast.app.util.PlayChain.markFailed(n.url); return@launch }
             if (!fromPrev) history.push(ref)
             PlaybackService.playStream(this@PlayerActivity, urls, n.title, n.author, n.thumb, n.url, viewer = true)
@@ -1636,8 +1643,12 @@ class PlayerActivity : AppCompatActivity() {
                         android.util.Log.d("DFastQuality", "default open: cap ${qCap}p, available $hs, target ${t}p, urls=${defaultQ.size}")
                     }
                 }
-                val urls = (defaultQ.takeIf { it.isNotEmpty() } ?: ((if (forceYtdlp || skipLocal || (audioOnly && dfast.app.util.PlayQuality.audioTier(this) != dfast.app.util.PlayQuality.AUTO)) null else resultItem?.urls)?.takeIf { it.isNotBlank() }?.split("\n")
-                    ?: StreamResolver.resolve(this, ref.url, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode, pairAudioTier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(this) else dfast.app.util.PlayQuality.AUTO))).filter { it.isNotBlank() }
+                // a link list stored on a result item is not trusted either: it is used only while it still serves a byte,
+                // and otherwise the resolver answers as it does for every other item (the same gate, the same rules)
+                val stored = if (forceYtdlp || skipLocal || (audioOnly && dfast.app.util.PlayQuality.audioTier(this) != dfast.app.util.PlayQuality.AUTO)) emptyList()
+                             else StreamResolver.verified(resultItem?.urls?.split("\n").orEmpty())
+                val urls = (defaultQ.takeIf { it.isNotEmpty() } ?: stored.takeIf { it.isNotEmpty() }
+                    ?: StreamResolver.playable(this, ref.url, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode, pairAudioTier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(this) else dfast.app.util.PlayQuality.AUTO)).filter { it.isNotBlank() }
                 if (urls.isEmpty()) throw Exception("no stream")
                 // streams also play through the service so the system media card and background audio work
                 StartupTrace.mark("play-sent")
