@@ -957,7 +957,7 @@ class PlayerActivity : AppCompatActivity() {
         // the picture or sound is really going for OUR item: whatever flags a retry or fallback left behind, the loading state is over
         if (p != null && p.isPlaying && isMine(p.currentMediaItem)) { following = true; loadFailed = false; retryingNow = false; hideFailure() }
         val ended = endedNow()
-        val nativeLoading = ended && dfast.app.util.PlayChain.atNativeTail(p) && dfast.app.util.PlayChain.navigating()
+        val nativeLoading = ended && dfast.app.util.PlayChain.nativeLoading(p)
         val nativeFailure = dfast.app.util.PlayChain.nativeFailureFor(p).takeIf { ended && !nativeLoading }
         val busy = !loadFailed && (!ended || nativeLoading) &&
             (nativeLoading || qBusy || !following || (p != null && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING))

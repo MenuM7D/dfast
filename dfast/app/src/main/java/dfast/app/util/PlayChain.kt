@@ -32,6 +32,7 @@ object PlayChain {
     private var mixPage: NativePlaylistNext.Result.Page? = null
     private var nativePreview: Pair<String, NativePlaylistNext.Result>? = null
     private var nativeFailure: Pair<String, Int>? = null
+    private var nativeTicket: Pair<Int, String>? = null
 
     // Only the actual end and the separate Autoplay lane use the native provider. Middle-of-list Next is unchanged.
     private fun nativeMode(base: MediaRef): Boolean {
@@ -42,6 +43,7 @@ object PlayChain {
     }
 
     fun atNativeTail(p: Player?): Boolean = owns(p) && cur?.let(::nativeMode) == true
+    fun nativeLoading(p: Player?): Boolean = atNativeTail(p) && nativeTicket?.second == cur?.url
     fun nativeFailureFor(p: Player?): Int? = if (atNativeTail(p)) nativeFailure?.takeIf { it.first == cur?.url }?.second else null
 
     fun autoplayUpcoming(url: String): List<MediaRef> {
@@ -98,7 +100,7 @@ object PlayChain {
         return nativeCandidate(base, result).also { if (feedback && it == null) app?.let { nativeProblem(it, result) } }
     }
 
-    private fun clearNative() { nativePlaylist = null; autoplayIds.clear(); mixPage = null; nativePreview = null; nativeFailure = null }
+    private fun clearNative() { nativePlaylist = null; autoplayIds.clear(); mixPage = null; nativePreview = null; nativeFailure = null; nativeTicket = null }
 
     private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
 
@@ -229,6 +231,7 @@ object PlayChain {
                 val atNativeTail = forward && nativeMode(base)
                 if (atNativeTail) {
                     nativeFailure = null
+                    nativeTicket = t to base.url
                     android.util.Log.d("DFastNativeTail", "handoff begin music=${nativePlaylist?.music == true}")
                 }
                 val native = if (atNativeTail) nativeResult(base) else null
@@ -293,6 +296,8 @@ object PlayChain {
                     android.util.Log.d("DFastNativeTail", "handoff failed type=${e.javaClass.simpleName}")
                     app?.let { nativeProblem(it, NativePlaylistNext.Result.Unavailable) }
                 }
+            } finally {
+                if (nativeTicket?.first == t) nativeTicket = null
             }
         }
     }

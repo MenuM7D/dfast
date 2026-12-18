@@ -328,7 +328,12 @@ class PlaybackService : MediaSessionService() {
             val meta = MediaMetadata.Builder()
                 .setTitle(intent.getStringExtra("title").orEmpty())
                 .setArtist(intent.getStringExtra("author").orEmpty())
-                .apply { if (autoplay) setSubtitle(getString(dfast.app.R.string.o_autoplay)) }
+                .apply { if (autoplay) {
+                    val label = getString(dfast.app.R.string.o_autoplay)
+                    setSubtitle(label)
+                    // System media controls read displayTitle and artist, not the display subtitle.
+                    setDisplayTitle("$label · ${intent.getStringExtra("title").orEmpty()}")
+                } }
                 .apply { intent.getStringExtra("art")?.takeIf { it.isNotBlank() }?.let { setArtworkUri(Uri.parse(it)) } }
                 .build()
             val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dfast.app.util.VideoPlayerUtil.cacheFactory(this))
