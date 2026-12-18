@@ -1,13 +1,11 @@
-<!-- whatsnew-for: 1.0.5.43-beta -->
+<!-- whatsnew-for: 1.0.5.44-beta -->
 <!-- whatsnew:ar -->
-- التشغيل: لا يصل إلى المشغّل رابط لم يثبت أنه يعمل. الرابط المخزّن يُختبر قبل استخدامه، وإن رفض بايتًا يُسقَط ويُطلب من جديد، فالمقطع الذي كان يحتاج إعادة فتح يعمل من أول ضغطة. مُثبَت على الجهاز لساوند كلاود، بما فيه رابط مخزّن عمره ثلاث دقائق.
-- المقطع المركّب من صورة وصوت: يُختبر النصفان معًا، فلم يبقَ رابط صوت ميت يمرّ خلف صورة سليمة.
-- زر إعادة المحاولة صار يعيد المحاولة كما لو أنك فتحت المقطع من جديد، بكل الطرق ومن أولها، بدل أن يستبعد أحد المصدرين بعد أول فشل.
-- يوتيوب لم يُثبَت في هذه النسخة على جهاز الاختبار، لأن الشبكة هناك ترفض المصدر اليوم؛ جهازك هو الحكم على مسارات يوتيوب ويوتيوب ميوزيك.
+- التشغيل: الفحص الذي يقرّر هل يصل الرابط إلى المشغّل صار يطلب بايتات حقيقية من الرابط، وبنفس العميل والترويسات التي يطلب بها المشغّل نفسه، ويرفض الرابط الذي يبدأ ثم يتوقف. الرابط السيئ يُستبدل قبل أن يصل إليك، بدل أن يظهر لك خطأ التشغيل.
+- الفحص السابق كان يثبت أن العنوان يردّ فقط، لا أن المقطع يعمل؛ وهذا هو سبب ما رأيته في 43.
+- كل فحص يُسجَّل في سطر التشغيل بنتيجته وبعدد البايتات وسرعتها، وللنصف الذي فشل إن كان المقطع صورة وصوتًا.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback: no link reaches the player until it has just proved it works. A stored link is checked before it is used, and a link that refuses a byte is dropped and asked for again, so the song that used to need a reopen plays on the first tap. Proven on the device for SoundCloud, including a stored link three minutes old.
-- A song made of a picture and a sound is checked as both halves, so a dead audio link can no longer pass behind a healthy video one.
-- The retry button now retries the way reopening does, through every route from the first, instead of dropping one source after the first failure.
-- YouTube itself is not proven in this build on our test device, because that network refuses the extractor today; your own phone is the judge for the YouTube and YouTube Music paths.
+- Playback: the check that decides whether a link reaches the player now asks the link for real bytes, with the same client and headers the player itself uses, and refuses a stream that starts and then stalls. A bad link is replaced before it reaches you, instead of showing you a playback error.
+- The previous check proved only that the address answered, not that the stream plays. That is what you saw in 43.
+- Every check is written on the run's own line with its verdict, the bytes it got and their rate, and which half failed when the song is a picture plus a sound.
 <!-- /whatsnew -->
