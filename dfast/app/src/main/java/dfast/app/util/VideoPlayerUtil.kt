@@ -23,7 +23,9 @@ object VideoPlayerUtil {
     fun cacheFactory(context: Context): androidx.media3.datasource.DataSource.Factory {
         // network marks (time to first byte, throughput) only when the user keeps them on: off means the wrapper is never built
         // the same client string the gate probes with, so a passing gate means the player can play
-        val base = DefaultDataSource.Factory(context).setUserAgent(dfast.app.util.PlayerClient.userAgent)
+        val http = androidx.media3.datasource.DefaultHttpDataSource.Factory()
+            .setUserAgent(dfast.app.util.PlayerClient.userAgent)
+        val base = DefaultDataSource.Factory(context, http)
         val up: androidx.media3.datasource.DataSource.Factory =
             if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean(RECORD_TIMINGS, true)) NetTrace.TimingFactory(base) else base
         val c = cache ?: kotlin.runCatching {
