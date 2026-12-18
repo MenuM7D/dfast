@@ -35,7 +35,7 @@ object PlayTrace {
         "buffering_ms", "ready_ms", "playing_ms", "first_frame_ms",
         "ttfb_ms", "bytes_first_10s", "rate_10s_kbps", "buffered_ms_at_ready",
         "outcome", "player_error", "watchdog", "retries", "height", "duration_s",
-        "media_id", "ytdlp_version"
+        "media_id", "stream8", "ytdlp_version"
     )
 
     private const val DIR = "playtrace"
@@ -156,6 +156,17 @@ object PlayTrace {
         if (v.contains(',') || v.contains('"') || v.contains('\n')) "\"" + v.replace("\"", "\"\"") + "\"" else v
 
     /** 11-char YouTube id when the URL carries one; otherwise a stable 12-char hash. Never the URL itself. */
+    /**
+     * 8 hex characters of the stream link, for one question only: does a second open of the same song get the same
+     * link (and therefore the same player-cache spans) as the first? Same link = same value, new link = new value.
+     * A hash, not the first characters of the URL: every link starts with "https://", so a prefix could never tell two
+     * opens apart, and this trace keeps no URLs.
+     */
+    fun streamId(url: String): String {
+        val d = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+        return d.take(4).joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+    }
+
     fun safeMediaId(url: String): String {
         val id = Regex("(?:v=|/shorts/|youtu\\.be/|/watch/)([A-Za-z0-9_-]{11})").find(url)?.groupValues?.getOrNull(1)
         if (!id.isNullOrEmpty()) return id
