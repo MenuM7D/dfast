@@ -353,6 +353,9 @@ class PlayerActivity : AppCompatActivity() {
     private var lastStartedUrl = ""
     /** videos whose link has already been dropped and re-resolved on an IO error, so the immediate retry happens once */
     private val ioRetried = HashSet<String>()
+    /** how many times the player's own error may reopen the same song before the failure box is the honest answer */
+    private val autoRetries = HashMap<String, Int>()
+    private val MAX_AUTO_RETRIES = 2
     private var progressiveMode = false
     private var lastReason = ""
     private var wdBuffered = 0L
@@ -478,20 +481,24 @@ class PlayerActivity : AppCompatActivity() {
                 lifecycleScope.launch { startPlayback() }
                 return
             }
-            // a link that cannot serve bytes is not worth waiting for. The first IO/HTTP error on a stream drops the
-            // cached links and re-resolves now, instead of leaving the person in a watchdog round; once per video,
-            // and the ladder behind it (lastStage) still decides how many attempts there are, so a video that is
-            // genuinely unavailable cannot turn into a retry storm - it walks the same ladder it always did.
-            val ioError = error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
-                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-                error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED
-            if (ioError && stage < lastStage && openedUrl.startsWith("http") && ioRetried.add(openedUrl)) {
-                android.util.Log.d("DFastStartup", "io error on the link: dropping the cached links and re-resolving now")
-                handler.removeCallbacks(watchdog)
-                retryPlayback("io-error")
+            // What he does by hand, the app now does itself: the moment the player errors on a link, that video's
+            // links are dropped and the whole ladder is walked again from the top, silently, with the preparing state
+            // still on screen. The failure box appears only when the attempt budget is spent, so one dead link is a
+            // two-second recovery instead of a failure he has to fix by closing the screen. Bounded by [MAX_AUTO_RETRIES]
+            // per video so a genuinely unavailable video still lands on the box instead of looping.
+            val tries = autoRetries[openedUrl] ?: 0
+            if (openedUrl.startsWith("http") && tries < MAX_AUTO_RETRIES) {
+                autoRetries[openedUrl] = tries + 1
+                android.util.Log.d("DFastStartup", "player error ${error.errorCodeName}: reopening this song from stage 0 (attempt ${tries + 1})")
+                StreamResolver.forget(openedUrl)
+                stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0
+                retryingNow = true; loadFailed = false
+                hideFailure(); updateSpinner()
+                handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline)
+                lifecycleScope.launch { startPlayback() }
                 return
             }
-            // for streams the queue already retries once with a fresh link; if that fails too, say so
+            // budget spent: this video is not playable here, and now he is told
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }

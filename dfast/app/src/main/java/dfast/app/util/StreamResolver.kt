@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
@@ -182,9 +183,8 @@ object StreamResolver {
         cache[k]?.let {
             val age = SystemClock.elapsedRealtime() - it.at
             if (age < TTL_MS) {
-                if (!needsVerify(age) || probe(it.urls) != PROBE_BAD) return it.urls
-                android.util.Log.d("DFastQuality", "cache: the stored ${height}p link refused a byte, resolving again")
-                cache.remove(k)
+                if (needsVerify(age)) probeLater(it.urls)
+                return it.urls
             }
         }
         val app = ctx.applicationContext
@@ -207,10 +207,7 @@ object StreamResolver {
             if (again.size > r.size) r = again
             android.util.Log.d("DFastQuality", "pick ${height}p: yt-dlp urls=${again.size}")
         }
-        if (r.isNotEmpty() && !recentlyVerified(r) && probe(r) == PROBE_BAD) {
-            android.util.Log.d("DFastQuality", "pick ${height}p: the answer refused a byte, nothing playable")
-            return emptyList()
-        }
+        if (r.isNotEmpty() && !recentlyVerified(r)) probeLater(r)
         if (r.size >= 2 || (r.isNotEmpty() && !newPipeOnly)) cache[k] = Entry(r, SystemClock.elapsedRealtime())
         return r
     }
@@ -234,9 +231,9 @@ object StreamResolver {
                 // a stored link is a promise, not a fact: past REVERIFY_MS it is asked for a byte before it is served.
                 // This is the exact link a prefetch stored minutes ago and nobody ever played (owner's report of
                 // 2026-12-18: the first open of a song failed, closing it and opening it again played it).
-                if (!needsVerify(age) || probe(it.urls) != PROBE_BAD) { StartupTrace.mark("resolve-end", "cache"); return it.urls }
-                android.util.Log.d("DFastQuality", "cache: the stored link refused a byte, resolving again")
-                cache.remove(k)
+                if (needsVerify(age)) probeLater(it.urls)
+                StartupTrace.mark("resolve-end", "cache")
+                return it.urls
             }
         }
         StartupTrace.mark("resolve-start")
@@ -284,12 +281,9 @@ object StreamResolver {
                 // not handed to the player at all: it goes to yt-dlp at once, instead of costing a player error and a
                 // watchdog round. Only a definite refusal counts (see probeVerdict), so a slow-but-working link is used
                 // as before, and a probe that cannot tell costs nothing but its own round trip.
-                if (probe(r) == PROBE_BAD) {
-                    android.util.Log.d("DFastQuality", "probe: the NewPipe link refused a byte, asking yt-dlp instead")
-                    npFailed.set(true)
-                    val y = viaYtdlp(app, url, audioOnly)
-                    if (y.isNotEmpty()) { urls = y; via = "ytdlp" } else { urls = r; via = "newpipe" }
-                } else { urls = r; via = "newpipe" }
+                // the probe is logged and never consulted: the player's own error is the evidence that matters now
+                probeLater(r)
+                urls = r; via = "newpipe"
             }
             else if (r == null) {
                 // slow, not failed: ask yt-dlp as well, first answer wins
@@ -301,27 +295,10 @@ object StreamResolver {
                     if (scJob != null) scJob.onAwait { "scstreams" to it }
                 }
                 if (first.second.isNotEmpty()) {
-                    if (first.first == "ytdlp") {
-                        // the probe runs beside the grace, not after it: the added wait is the grace alone, never both
-                        val probe = scope.async { probe(first.second) }
-                        val late = withTimeoutOrNull(GRACE_MS) { np.await() }
-                        val verdict = if (late.isNullOrEmpty()) probe.await() else PROBE_OK
-                        when {
-                            !late.isNullOrEmpty() -> { urls = late; via = "newpipe" }
-                            verdict == PROBE_OK -> { urls = first.second; via = "ytdlp" }
-                            verdict == PROBE_UNKNOWN -> {
-                                // no evidence against the link, so it is not made to wait: only a definite refusal costs time
-                                android.util.Log.d("DFastQuality", "probe: unknown, using the yt-dlp link without waiting")
-                                urls = first.second; via = "ytdlp"
-                            }
-                            else -> {
-                                android.util.Log.d("DFastQuality", "probe: the yt-dlp link refused a byte, giving NewPipe more time")
-                                val more = withTimeoutOrNull(NP_EXTRA_WAIT_MS) { np.await() }
-                                if (!more.isNullOrEmpty()) { urls = more; via = "newpipe" }
-                                else { urls = first.second; via = "ytdlp" }
-                            }
-                        }
-                    } else { urls = first.second; via = first.first }
+                    // first answer wins, and nothing waits on a probe any more. If this link cannot play, the player
+                    // errors and the app performs the reopen itself (see PlayerActivity's error path).
+                    probeLater(first.second)
+                    urls = first.second; via = first.first
                 }
                 else {
                     val rest = ArrayList<Pair<String, Deferred<List<String>>>>()
@@ -369,17 +346,8 @@ object StreamResolver {
      */
     suspend fun playable(ctx: Context, url: String, audioOnly: Boolean, newPipeForAll: Boolean = false, skipNewPipe: Boolean = false,
                          progressive: Boolean = false, pairAudioTier: String = PlayQuality.AUTO): List<String> {
-        var urls = resolve(ctx, url, audioOnly, newPipeForAll, skipNewPipe, progressive, pairAudioTier)
-        if (urls.isNotEmpty() && !recentlyVerified(urls) && probe(urls) == PROBE_BAD) {
-            android.util.Log.d("DFastQuality", "gate: the answer refused a byte, asking the other extractor")
-            forget(url)
-            urls = resolve(ctx, url, audioOnly, newPipeForAll, !skipNewPipe, progressive, pairAudioTier)
-            if (urls.isNotEmpty() && !recentlyVerified(urls) && probe(urls) == PROBE_BAD) {
-                android.util.Log.d("DFastQuality", "gate: both extractors refused a byte, nothing playable")
-                forget(url)
-                return emptyList()
-            }
-        }
+        val urls = resolve(ctx, url, audioOnly, newPipeForAll, skipNewPipe, progressive, pairAudioTier)
+        if (urls.isNotEmpty() && !recentlyVerified(urls)) probeLater(urls)
         urls.forEach { if (looksLikeManifest(it)) markHls(it) }
         return urls
     }
@@ -441,6 +409,17 @@ object StreamResolver {
      *
      * Both halves of a pair are asked, at the same time, so a healthy pair costs no longer than one request did.
      */
+    /**
+     * Logging only, and nothing waits for it. After 45 the owner's row showed the probe returning "unknown" with zero
+     * bytes and still costing about 2.8 s before the play went ahead: a pre-check cannot predict a failure that happens
+     * after playback starts, and an unknown verdict verified nothing while making the app slower. The measurement is
+     * kept because it is useful evidence; the decision is not the probe's any more.
+     */
+    private fun probeLater(urls: List<String>) {
+        if (urls.isEmpty()) return
+        CoroutineScope(Dispatchers.IO).launch { runCatching { probe(urls) } }
+    }
+
     private suspend fun probe(urls: List<String>): Int = kotlinx.coroutines.coroutineScope {
         val targets = urls.filter { it.startsWith("http") }.take(2)
         if (targets.isEmpty()) return@coroutineScope PROBE_BAD
@@ -461,10 +440,7 @@ object StreamResolver {
     suspend fun verified(urls: List<String>): List<String> {
         val list = urls.filter { it.isNotBlank() }
         if (list.isEmpty()) return emptyList()
-        if (probe(list) == PROBE_BAD) {
-            android.util.Log.d("DFastQuality", "gate: a stored link refused a byte, resolving instead")
-            return emptyList()
-        }
+        probeLater(list)
         list.forEach { if (looksLikeManifest(it)) markHls(it) }
         return list
     }
