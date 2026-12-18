@@ -239,15 +239,21 @@ object PlayChain {
                 val native = if (atNativeTail) nativeResult(base) else null
                 if (native != null) TailDebug.d("metadata=${native.javaClass.simpleName}")
                 if (!NavGate.isLatest(t)) return@launch
-                var target: MediaRef? = if (native == null) pickFor(base, forward) else nativeCandidate(base, native)
+                // The service did not hand us its Autoplay queue for this song. Keep the playlist going on the app's own
+                // Related chain, exactly as an ordinary Next does, and never call that Autoplay. The message is only for
+                // the case where nothing at all can be played.
+                val fellBack = native == NativePlaylistNext.Result.Unavailable
+                if (fellBack) TailDebug.d("fallback=related")
+                val useNative = native != null && !fellBack
+                var target: MediaRef? = if (!useNative) pickFor(base, forward) else nativeCandidate(base, native)
                 val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
                 var urls = target?.let {
-                    if (native == null) resolveUrls(ctx, it.url)
+                    if (!useNative) resolveUrls(ctx, it.url)
                     else withTimeoutOrNull(45_000) { resolveUrls(ctx, it.url, audio = audio) }.orEmpty().also { urls ->
                         TailDebug.d("stream=${if (urls.isEmpty()) "unavailable" else "ready"}")
                     }
                 }.orEmpty()
-                if (native != null && (target == null || urls.isEmpty())) {
+                if (useNative && (target == null || urls.isEmpty())) {
                     if (target != null) nativePreview = null
                     NavGate.settle(t)
                     if (NavGate.isLatest(t)) nativeProblem(ctx, if (target == null) native else NativePlaylistNext.Result.Unavailable)
@@ -272,13 +278,13 @@ object PlayChain {
                 NavGate.pending = target
                 if (forward) PlayerActivity.history.push(base)
                 val tt = target.copy(audio = audio)
-                if (native is NativePlaylistNext.Result.Page) {
+                if (useNative && native is NativePlaylistNext.Result.Page) {
                     val previous = mixPage
                     mixPage = native.copy(rows = (previous?.rows.orEmpty() + native.rows).distinctBy { it.url }.takeLast(500))
                     autoplayIds.add(tt.url)
                     nativePreview = null
                 }
-                val fromAutoplay = native != null || (!forward && nativePlaylist != null && tt.url in autoplayIds)
+                val fromAutoplay = useNative || (!forward && nativePlaylist != null && tt.url in autoplayIds)
                 if (fromAutoplay) source = PlaySource.AUTOPLAY
                 else if (source == PlaySource.AUTOPLAY || (!forward && base.url in autoplayIds && queue.any { it.url == tt.url }))
                     source = if (queue.any { it.url == tt.url }) PlaySource.PLAYLIST else PlaySource.defaultFor(audio)
