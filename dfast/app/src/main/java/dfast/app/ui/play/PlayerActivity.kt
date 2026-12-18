@@ -438,7 +438,7 @@ class PlayerActivity : AppCompatActivity() {
         // onPlayerError would never fire for the case that matters. Six seconds with no buffer at all AND no movement of
         // the position is treated as a failure and the same silent reopen runs. A slow-but-working stream is not
         // touched: it either has bytes buffered or its position is moving, and either one resets this clock.
-        val now = SystemClock.elapsedRealtime()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (b == 0L && p.currentPosition == wdPos) {
             if (wdStallFrom == 0L) wdStallFrom = now
             val stalledFor = now - wdStallFrom
