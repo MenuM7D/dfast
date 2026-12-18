@@ -16,6 +16,10 @@ object NativePlaylistNext {
 
     private const val WEB = "www.youtube.com"
     private const val MUSIC = "music.youtube.com"
+    private fun unavailable(phase: String): Result {
+        android.util.Log.d("DFastNativeTail", "unavailable phase=$phase")
+        return Result.Unavailable
+    }
     private val videoId = Regex("[A-Za-z0-9_-]{11}")
     val listId = Regex("[A-Za-z0-9_-]{2,100}")
     private fun web(body: JSONObject) = YtRelatedFeed.post(WEB, body, "WEB", "2.20250120.01.00", timeoutMs = 4000)
@@ -27,13 +31,20 @@ object NativePlaylistNext {
         if (!listId.matches(playlist.id) || !videoId.matches(current) || index < 0) return Result.Unavailable
         val body = JSONObject().put("playlistId", playlist.id).put("videoId", current).put("index", index)
         if (!playlist.music) return web(body)?.let { parseWeb(it, playlist.id, current) } ?: Result.Unavailable
-        val root = music(body.put("isAudioOnly", true)) ?: return Result.Unavailable
-        val panel = musicPanel(root) ?: return Result.Unavailable
-        if (panel.optString("playlistId") != playlist.id || root.path("currentVideoEndpoint", "watchEndpoint")?.optString("videoId") != current) return Result.Unavailable
-        if (radioToken(panel).isNotEmpty()) return Result.MorePlaylist
-        val seed = parseMusicSeed(panel) ?: return Result.Unavailable
-        val next = music(JSONObject().put("playlistId", seed.id).put("params", seed.params).put("isAudioOnly", true)) ?: return Result.Unavailable
-        val nextPanel = musicPanel(next)?.takeIf { it.optString("playlistId") == seed.id } ?: return Result.Unavailable
+        val root = music(body.put("isAudioOnly", true)) ?: return unavailable("music-playlist-request")
+        val panel = musicPanel(root) ?: return unavailable("music-playlist-panel")
+        if (panel.optString("playlistId") != playlist.id || root.path("currentVideoEndpoint", "watchEndpoint")?.optString("videoId") != current)
+            return unavailable("music-playlist-identity")
+        if (panel.optJSONArray("continuations")?.length()?.let { it > 0 } == true) return Result.MorePlaylist
+        // A search page can stop early (or hand back a recommendations token). If it did not prove the end,
+        // accept only the watch queue's own last playable track, never the last visible result alone.
+        if (!playlist.complete) {
+            val last = YtRelatedFeed.parseRadio(panel).lastOrNull()?.let { UrlIds.of(it.url) }
+            if (last != current) return if (last != null) Result.MorePlaylist else unavailable("music-tail-identity")
+        }
+        val seed = parseMusicSeed(panel) ?: return unavailable("music-automix-seed")
+        val next = music(JSONObject().put("playlistId", seed.id).put("params", seed.params).put("isAudioOnly", true)) ?: return unavailable("music-automix-request")
+        val nextPanel = musicPanel(next)?.takeIf { it.optString("playlistId") == seed.id } ?: return unavailable("music-automix-panel")
         return parseMusicPage(nextPanel)
     }
 

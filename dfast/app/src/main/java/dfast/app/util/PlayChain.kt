@@ -31,6 +31,7 @@ object PlayChain {
     private var autoplayIds = hashSetOf<String>()
     private var mixPage: NativePlaylistNext.Result.Page? = null
     private var nativePreview: Pair<String, NativePlaylistNext.Result>? = null
+    private var nativeFailure: Pair<String, Int>? = null
 
     // Only the actual end and the separate Autoplay lane use the native provider. Middle-of-list Next is unchanged.
     private fun nativeMode(base: MediaRef): Boolean {
@@ -41,6 +42,7 @@ object PlayChain {
     }
 
     fun atNativeTail(p: Player?): Boolean = owns(p) && cur?.let(::nativeMode) == true
+    fun nativeFailureFor(p: Player?): Int? = if (atNativeTail(p)) nativeFailure?.takeIf { it.first == cur?.url }?.second else null
 
     fun autoplayUpcoming(url: String): List<MediaRef> {
         if (nativePlaylist?.music != true || cur?.url != url || url !in autoplayIds || source != PlaySource.AUTOPLAY) return emptyList()
@@ -58,8 +60,7 @@ object PlayChain {
         val next = withTimeoutOrNull(13_000) {
             withContext(Dispatchers.IO) {
                 if (!inAutoplay) {
-                    if (spec.music && !spec.complete) NativePlaylistNext.Result.Unavailable
-                    else NativePlaylistNext.fetch(spec, UrlIds.of(base.url), index)
+                    NativePlaylistNext.fetch(spec, UrlIds.of(base.url), index)
                 } else if (!spec.music) {
                     NativePlaylistNext.followWeb(UrlIds.of(base.url))
                 } else {
@@ -85,6 +86,7 @@ object PlayChain {
             NativePlaylistNext.Result.MorePlaylist -> dfast.app.R.string.o_playlist_more_unloaded
             else -> dfast.app.R.string.o_autoplay_retry
         }
+        cur?.url?.let { nativeFailure = it to msg }
         android.widget.Toast.makeText(ctx, ctx.getString(msg), android.widget.Toast.LENGTH_SHORT).show()
     }
 
@@ -96,7 +98,7 @@ object PlayChain {
         return nativeCandidate(base, result).also { if (feedback && it == null) app?.let { nativeProblem(it, result) } }
     }
 
-    private fun clearNative() { nativePlaylist = null; autoplayIds.clear(); mixPage = null; nativePreview = null }
+    private fun clearNative() { nativePlaylist = null; autoplayIds.clear(); mixPage = null; nativePreview = null; nativeFailure = null }
 
     private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
 
@@ -224,11 +226,22 @@ object PlayChain {
             try {
                 val ctx = app ?: return@launch
                 val pickPrepared = forward && (isQueueNext(base) || prepared(base, true) != null)
-                val native = if (forward && nativeMode(base)) nativeResult(base) else null
+                val atNativeTail = forward && nativeMode(base)
+                if (atNativeTail) {
+                    nativeFailure = null
+                    android.util.Log.d("DFastNativeTail", "handoff begin music=${nativePlaylist?.music == true}")
+                }
+                val native = if (atNativeTail) nativeResult(base) else null
+                if (native != null) android.util.Log.d("DFastNativeTail", "metadata=${native.javaClass.simpleName}")
                 if (!NavGate.isLatest(t)) return@launch
                 var target: MediaRef? = if (native == null) pickFor(base, forward) else nativeCandidate(base, native)
                 val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
-                var urls = target?.let { if (native == null) resolveUrls(ctx, it.url) else resolveUrls(ctx, it.url, audio = audio) }.orEmpty()
+                var urls = target?.let {
+                    if (native == null) resolveUrls(ctx, it.url)
+                    else withTimeoutOrNull(45_000) { resolveUrls(ctx, it.url, audio = audio) }.orEmpty().also { urls ->
+                        android.util.Log.d("DFastNativeTail", "stream=${if (urls.isEmpty()) "unavailable" else "ready"}")
+                    }
+                }.orEmpty()
                 if (native != null && (target == null || urls.isEmpty())) {
                     if (target != null) nativePreview = null
                     NavGate.settle(t)
@@ -274,7 +287,13 @@ object PlayChain {
                 NavGate.settle(t)
                 warm() // refill the window at once (screen or not), so the songs ahead stay ready while he keeps tapping Next
             } catch (e: kotlinx.coroutines.CancellationException) { NavGate.settle(t); throw e
-            } catch (e: Exception) { NavGate.settle(t) }
+            } catch (e: Exception) {
+                NavGate.settle(t)
+                if (forward && NavGate.isLatest(t) && nativeMode(base)) {
+                    android.util.Log.d("DFastNativeTail", "handoff failed type=${e.javaClass.simpleName}")
+                    app?.let { nativeProblem(it, NativePlaylistNext.Result.Unavailable) }
+                }
+            }
         }
     }
 

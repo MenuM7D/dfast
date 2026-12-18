@@ -234,6 +234,7 @@ class PlayerActivity : AppCompatActivity() {
                 prefetchedFor = ref.url
                 val forUrl = ref.url; val sh = shuffleOn
                 lifecycleScope.launch {
+                    if (dfast.app.util.PlayChain.atNativeTail(PlaybackService.player)) return@launch
                     if (dfast.app.util.NextPrefetch.take(forUrl, sh) != null) return@launch // already prepared under the same autoplay memory
                     val n = queueNext() ?: computePick(sh) ?: return@launch
                     withContext(Dispatchers.IO) {
@@ -955,14 +956,18 @@ class PlayerActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         // the picture or sound is really going for OUR item: whatever flags a retry or fallback left behind, the loading state is over
         if (p != null && p.isPlaying && isMine(p.currentMediaItem)) { following = true; loadFailed = false; retryingNow = false; hideFailure() }
-        val busy = !loadFailed && (qBusy || !following || (p != null && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING))
+        val ended = endedNow()
+        val nativeLoading = ended && dfast.app.util.PlayChain.atNativeTail(p) && dfast.app.util.PlayChain.navigating()
+        val nativeFailure = dfast.app.util.PlayChain.nativeFailureFor(p).takeIf { ended && !nativeLoading }
+        val busy = !loadFailed && (!ended || nativeLoading) &&
+            (nativeLoading || qBusy || !following || (p != null && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING))
         // bytes arriving? a stream that is still filling is not a freeze
         if (p != null && isMine(p.currentMediaItem)) {
             val b = p.totalBufferedDuration
             if (b != lastBufSeen) { lastBufSeen = b; lastBufAt = now }
         }
         // the player holds this song, the listener did not pause it, and nothing has arrived for a moment: say so
-        val waiting = !loadFailed && !userPaused && p != null && isMine(p.currentMediaItem) && !p.isPlaying &&
+        val waiting = !ended && !loadFailed && !userPaused && p != null && isMine(p.currentMediaItem) && !p.isPlaying &&
             lastBufAt > 0 && now - lastBufAt > 1_500
         val showRing = busy || waiting
         // video mode: the loading ring sits in the dock in place of the play icon (never over a control); audio view keeps the old one
@@ -971,8 +976,8 @@ class PlayerActivity : AppCompatActivity() {
         // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight.
         // a retry in flight says so on its own: the fresh lookup resets the byte clock, so waiting alone left the screen wordless
         if (::retryLabel.isInitialized) {
-            retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
-            retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE
+            retryLabel.text = getString(nativeFailure ?: if (retryingNow) R.string.retrying else R.string.loading_stream)
+            retryLabel.visibility = if (nativeFailure != null || nativeLoading || (!ended && retryingNow) || waiting) View.VISIBLE else View.GONE
         }
     }
 
