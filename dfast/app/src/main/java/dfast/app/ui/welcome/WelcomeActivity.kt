@@ -156,7 +156,7 @@ class WelcomeActivity : AppCompatActivity() {
         /** Users who already answered the old update dialog have been through setup, so they skip this. */
         /** Fresh debug installs start in the app. Release builds always use the saved welcome state. */
         fun isNeeded(preferences: SharedPreferences, showWelcomeInDebug: Boolean = false): Boolean =
-            (!dfast.app.BuildConfig.DEBUG || showWelcomeInDebug) &&
+            WelcomePolicy.useSavedState(showWelcomeInDebug) &&
                     !preferences.getBoolean(PREF_COMPLETED, false) &&
                     !preferences.getBoolean("asked_auto_update_preferences", false)
     }
