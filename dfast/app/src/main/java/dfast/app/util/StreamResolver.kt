@@ -497,7 +497,7 @@ object StreamResolver {
         val v = gateVerdict(code, bytes, looksLikeManifest(u))
         val name = when (v) { PROBE_OK -> "ok"; PROBE_BAD -> "refused"; else -> "unknown" }
         android.util.Log.d("DFastQuality", "gate: probe $name half=$half code=$code bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
-        StartupTrace.mark("gate", "$name half=$half ${bytes}B ${rateKbps}KBps")
+        StartupTrace.mark("gate", "$name half=$half ${bytes}B ${rateKbps}KBps code=${code ?: -1}")
         return v
     }
 }

@@ -355,6 +355,8 @@ class PlayerActivity : AppCompatActivity() {
     private val ioRetried = HashSet<String>()
     /** how many times the player's own error may reopen the same song before the failure box is the honest answer */
     private val autoRetries = HashMap<String, Int>()
+    /** the song a recovery is already running for, so one failure cannot start three of them */
+    private var autoRecoveringFor = ""
     private val MAX_AUTO_RETRIES = 2
     private var progressiveMode = false
     private var lastReason = ""
@@ -476,6 +478,7 @@ class PlayerActivity : AppCompatActivity() {
             val p = PlaybackService.player ?: return
             if (!isMine(p.currentMediaItem)) return
             android.util.Log.d("DFastStartup", "player error ${error.errorCodeName} (attempt $stage)")
+            StartupTrace.mark("player-error", error.errorCodeName)
             if (expectedLocalUri != null && !skipLocal) { // the saved file does not play: stream it instead
                 skipLocal = true; expectedLocalUri = null
                 lifecycleScope.launch { startPlayback() }
@@ -487,7 +490,10 @@ class PlayerActivity : AppCompatActivity() {
             // two-second recovery instead of a failure he has to fix by closing the screen. Bounded by [MAX_AUTO_RETRIES]
             // per video so a genuinely unavailable video still lands on the box instead of looping.
             val tries = autoRetries[openedUrl] ?: 0
+            // single flight: the error listener, the watchdog and the chain cannot all reopen the same song at once
+            if (autoRecoveringFor == openedUrl) return
             if (openedUrl.startsWith("http") && tries < MAX_AUTO_RETRIES) {
+                autoRecoveringFor = openedUrl
                 autoRetries[openedUrl] = tries + 1
                 android.util.Log.d("DFastStartup", "player error ${error.errorCodeName}: reopening this song from stage 0 (attempt ${tries + 1})")
                 StreamResolver.forget(openedUrl)
@@ -501,7 +507,7 @@ class PlayerActivity : AppCompatActivity() {
             // budget spent: this video is not playable here, and now he is told
             handler.removeCallbacks(watchdog); handler.postDelayed(watchdog, 12_000)
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) { autoRecoveringFor = ""; handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline); handler.postDelayed(watchdog, 10_000); retryingNow = false; hideFailure(); updateSpinner() } }
         override fun onPlaybackStateChanged(state: Int) {
             val p = PlaybackService.player ?: return
             // a quality switch / re-fetch reloads the stream from 0: ask for the saved position as soon as the new stream is preparing,
@@ -1667,7 +1673,9 @@ class PlayerActivity : AppCompatActivity() {
                 val stored = if (forceYtdlp || skipLocal || (audioOnly && dfast.app.util.PlayQuality.audioTier(this) != dfast.app.util.PlayQuality.AUTO)) emptyList()
                              else StreamResolver.verified(resultItem?.urls?.split("\n").orEmpty())
                 val urls = (defaultQ.takeIf { it.isNotEmpty() } ?: stored.takeIf { it.isNotEmpty() }
-                    ?: StreamResolver.playable(this, ref.url, false, false, skipNewPipe = forceYtdlp, progressive = progressiveMode, pairAudioTier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(this) else dfast.app.util.PlayQuality.AUTO)).filter { it.isNotBlank() }
+                    // a song is resolved as audio, never as a video+audio pair: the pair made a song's playback depend on a
+                    // video URL, and one dead half killed a song whose audio was fine. Video mode still asks for the pair.
+                    ?: StreamResolver.playable(this, ref.url, audioOnly, false, skipNewPipe = forceYtdlp, progressive = progressiveMode, pairAudioTier = if (audioOnly) dfast.app.util.PlayQuality.audioTier(this) else dfast.app.util.PlayQuality.AUTO)).filter { it.isNotBlank() }
                 if (urls.isEmpty()) throw Exception("no stream")
                 // streams also play through the service so the system media card and background audio work
                 StartupTrace.mark("play-sent")
