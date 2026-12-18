@@ -976,8 +976,15 @@ class PlayerActivity : AppCompatActivity() {
         // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight.
         // a retry in flight says so on its own: the fresh lookup resets the byte clock, so waiting alone left the screen wordless
         if (::retryLabel.isInitialized) {
-            retryLabel.text = getString(nativeFailure ?: if (retryingNow) R.string.retrying else R.string.loading_stream)
-            retryLabel.visibility = if (nativeFailure != null || nativeLoading || (!ended && retryingNow) || waiting) View.VISIBLE else View.GONE
+            if (nativeFailure != null || nativeLoading) {
+                retryLabel.text = getString(nativeFailure ?: R.string.loading_stream)
+                retryLabel.visibility = View.VISIBLE
+            } else if (ended) {
+                retryLabel.visibility = View.GONE
+            } else {
+                retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
+                retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE
+            }
         }
     }
 
