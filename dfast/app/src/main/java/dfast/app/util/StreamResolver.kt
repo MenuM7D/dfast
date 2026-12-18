@@ -45,6 +45,9 @@ object StreamResolver {
      */
     private const val GRACE_MS = 700L
     private const val PROBE_MS = 1_500L
+    /** how much of the stream the probe asks for, and how much must actually arrive before the link counts as playable */
+    private const val PROBE_BYTES = 256 * 1024
+    private const val PROBE_MIN_BYTES = 64 * 1024
     private const val NP_EXTRA_WAIT_MS = 6_000L
 
     /** which extractor produced the link being played, per page url, so a failure can blame the right one */
@@ -464,16 +467,45 @@ object StreamResolver {
         return list
     }
 
-    /** One URL, one byte, one verdict. */
+    /** One URL, a real range of bytes, one verdict. A 2-byte answer proves the URL exists, not that it can play. */
     private fun probeOne(u: String): Int {
-        val code = runCatching {
+        val started = SystemClock.elapsedRealtime()
+        var code: Int? = null
+        var bytes = 0L
+        runCatching {
             val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
                 connectTimeout = PROBE_MS.toInt(); readTimeout = PROBE_MS.toInt(); instanceFollowRedirects = true
-                setRequestProperty("Range", "bytes=0-1")
+                setRequestProperty("Range", "bytes=0-" + (PROBE_BYTES - 1))
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
             }
-            try { c.responseCode } finally { c.disconnect() }
-        }.getOrNull()
-        return probeVerdict(code)
+            try {
+                code = c.responseCode
+                if (code in 200..299) {
+                    val ins = c.inputStream
+                    val buf = ByteArray(16 * 1024)
+                    while (bytes < PROBE_BYTES && SystemClock.elapsedRealtime() - started < PROBE_MS) {
+                        val n = ins.read(buf)
+                        if (n <= 0) break
+                        bytes += n
+                    }
+                }
+            } finally { c.disconnect() }
+        }
+        val took = (SystemClock.elapsedRealtime() - started).coerceAtLeast(1L)
+        val rateKbps = bytes * 1000L / took
+        val base = probeVerdict(code)
+        // the answer decides first, then how much of it actually arrived: a stream that answers and then stalls is the
+        // failure this check exists to catch, so it is refused here instead of in his face
+        val v = when {
+            base != PROBE_OK -> base
+            looksLikeManifest(u) -> PROBE_OK // a manifest is small by nature; its segments are the player's business
+            bytes >= PROBE_MIN_BYTES -> PROBE_OK
+            bytes > 0 -> PROBE_BAD
+            else -> PROBE_UNKNOWN
+        }
+        val name = when (v) { PROBE_OK -> "ok"; PROBE_BAD -> "refused"; else -> "unknown" }
+        android.util.Log.d("DFastQuality", "gate: probe $name bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
+        StartupTrace.mark("gate", "$name ${bytes}B ${rateKbps}KBps")
+        return v
     }
 }
