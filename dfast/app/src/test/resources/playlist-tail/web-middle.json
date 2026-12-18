@@ -1,0 +1,109 @@
+{
+  "contents": {
+    "twoColumnWatchNextResults": {
+      "playlist": {
+        "playlist": {
+          "playlistId": "PL_9gWeiShHFHJDgga5SSJCN8eztoilisC",
+          "currentIndex": 0,
+          "localCurrentIndex": 0,
+          "totalVideos": 10,
+          "isInfinite": false,
+          "contents": [
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "dQw4w9WgXcQ"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "BeyEGebJ1l4"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "yPYZpwSpKmA"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "x9iR78Cww6w"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "V8AvyCpCVJI"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "X6uzlX51kbo"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "czDxG-7SFsc"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "tbmKG-vJank"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "RXNFzrZTQy4"
+              }
+            },
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "R4w0oTP2dnM"
+              }
+            }
+          ]
+        }
+      },
+      "autoplay": {
+        "autoplay": {
+          "sets": [
+            {
+              "mode": "NORMAL",
+              "autoplayVideo": {
+                "watchEndpoint": {
+                  "videoId": "BeyEGebJ1l4",
+                  "playlistId": "PL_9gWeiShHFHJDgga5SSJCN8eztoilisC"
+                }
+              }
+            },
+            {
+              "mode": "LOOP",
+              "autoplayVideo": {
+                "watchEndpoint": {
+                  "videoId": "BeyEGebJ1l4",
+                  "playlistId": "PL_9gWeiShHFHJDgga5SSJCN8eztoilisC"
+                }
+              }
+            },
+            {
+              "mode": "SHUFFLE",
+              "autoplayVideo": {
+                "watchEndpoint": {
+                  "videoId": "yPYZpwSpKmA",
+                  "playlistId": "PL_9gWeiShHFHJDgga5SSJCN8eztoilisC"
+                }
+              }
+            },
+            {
+              "mode": "LOOP_SHUFFLE",
+              "autoplayVideo": {
+                "watchEndpoint": {
+                  "videoId": "yPYZpwSpKmA",
+                  "playlistId": "PL_9gWeiShHFHJDgga5SSJCN8eztoilisC"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

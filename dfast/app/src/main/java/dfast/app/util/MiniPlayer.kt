@@ -264,7 +264,8 @@ class MiniPlayer(private val activity: Activity) {
         repeatChip?.text = activity.getString(R.string.o_repeat_mode) + when (p.repeatMode) { Player.REPEAT_MODE_ALL -> " ∞"; Player.REPEAT_MODE_ONE -> " 1"; else -> "" }
         val cur = p.currentMediaItemIndex
         fun header(t: String) = TextView(activity).apply { text = t; textSize = 12f; setTextColor(0xB3FFFFFF.toInt()); setPadding(dp(2), dp(10), 0, dp(4)) }
-        sheetList.addView(header(activity.getString(R.string.o_now_playing)))
+        val provenance = p.currentMediaItem?.mediaMetadata?.subtitle?.toString().orEmpty()
+        sheetList.addView(header(listOf(activity.getString(R.string.o_now_playing), provenance).filter { it.isNotBlank() }.joinToString(" · ")))
         if (cur in 0 until p.mediaItemCount) sheetList.addView(queueRow(p, cur, true))
         if (cur + 1 < p.mediaItemCount) {
             sheetList.addView(header(activity.getString(R.string.o_up_next) + " · " + (p.mediaItemCount - cur - 1)))
@@ -346,7 +347,7 @@ class MiniPlayer(private val activity: Activity) {
         }
         bubble.visibility = View.VISIBLE
         pill.visibility = if (expanded) View.VISIBLE else View.GONE
-        pillTitle.text = p.mediaMetadata.title
+        pillTitle.text = listOfNotNull(p.mediaMetadata.subtitle, p.mediaMetadata.title).joinToString(" · ")
         val art = p.mediaMetadata.artworkUri?.toString()
         if (art != lastArt) {
             lastArt = art

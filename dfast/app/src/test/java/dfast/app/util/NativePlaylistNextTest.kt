@@ -1,0 +1,40 @@
+package dfast.app.util
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Reduced fixtures captured from signed-out WEB and WEB_REMIX /next responses. */
+class NativePlaylistNextTest {
+    private fun fixture(name: String) = JSONObject(checkNotNull(javaClass.getResource("/playlist-tail/$name.json")).readText())
+    private val playlist = "PL_9gWeiShHFHJDgga5SSJCN8eztoilisC"
+
+    @Test fun youtubeUsesOnlyNormalAutoplayAtTheTrueEnd() {
+        val result = NativePlaylistNext.parseWeb(fixture("web-tail"), playlist, "R4w0oTP2dnM") as NativePlaylistNext.Result.Page
+        assertEquals(listOf("Hlyqk1IdqFc"), result.rows.map { UrlIds.of(it.url) })
+        assertEquals(NativePlaylistNext.Result.MorePlaylist, NativePlaylistNext.parseWeb(fixture("web-middle"), playlist, "dQw4w9WgXcQ"))
+        assertEquals(NativePlaylistNext.Result.Unavailable, NativePlaylistNext.parseWeb(fixture("web-tail"), playlist, "dQw4w9WgXcQ"))
+    }
+
+    @Test fun musicTakesTheAlbumAutomixSeedAndKeepsReturnedPageOrder() {
+        val panel = fixture("music-seed")
+        val seed = checkNotNull(NativePlaylistNext.parseMusicSeed(panel))
+        assertTrue(seed.id.startsWith("RDAMPL"))
+        assertTrue(seed.id.endsWith(panel.getString("playlistId")))
+        assertTrue(seed.params.isNotEmpty())
+        val initial = NativePlaylistNext.parseMusicPage(fixture("music-initial")) as NativePlaylistNext.Result.Page
+        val next = NativePlaylistNext.parseMusicPage(fixture("music-continuation")) as NativePlaylistNext.Result.Page
+        assertEquals(listOf("iP22BnW2lzI", "eecrUUOiEwg", "oqqeK9b3Pbs"), initial.rows.map { UrlIds.of(it.url) })
+        assertEquals("fixture-token", initial.continuation)
+        assertNotEquals(initial.rows, next.rows)
+        assertTrue(next.rows.all { it.audio })
+    }
+
+    @Test fun failureAndConfirmedEmptyAreDifferent() {
+        assertEquals(NativePlaylistNext.Result.Unavailable, NativePlaylistNext.parseMusicPage(JSONObject()))
+        assertEquals(NativePlaylistNext.Result.Empty, NativePlaylistNext.parseMusicPage(JSONObject("""{"contents":[]}""")))
+        assertEquals(NativePlaylistNext.Result.Unavailable, NativePlaylistNext.parseWeb(JSONObject(), playlist, "R4w0oTP2dnM"))
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "playlistId": "OLAK5uy_kKzgbumGI8XJFtMr9MZyCAq-oW7G1GOuY",
+  "contents": [
+    {
+      "automixPreviewVideoRenderer": {
+        "content": {
+          "automixPlaylistVideoRenderer": {
+            "navigationEndpoint": {
+              "watchPlaylistEndpoint": {
+                "playlistId": "RDAMPLOLAK5uy_kKzgbumGI8XJFtMr9MZyCAq-oW7G1GOuY",
+                "params": "wAEB8gECeAE%3D"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

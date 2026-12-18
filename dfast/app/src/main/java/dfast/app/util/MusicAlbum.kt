@@ -32,7 +32,8 @@ object MusicAlbum {
         val thumb: String,
         val description: String,
         val playlistId: String,
-        val tracks: List<MusicRow>
+        val tracks: List<MusicRow>,
+        val tracksComplete: Boolean = false
     )
 
     /** the album page, or null when the call failed or the answer carried no header. Blocking: call off the main thread. */
@@ -90,7 +91,8 @@ object MusicAlbum {
             // the album's own list id: the first play endpoint in the answer carries it, and the downloader needs it
             // to take the album as one list instead of one track at a time
             playlistId = firstPlaylistId(root),
-            tracks = MusicSearch.parse(root)
+            tracks = MusicSearch.parse(root),
+            tracksComplete = find(root, "continuationItemRenderer") == null && find(root, "nextContinuationData") == null
         )
     }
 

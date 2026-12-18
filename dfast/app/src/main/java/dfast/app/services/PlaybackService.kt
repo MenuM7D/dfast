@@ -152,7 +152,7 @@ class PlaybackService : MediaSessionService() {
             val b = androidx.core.app.NotificationCompat.Builder(this, "dfast_playback")
                 .setSmallIcon(dfast.app.R.drawable.ic_stat_music)
                 .setContentTitle(dfast.app.util.CardText.oneLine(md.title) ?: getString(dfast.app.R.string.app_name))
-                .setContentText(dfast.app.util.CardText.oneLine(dfast.app.util.ArtistText.clean(md.artist?.toString())))
+                .setContentText(dfast.app.util.CardText.oneLine(listOf(dfast.app.util.ArtistText.clean(md.artist?.toString()), md.subtitle?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")))
                 .setContentIntent(open).setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
                 .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(playing)
@@ -321,9 +321,14 @@ class PlaybackService : MediaSessionService() {
         }
         val streams = intent?.getStringArrayListExtra("s_urls")
         if (streams != null && streams.isNotEmpty()) {
+            val page = intent.getStringExtra("page").orEmpty()
+            val sameItem = player?.currentMediaItem?.takeIf { it.mediaId == page }
+            val autoplay = if (intent.hasExtra("s_autoplay")) intent.getBooleanExtra("s_autoplay", false)
+                else sameItem?.mediaMetadata?.subtitle != null
             val meta = MediaMetadata.Builder()
                 .setTitle(intent.getStringExtra("title").orEmpty())
                 .setArtist(intent.getStringExtra("author").orEmpty())
+                .apply { if (autoplay) setSubtitle(getString(dfast.app.R.string.o_autoplay)) }
                 .apply { intent.getStringExtra("art")?.takeIf { it.isNotBlank() }?.let { setArtworkUri(Uri.parse(it)) } }
                 .build()
             val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dfast.app.util.VideoPlayerUtil.cacheFactory(this))
@@ -331,7 +336,6 @@ class PlaybackService : MediaSessionService() {
             player?.let { p ->
                 val exo = p as androidx.media3.exoplayer.ExoPlayer
                 val src = if (streams.size >= 2) androidx.media3.exoplayer.source.MergingMediaSource(first, factory.createMediaSource(MediaItem.fromUri(Uri.parse(streams[1])))) else first
-                val page = intent.getStringExtra("page").orEmpty()
                 val startMs = intent.getLongExtra("s_start", 0L).coerceAtLeast(0L) // 0 = from the beginning, exactly as before
                 val prevViewer = lastViewer
                 if (intent.getBooleanExtra("viewer", false)) lastViewer = page
@@ -426,10 +430,11 @@ class PlaybackService : MediaSessionService() {
         /** The song the player screen itself opened last. Alone in the player it is replaced by the next one; next to a real queue it is kept. */
         @Volatile var lastViewer: String = ""
 
-        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false) {
+        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false, autoplay: Boolean? = null) {
             if (urls.isEmpty()) return
             val i = Intent(context, PlaybackService::class.java)
                 .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh).putExtra("s_keep", keep)
+            if (autoplay != null) i.putExtra("s_autoplay", autoplay)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 

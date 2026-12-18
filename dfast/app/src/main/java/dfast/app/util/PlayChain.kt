@@ -27,9 +27,74 @@ object PlayChain {
     @Volatile private var audio = false
     @Volatile private var source = PlaySource.SONGS
     @Volatile private var plContext = false
+    private var nativePlaylist: NativePlaylistNext.Playlist? = null
+    private var autoplayIds = hashSetOf<String>()
+    private var mixPage: NativePlaylistNext.Result.Page? = null
+    private var nativePreview: Pair<String, NativePlaylistNext.Result>? = null
+
+    // Only the actual end and the separate Autoplay lane use the native provider. Middle-of-list Next is unchanged.
+    private fun nativeMode(base: MediaRef): Boolean {
+        val spec = nativePlaylist ?: return false
+        if (base.url in autoplayIds) return true
+        val inPlaylist = source == PlaySource.PLAYLIST || (plContext && queue.size == 1 && source == PlaySource.defaultFor(audio))
+        return inPlaylist && !shuffle && spec.id.isNotEmpty() && queue.indexOfFirst { it.url == base.url }.let { it >= 0 && it == queue.lastIndex }
+    }
+
+    fun atNativeTail(p: Player?): Boolean = owns(p) && cur?.let(::nativeMode) == true
+
+    private suspend fun nativeResult(base: MediaRef): NativePlaylistNext.Result {
+        val spec = nativePlaylist ?: return NativePlaylistNext.Result.Unavailable
+        nativePreview?.takeIf { it.first == base.url }?.let { return it.second }
+        val inAutoplay = base.url in autoplayIds
+        val index = queue.indexOfFirst { it.url == base.url }
+        val installedPage = mixPage
+        val next = withTimeoutOrNull(13_000) {
+            withContext(Dispatchers.IO) {
+                if (!inAutoplay) {
+                    if (spec.music && !spec.complete) NativePlaylistNext.Result.MorePlaylist
+                    else NativePlaylistNext.fetch(spec, UrlIds.of(base.url), index)
+                } else if (!spec.music) {
+                    NativePlaylistNext.followWeb(UrlIds.of(base.url))
+                } else {
+                    val page = installedPage ?: return@withContext NativePlaylistNext.Result.Unavailable
+                    val i = page.rows.indexOfFirst { it.url == base.url }
+                    if (i < 0) return@withContext NativePlaylistNext.Result.Unavailable
+                    if (i < page.rows.lastIndex) page.copy(rows = page.rows.drop(i + 1))
+                    else if (page.continuation.isNotBlank()) NativePlaylistNext.followMusic(page.continuation)
+                    else NativePlaylistNext.Result.Empty
+                }
+            }
+        } ?: NativePlaylistNext.Result.Unavailable
+        if (nativePlaylist == spec && cur?.url == base.url && next is NativePlaylistNext.Result.Page) nativePreview = base.url to next
+        return next
+    }
+
+    private fun nativeCandidate(base: MediaRef, result: NativePlaylistNext.Result): MediaRef? =
+        (result as? NativePlaylistNext.Result.Page)?.rows?.firstOrNull { it.url != base.url }
+
+    private fun nativeProblem(ctx: Context, result: NativePlaylistNext.Result) {
+        val msg = when (result) {
+            NativePlaylistNext.Result.Empty -> dfast.app.R.string.o_autoplay_empty
+            NativePlaylistNext.Result.MorePlaylist -> dfast.app.R.string.o_playlist_more_unloaded
+            else -> dfast.app.R.string.o_autoplay_retry
+        }
+        android.widget.Toast.makeText(ctx, ctx.getString(msg), android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    suspend fun previewNative(p: Player?, feedback: Boolean): MediaRef? {
+        if (!atNativeTail(p)) return null
+        val base = cur ?: return null
+        val result = nativeResult(base)
+        if (cur != base || !atNativeTail(p)) return null
+        return nativeCandidate(base, result).also { if (feedback && it == null) app?.let { nativeProblem(it, result) } }
+    }
+
+    private fun clearNative() { nativePlaylist = null; autoplayIds.clear(); mixPage = null; nativePreview = null }
+
     private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
 
-    fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean, src: String = PlaySource.defaultFor(audioOnly), playlistContext: Boolean = false) {
+    fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean, src: String = PlaySource.defaultFor(audioOnly), playlistContext: Boolean = false, playlist: NativePlaylistNext.Playlist? = null) {
+        if (playlist != nativePlaylist) { clearNative(); nativePlaylist = playlist }
         app = ctx.applicationContext; mediaId = playing; cur = ref; queue = q; pool = relatedPool; audio = audioOnly; source = src; plContext = playlistContext
     }
 
@@ -37,7 +102,7 @@ object PlayChain {
     fun sourceNow() = source
     fun playlistContextNow() = plContext
     fun audioNow() = audio
-    fun clear() { mediaId = ""; cur = null; queue = emptyList(); pool = emptyList() }
+    fun clear() { mediaId = ""; cur = null; queue = emptyList(); pool = emptyList(); clearNative() }
 
     /** true when the snapshot describes exactly what the service is playing now */
     fun owns(p: Player?): Boolean {
@@ -89,7 +154,7 @@ object PlayChain {
         // video with the screen in front: nothing is prepared ahead (it would compete with the picture and costs data). Once the screen is left (background playback) it is prepared like audio
         if (!audio && PlayNavHook.screenFront) return
         val c = cur ?: return
-        if (warming == c.url) return
+        if (nativeMode(c) || warming == c.url) return
         warming = c.url
         scope.launch { try { rollAhead(c, shuffle) } finally { if (warming == c.url) warming = "" } }
     }
@@ -101,6 +166,7 @@ object PlayChain {
         val seen = hashSetOf(from.url)
         var mem = AutoplayState.memNow()
         for (i in 0 until AHEAD) {
+            if (nativeMode(x)) return
             val stamp = NextPrefetch.stampOf(mem)
             val have = NextPrefetch.take(x.url, sh, stamp)
             val n: MediaRef
@@ -148,9 +214,17 @@ object PlayChain {
             try {
                 val ctx = app ?: return@launch
                 val pickPrepared = forward && (isQueueNext(base) || prepared(base, true) != null)
-                var target: MediaRef? = pickFor(base, forward)
+                val native = if (forward && nativeMode(base)) nativeResult(base) else null
+                if (!NavGate.isLatest(t)) return@launch
+                var target: MediaRef? = if (native == null) pickFor(base, forward) else nativeCandidate(base, native)
                 val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
-                var urls = target?.let { resolveUrls(ctx, it.url) }.orEmpty()
+                var urls = target?.let { if (native == null) resolveUrls(ctx, it.url) else resolveUrls(ctx, it.url, audio = audio) }.orEmpty()
+                if (native != null && (target == null || urls.isEmpty())) {
+                    if (target != null) nativePreview = null
+                    NavGate.settle(t)
+                    if (NavGate.isLatest(t)) nativeProblem(ctx, if (target == null) native else NativePlaylistNext.Result.Unavailable)
+                    return@launch
+                }
                 if (target != null && urls.isEmpty() && forward) { // one retry with a fresh resolve, then the picks after it (up to 3 songs are skipped, each remembered as unplayable)
                     StreamResolver.forget(target.url)
                     urls = resolveUrls(ctx, target.url)
@@ -170,8 +244,15 @@ object PlayChain {
                 NavGate.pending = target
                 if (forward) PlayerActivity.history.push(base)
                 val tt = target.copy(audio = audio)
+                if (native is NativePlaylistNext.Result.Page) {
+                    val previous = mixPage
+                    mixPage = native.copy(rows = (previous?.rows.orEmpty() + native.rows).distinctBy { it.url }.takeLast(500))
+                    autoplayIds.add(tt.url)
+                    nativePreview = null
+                }
                 cur = tt; mediaId = tt.url; pool = emptyList()
-                PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true)
+                PlaybackService.playStream(ctx, urls, tt.title, tt.author, tt.thumb, tt.url, viewer = true,
+                    autoplay = nativePlaylist != null && tt.url in autoplayIds)
                 // Developer mode: how long this Next took to reach the switch, and what was ready
                 if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false))
                     android.widget.Toast.makeText(ctx, "Next: ${android.os.SystemClock.elapsedRealtime() - t0} ms | pick: ${if (pickPrepared) "prepared" else "live"} | link: ${if (linkCached) "cache" else "network"} | prep ahead: ${if (audio || !PlayNavHook.screenFront) "on" else "off (video on screen)"}", android.widget.Toast.LENGTH_SHORT).show()
@@ -184,8 +265,10 @@ object PlayChain {
         }
     }
 
-    private suspend fun resolveUrls(ctx: Context, url: String): List<String> =
-        try { StreamResolver.playable(ctx, url, false, false).filter { it.isNotBlank() } } catch (e: Exception) { emptyList() }
+    private suspend fun resolveUrls(ctx: Context, url: String, audio: Boolean = false): List<String> =
+        try { StreamResolver.playable(ctx, url, audio, false).filter { it.isNotBlank() } }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) { emptyList() }
 
     private suspend fun pickFor(base: MediaRef, forward: Boolean): MediaRef? =
         if (forward) (if (isQueueNext(base)) pickNext(base) else (prepared(base, true) ?: pickNext(base)))

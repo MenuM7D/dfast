@@ -1076,4 +1076,7 @@
     <string name="dl_no_qualities">تعذّر جلب جودات هذا العنصر. التنزيل غير متاح الآن.</string>
     <string name="dl_no_qualities_audio">تعذّر جلب جودات هذا المقطع الصوتي. التنزيل غير متاح الآن.</string>
     <string name="dl_no_qualities_video">تعذّر جلب جودات هذا الفيديو. التنزيل غير متاح الآن.</string>
+    <string name="o_autoplay_empty">لا توجد اقتراحات أخرى للتشغيل التلقائي.</string>
+    <string name="o_playlist_more_unloaded">تتوفر عناصر أخرى في قائمة التشغيل. افتح القائمة مرة أخرى لتحميلها.</string>
+    <string name="o_autoplay_retry">تعذّر تحميل التشغيل التلقائي. اضغط على التالي للمحاولة مجددًا.</string>
 </resources>

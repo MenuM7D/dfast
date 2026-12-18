@@ -94,6 +94,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var plNext: String? = null
     private var plLoading = false
     private var plId = ""
+    private var plComplete = false
     private val selected = LinkedHashSet<String>()
     private var lastItems: List<InfoItem> = emptyList()
     /** ids of videos already downloaded or saved on this phone (a check mark shows on their rows) */
@@ -635,7 +636,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 val own = dfast.app.util.YtPlaylist.page(listId, dfast.app.util.LocaleUtil.currentLocale().language)
                 own?.title?.takeIf { it.isNotBlank() }?.let { playlistName = it }
                 if (own != null && own.rows.isNotEmpty()) {
-                    plId = listId; plNext = own.next.ifEmpty { null }; plLoading = false
+                    plId = listId; plNext = own.next.ifEmpty { null }; plLoading = false; plComplete = plNext == null
                     playlistCover = own.rows.first().thumb; playlistTotal = -1L
                     android.util.Log.d("DFastPlaylist", "own page url=$pu rows=${own.rows.size} next=${if (own.next.isEmpty()) "none" else "yes"}")
                     return own.rows.map { r -> playlistStream(r) }
@@ -660,6 +661,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                     all.addAll(more.items.filterIsInstance<StreamInfoItem>())
                     next = if (more.hasNextPage()) more.nextPage else null; pages++
                 }
+                plComplete = next == null
                 all.distinctBy { it.url }
             }.getOrElse { e ->
                 // the page draws "no results" when this returns nothing, so the reason is kept for the log line below
@@ -853,9 +855,9 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             if (page == null || page.rows.isEmpty()) {
                 // the reply's own text is what separates a degraded empty body from a body we do not parse
                 android.util.Log.d("DFastPlaylist", "more failed url=$plId code=${dfast.app.util.YtPlaylist.lastResponseCode} len=${dfast.app.util.YtPlaylist.lastBody.length} body=${dfast.app.util.YtPlaylist.lastBody.take(1500)}")
-                plNext = null; return@launch
+                plNext = null; plComplete = false; return@launch
             }
-            plNext = page.next.ifEmpty { null }
+            plNext = page.next.ifEmpty { null }; plComplete = plNext == null
             android.util.Log.d("DFastPlaylist", "more url=$plId rows=${page.rows.size} next=${if (page.next.isEmpty()) "none" else "yes"}")
             val keep = scroll.scrollY
             lastItems = lastItems + page.rows.map { r -> playlistStream(r) }
@@ -1061,7 +1063,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
             {
                 val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true, nativePlaylist = nativePlaylist()))
             }
         } else null
         row.addView(headBtn(queue[i]))
@@ -1073,7 +1075,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // a playlist keeps the WHOLE list with the opened song inside it: the player continues from that playlist (next, end of song, previous).
             // Other lists (search results, a channel) keep passing only what follows, so their autoplay is unchanged.
             val q = if (playlistUrl != null || wholeQueueOnTap) queue else queue.drop(i + 1)
-            startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null))
+            startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null, nativePlaylist = nativePlaylist()))
         }
         dfast.app.util.Press.card(row)
         return row
@@ -1089,7 +1091,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         fun play(i: Int) {
             val s = lastStreams.getOrNull(i) ?: return
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true, nativePlaylist = nativePlaylist()))
         }
         fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
             dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
@@ -1126,6 +1128,15 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     }
 
     /** Music family row: square cover, title and artist, length, menu. Same tap as videoRow (whole playlist queued). */
+    private fun nativePlaylist(): dfast.app.util.NativePlaylistNext.Playlist? {
+        val uri = playlistUrl?.let { android.net.Uri.parse(it) } ?: return null
+        val host = uri.host?.lowercase().orEmpty()
+        if (host != "youtube.com" && !host.endsWith(".youtube.com")) return null
+        val id = uri.getQueryParameter("list") ?: return null
+        if (!dfast.app.util.NativePlaylistNext.listId.matches(id)) return null
+        return dfast.app.util.NativePlaylistNext.Playlist(id, audioOrigin || host == "music.youtube.com", plComplete)
+    }
+
     private fun musicRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(6), dp(6)) }
         row.addView(image(queue[i].thumb, 52, 52, false), LinearLayout.LayoutParams(dp(52), dp(52)))
@@ -1135,14 +1146,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
             {
                 val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true, nativePlaylist = nativePlaylist()))
             }
         } else null
         row.addView(moreBtn(queue[i], s.url, playAll))
         row.setOnLongClickListener { rowMenu(queue[i], s.url, playAll); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true, nativePlaylist = nativePlaylist()))
         }
         dfast.app.util.Press.card(row)
         return row
