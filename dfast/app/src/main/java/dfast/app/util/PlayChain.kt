@@ -235,16 +235,16 @@ object PlayChain {
             try {
                 val ctx = app ?: return@launch
                 val pickPrepared = forward && (isQueueNext(base) || prepared(base, true) != null)
-                if (atNativeTail) android.util.Log.d("DFastNativeTail", "handoff begin music=${nativePlaylist?.music == true}")
+                if (atNativeTail) TailDebug.d("handoff begin music=${nativePlaylist?.music == true}")
                 val native = if (atNativeTail) nativeResult(base) else null
-                if (native != null) android.util.Log.d("DFastNativeTail", "metadata=${native.javaClass.simpleName}")
+                if (native != null) TailDebug.d("metadata=${native.javaClass.simpleName}")
                 if (!NavGate.isLatest(t)) return@launch
                 var target: MediaRef? = if (native == null) pickFor(base, forward) else nativeCandidate(base, native)
                 val linkCached = target?.let { StreamResolver.isCached(it.url) } == true
                 var urls = target?.let {
                     if (native == null) resolveUrls(ctx, it.url)
                     else withTimeoutOrNull(45_000) { resolveUrls(ctx, it.url, audio = audio) }.orEmpty().also { urls ->
-                        android.util.Log.d("DFastNativeTail", "stream=${if (urls.isEmpty()) "unavailable" else "ready"}")
+                        TailDebug.d("stream=${if (urls.isEmpty()) "unavailable" else "ready"}")
                     }
                 }.orEmpty()
                 if (native != null && (target == null || urls.isEmpty())) {
@@ -295,7 +295,7 @@ object PlayChain {
             } catch (e: Exception) {
                 NavGate.settle(t)
                 if (forward && NavGate.isLatest(t) && nativeMode(base)) {
-                    android.util.Log.d("DFastNativeTail", "handoff failed type=${e.javaClass.simpleName}")
+                    TailDebug.d("handoff failed type=${e.javaClass.simpleName}")
                     app?.let { nativeProblem(it, NativePlaylistNext.Result.Unavailable) }
                 }
             } finally {

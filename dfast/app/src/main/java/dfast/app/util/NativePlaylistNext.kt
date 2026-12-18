@@ -4,6 +4,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The native Autoplay/AutoMix endpoints, not a related-items ranking. Blocking; call on IO. */
+/** Bounded diagnostics for the playlist tail. Debug builds only: a beta install must log nothing it was not asked to. */
+internal object TailDebug {
+    fun d(msg: String) { if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastNativeTail", msg) }
+}
+
 object NativePlaylistNext {
     data class Playlist(val id: String, val music: Boolean, val complete: Boolean)
     data class Seed(val id: String, val params: String)
@@ -16,8 +21,9 @@ object NativePlaylistNext {
 
     private const val WEB = "www.youtube.com"
     private const val MUSIC = "music.youtube.com"
+
     private fun unavailable(phase: String): Result {
-        android.util.Log.d("DFastNativeTail", "unavailable phase=$phase")
+        TailDebug.d("unavailable phase=$phase")
         return Result.Unavailable
     }
     private val videoId = Regex("[A-Za-z0-9_-]{11}")
@@ -49,10 +55,10 @@ object NativePlaylistNext {
                 val cols = root.optJSONObject("contents")
                 val status = root.path("playabilityStatus")?.optString("status")?.takeIf { it.matches(Regex("[A-Z_]{2,40}")) }.orEmpty()
                 val column = cols?.optJSONObject("singleColumnMusicWatchNextResultsRenderer")
-                android.util.Log.d("DFastNativeTail", "music reply contents=${cols != null} singleColumn=${column != null} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status shape=${musicShape(column)}")
+                TailDebug.d("music reply contents=${cols != null} singleColumn=${column != null} error=${root.has("error")} endpoint=${root.has("currentVideoEndpoint")} status=$status shape=${musicShape(column)}")
                 return unavailable("music-playlist-panel")
             }
-            android.util.Log.d("DFastNativeTail", "music queue loaded by reload")
+            TailDebug.d("music queue loaded by reload")
         }
         panel.optString("playlistId").takeIf { it.isNotEmpty() }?.let { if (it != playlist.id) return unavailable("music-playlist-identity") }
         if (panel.optJSONArray("continuations")?.length()?.let { it > 0 } == true) return Result.MorePlaylist
