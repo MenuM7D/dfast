@@ -1,11 +1,11 @@
-<!-- whatsnew-for: 1.0.5.45-beta -->
+<!-- whatsnew-for: 1.0.5.46-beta -->
 <!-- whatsnew:ar -->
-- التشغيل: المقطع الذي يفشل لم يعد يجرف الذي بعده. كل أغنية تبدأ من أول الطرق ومن كامل السلم، والتحميل يعود يظهر كما يجب، بدل أن تبقى الشاشة على الطريق الأضعف بعد فشل واحد.
-- الفحص الذي يقرّر هل يصل الرابط إلى المشغّل: رقم السرعة الذي ظهر في 44 كان خطأ في الوحدة فقط (بايت/ثانية معروض ككيلوبايت/ثانية، أي 1024 مرة)، والقياس نفسه صحيح. صار الرقم صحيحًا، والفحص لا يقرأ من ذاكرة مؤقتة، ويطلب 64 كيلوبايت في 800 مللي ثانية بدل 256 كيلوبايت، فصار أخف على سرعة الفتح.
-- كل فحص يُسجَّل برمز الرد وعدد البايتات وسرعتها وللنصف الذي فشل.
+- التشغيل: الأغنية صارت تُطلب صوتًا فقط، لا صورة وصوتًا معًا. كان تشغيل الأغنية يعتمد على رابط فيديو، وإذا مات نصفه ماتت الأغنية وصوتها سليم. هذا أفضل تفسير وصلنا إليه لسبب إصابة يوتيوب ميوزيك أكثر من غيره، وهو مُصلَح في الكود ويحتاج جهازك ليؤكده.
+- الأغنية التي تفشل تفتح نفسها من جديد من أول السلم تلقائيًا وبصمت، وتحتفظ بحالة التحضير على الشاشة، ولا تظهر رسالة الفشل إلا بعد استنفاد المحاولات.
+- سطر التشغيل صار يذكر رمز الرد ورمز خطأ المشغّل، فيمكن معرفة سبب الفشل من السطر نفسه.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback: a song that fails no longer drags the ones after it. Every song starts on the full ladder again and the loading state comes back, instead of the screen staying on the weaker path after one failure.
-- The check that decides whether a link reaches the player: the speed figure you saw in 44 was a unit error only (bytes per second shown as kilobytes per second, so 1024 times too large); the measurement itself was real. The number is now true, the check never reads from a cache, and it asks for 64 KB inside 800 ms instead of 256 KB, so it costs the start less.
-- Every check is recorded with the HTTP code, the bytes it got, their rate, and which half failed.
+- Playback: a song is now requested as audio only, not as a picture plus a sound. Playing a song used to depend on a video link, and if that half died the song died with its audio perfectly fine. This is the best explanation we have had for why YouTube Music was hit hardest; it is fixed in code and needs your phone to confirm it.
+- A song that fails now reopens itself from the top of the ladder, silently, keeping the preparing state on screen, and the failure message appears only after the attempts are spent.
+- The run's own line now carries the HTTP code and the player's error code, so a failure can be read instead of guessed.
 <!-- /whatsnew -->
