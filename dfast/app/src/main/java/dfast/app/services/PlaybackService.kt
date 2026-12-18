@@ -324,7 +324,7 @@ class PlaybackService : MediaSessionService() {
             val page = intent.getStringExtra("page").orEmpty()
             val sameItem = player?.currentMediaItem?.takeIf { it.mediaId == page }
             val autoplay = if (intent.hasExtra("s_autoplay")) intent.getBooleanExtra("s_autoplay", false)
-                else sameItem?.mediaMetadata?.subtitle != null
+                else !intent.getBooleanExtra("s_fresh", false) && sameItem?.mediaMetadata?.subtitle != null
             val meta = MediaMetadata.Builder()
                 .setTitle(intent.getStringExtra("title").orEmpty())
                 .setArtist(intent.getStringExtra("author").orEmpty())

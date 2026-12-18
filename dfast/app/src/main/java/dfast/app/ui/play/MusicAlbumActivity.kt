@@ -182,7 +182,7 @@ class MusicAlbumActivity : AppCompatActivity() {
         val native = playlistId.takeIf(dfast.app.util.NativePlaylistNext.listId::matches)?.let {
             dfast.app.util.NativePlaylistNext.Playlist(it, music = true, complete = albumTracksComplete)
         }
-        startActivity(PlayerActivity.intent(this, queue[i], queue, playlist = true, nativePlaylist = native))
+        startActivity(PlayerActivity.intent(this, queue[i], queue, playlist = true).apply { PlayerActivity.putNativePlaylist(this, native) })
     }
 
     /** the album as a list the downloader already understands, through the same sheet a playlist uses */

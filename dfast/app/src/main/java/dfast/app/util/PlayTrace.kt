@@ -35,8 +35,8 @@ object PlayTrace {
         "buffering_ms", "ready_ms", "playing_ms", "first_frame_ms",
         "ttfb_ms", "bytes_first_10s", "rate_10s_kbps", "buffered_ms_at_ready",
         "outcome", "player_error", "watchdog", "retries", "height", "duration_s",
-        "media_id", "stream8", "ytdlp_version"
-    )
+        "media_id", "ytdlp_version"
+    ) + if (dfast.app.BuildConfig.DEBUG) listOf("stream8") else emptyList()
 
     private const val DIR = "playtrace"
     private const val FILE = "runs.csv"

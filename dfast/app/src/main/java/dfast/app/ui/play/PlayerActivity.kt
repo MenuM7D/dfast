@@ -1018,7 +1018,10 @@ class PlayerActivity : AppCompatActivity() {
     /** the process keeps this snapshot so the media card still follows the chain after this screen closes */
     private fun publishChain() {
         val id = PlaybackService.player?.currentMediaItem?.mediaId ?: return
-        if (::titleTv.isInitialized) dfast.app.util.PlayChain.publish(this, id, ref, queueRefs, relatedPool, userAudio, shuffleOn, source, plContext, nativePlaylist)
+        if (::titleTv.isInitialized) {
+            dfast.app.util.PlayChain.setNativePlaylist(nativePlaylist)
+            dfast.app.util.PlayChain.publish(this, id, ref, queueRefs, relatedPool, userAudio, shuffleOn, source, plContext)
+        }
     }
 
     private fun attachFollow(p: androidx.media3.common.Player) {
@@ -1073,9 +1076,10 @@ class PlayerActivity : AppCompatActivity() {
     }
     private fun navFromCard(forward: Boolean): Boolean {
         if (isFinishing || isDestroyed) return false
+        val p = PlaybackService.player
+        if (dfast.app.util.PlayChain.atNativeTail(p))
+            return if (forward) dfast.app.util.PlayChain.next(p) else dfast.app.util.PlayChain.prev(p)
         if (forward) {
-            val p = PlaybackService.player
-            if (dfast.app.util.PlayChain.atNativeTail(p)) return dfast.app.util.PlayChain.next(p)
             lifecycleScope.launch {
                 val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: safeFallback() ?: return@launch
                 headlessGo(n.copy(audio = userAudio), false)
@@ -1305,16 +1309,15 @@ class PlayerActivity : AppCompatActivity() {
         val history = dfast.app.util.PlayHistory<MediaRef>({ it.url })
         /** opening from inside the player screen keeps the history; any other entry point starts a fresh one */
         fun chainIntent(c: android.content.Context, ref: MediaRef, queue: List<MediaRef> = emptyList()): Intent = intent(c, ref, queue).putExtra("chain", true)
-        private fun putNativePlaylist(i: Intent, native: dfast.app.util.NativePlaylistNext.Playlist?) {
+        internal fun putNativePlaylist(i: Intent, native: dfast.app.util.NativePlaylistNext.Playlist?) {
             native ?: return
             i.putExtra("native_playlist_id", native.id).putExtra("native_playlist_music", native.music).putExtra("native_playlist_complete", native.complete)
         }
-        fun intent(c: android.content.Context, ref: MediaRef, queue: List<MediaRef> = emptyList(), result: ResultItem? = null, playlist: Boolean = false,
-                   nativePlaylist: dfast.app.util.NativePlaylistNext.Playlist? = null): Intent =
+        fun intent(c: android.content.Context, ref: MediaRef, queue: List<MediaRef> = emptyList(), result: ResultItem? = null, playlist: Boolean = false): Intent =
             Intent(c, PlayerActivity::class.java).putExtra("pl", playlist).putExtra("url", ref.url).putExtra("title", ref.title).putExtra("author", ref.author)
                 .putExtra("thumb", ref.thumb).putExtra("duration", ref.duration).putExtra("audio", ref.audio)
                 .putExtra("queue", org.json.JSONArray().also { a -> queue.forEach { a.put(it.toJson()) } }.toString())
-                .apply { putNativePlaylist(this, nativePlaylist); dfast.app.util.PlayTrace.noteTap(); putExtra("tap_at", dfast.app.util.PlayTrace.tapAt()); if (result != null) putExtra("result", result) }
+                .apply { dfast.app.util.PlayTrace.noteTap(); putExtra("tap_at", dfast.app.util.PlayTrace.tapAt()); if (result != null) putExtra("result", result) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1386,7 +1389,10 @@ class PlayerActivity : AppCompatActivity() {
             onFavorite = { toggleFav() }
             onPlaylist = { addToPlaylist() }
             onShare = { dfast.app.util.ShareLink.share(this@PlayerActivity, ref.url, ref.title) }
-            infoProvider = { Triple(titleTv.text.toString(), ref.author, PlayStore.isFavorite(this@PlayerActivity, ref.url)) }
+            infoProvider = {
+                val subtitle = activePlayer?.mediaMetadata?.subtitle?.toString().orEmpty()
+                Triple(titleTv.text.toString(), listOf(ref.author, subtitle).filter { it.isNotBlank() }.joinToString(" · "), PlayStore.isFavorite(this@PlayerActivity, ref.url))
+            }
             onFullscreen = { if (this@PlayerActivity.fullscreen) exitFullscreen(true) else enterFullscreen(false) }
             canPrev = { this@PlayerActivity.canPrev() }
             rtl = { resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL }

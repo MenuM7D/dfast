@@ -51,7 +51,7 @@ object PlayChain {
         val next = withTimeoutOrNull(13_000) {
             withContext(Dispatchers.IO) {
                 if (!inAutoplay) {
-                    if (spec.music && !spec.complete) NativePlaylistNext.Result.MorePlaylist
+                    if (spec.music && !spec.complete) NativePlaylistNext.Result.Unavailable
                     else NativePlaylistNext.fetch(spec, UrlIds.of(base.url), index)
                 } else if (!spec.music) {
                     NativePlaylistNext.followWeb(UrlIds.of(base.url))
@@ -93,12 +93,15 @@ object PlayChain {
 
     private val shuffle: Boolean get() = PlayState.shuffleOn() // one shared state, never a copy held by a screen
 
-    fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean, src: String = PlaySource.defaultFor(audioOnly), playlistContext: Boolean = false, playlist: NativePlaylistNext.Playlist? = null) {
-        if (playlist != nativePlaylist) { clearNative(); nativePlaylist = playlist }
+    fun publish(ctx: Context, playing: String, ref: MediaRef, q: List<MediaRef>, relatedPool: List<MediaRef>, audioOnly: Boolean, shuffleOn: Boolean, src: String = PlaySource.defaultFor(audioOnly), playlistContext: Boolean = false) {
         app = ctx.applicationContext; mediaId = playing; cur = ref; queue = q; pool = relatedPool; audio = audioOnly; source = src; plContext = playlistContext
     }
 
     /** the session snapshot a screen opened from the media card or the mini player must start with, so the mode and the list in use survive the screen closing */
+    fun setNativePlaylist(playlist: NativePlaylistNext.Playlist?) {
+        if (playlist != nativePlaylist) { clearNative(); nativePlaylist = playlist }
+    }
+
     fun sourceNow() = source
     fun playlistContextNow() = plContext
     fun audioNow() = audio

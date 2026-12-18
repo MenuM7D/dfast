@@ -85,9 +85,13 @@ class PlayerDock(c: Context) : FrameLayout(c) {
     private val titleTv = TextView(context).apply { setTextColor(Color.WHITE); textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
     private val chanTv = TextView(context).apply { setTextColor(0xFFD8D8E2.toInt()); textSize = 12f }
     private val titleBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-    private val prevBtn = icon(R.drawable.ic_pd_skip_back, 52)
+    private val prevBtn = icon(R.drawable.ic_pd_skip_back, 52).apply {
+        contentDescription = context.getString(androidx.media3.ui.R.string.exo_controls_previous_description)
+    }
     private val playBtn = icon(R.drawable.ic_pd_play, 72)
-    private val nextBtn = icon(R.drawable.ic_pd_skip_forward, 52)
+    private val nextBtn = icon(R.drawable.ic_pd_skip_forward, 52).apply {
+        contentDescription = context.getString(androidx.media3.ui.R.string.exo_controls_next_description)
+    }
     private val ring = ProgressBar(context).apply {
         isIndeterminate = true; visibility = View.GONE
         indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
