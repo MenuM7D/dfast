@@ -58,12 +58,12 @@ class OneGateTest {
     }
 
     /** The gate asks the extractor that was not asked, which is what closing and reopening the song did. */
-    @Test fun aRefusedAnswerAsksTheOtherExtractor() {
+    /** After the .46 pivot a refusal is the player's to handle: the gate measures, the player's error reopens. */
+    @Test fun aRefusalIsHandledByThePlayerNotTheGate() {
         val r = src("util/StreamResolver.kt")
-        assertTrue("the gate exists", r.contains("suspend fun playable("))
-        assertTrue("a refusal asks the other extractor", r.contains("asking the other extractor"))
-        assertTrue("both refusing is reported as nothing playable", r.contains("both extractors refused a byte"))
-        assertTrue("a stored link is checked too", r.contains("suspend fun verified("))
+        assertTrue("the gate still exists as the one way to obtain links", r.contains("suspend fun playable("))
+        assertTrue("the probe is measurement only", r.contains("private fun probeLater("))
+        assertTrue("a stored link still goes through the gate", r.contains("suspend fun verified("))
     }
 
     /** A retry is a full fresh attempt: the ladder ends with the attempt a reopen makes, never with a one-way demotion. */

@@ -18,18 +18,24 @@ class DeadLinkFixTest {
             .firstOrNull { it.exists() }?.readText() ?: error("source $rel not found")
 
     /** The NewPipe answer is probed before it is handed over, and a refusal sends the video to yt-dlp. */
-    @Test fun aNewPipeLinkIsProbedBeforeThePlayerGetsIt() {
+    /**
+     * Since the .46 pivot the probe measures and never decides: his .45 row showed it returning unknown with zero
+     * bytes and still costing 2.8 s before the play went ahead, so nothing waits on it and nothing is refused by it.
+     */
+    @Test fun theProbeNeverDecidesForThePlayer() {
         val s = src("util/StreamResolver.kt")
-        assertTrue("the NewPipe answer must be probed", s.contains("if (probe(r) == PROBE_BAD)"))
-        assertTrue("a refused NewPipe link must go to yt-dlp at once", s.contains("the NewPipe link refused a byte, asking yt-dlp instead"))
+        assertTrue("the probe is kept as measurement", s.contains("private fun probeLater("))
+        assertTrue("no branch refuses an answer on a probe verdict", !s.contains("if (probe(r) == PROBE_BAD)"))
+        assertTrue("and the playable path does not wait on one", s.contains("if (urls.isNotEmpty() && !recentlyVerified(urls)) probeLater(urls)"))
     }
 
     /** The first IO/HTTP error re-resolves immediately, once per video, and the ladder behind it still bounds attempts. */
-    @Test fun theFirstIoErrorReResolvesAtOnceAndOnlyOnce() {
+    /** The app performs his close-and-reopen itself, silently, from stage 0, and only the budget can stop it. */
+    @Test fun aPlayerErrorReopensTheSongFromStageZeroAndIsBounded() {
         val s = src("ui/play/PlayerActivity.kt")
-        assertTrue("the io error must be recognised", s.contains("ERROR_CODE_IO_BAD_HTTP_STATUS"))
-        assertTrue("it must drop the cached links and re-resolve", s.contains("dropping the cached links and re-resolving now"))
-        assertTrue("the immediate retry happens once per video", s.contains("ioRetried.add(openedUrl)"))
-        assertTrue("and never past the end of the ladder", s.contains("ioError && stage < lastStage"))
+        assertTrue("the error drops that video's links", s.contains("StreamResolver.forget(openedUrl)"))
+        assertTrue("it resets the ladder to the top", s.contains("stage = 0; forceYtdlp = false; progressiveMode = false; qChosen = 0"))
+        assertTrue("it keeps the preparing state instead of showing the box", s.contains("retryingNow = true; loadFailed = false"))
+        assertTrue("and the attempts are bounded", s.contains("tries < MAX_AUTO_RETRIES"))
     }
 }
