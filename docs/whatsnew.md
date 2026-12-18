@@ -1,11 +1,11 @@
-<!-- whatsnew-for: 1.0.5.44-beta -->
+<!-- whatsnew-for: 1.0.5.45-beta -->
 <!-- whatsnew:ar -->
-- التشغيل: الفحص الذي يقرّر هل يصل الرابط إلى المشغّل صار يطلب بايتات حقيقية من الرابط، وبنفس العميل والترويسات التي يطلب بها المشغّل نفسه، ويرفض الرابط الذي يبدأ ثم يتوقف. الرابط السيئ يُستبدل قبل أن يصل إليك، بدل أن يظهر لك خطأ التشغيل.
-- الفحص السابق كان يثبت أن العنوان يردّ فقط، لا أن المقطع يعمل؛ وهذا هو سبب ما رأيته في 43.
-- كل فحص يُسجَّل في سطر التشغيل بنتيجته وبعدد البايتات وسرعتها، وللنصف الذي فشل إن كان المقطع صورة وصوتًا.
+- التشغيل: المقطع الذي يفشل لم يعد يجرف الذي بعده. كل أغنية تبدأ من أول الطرق ومن كامل السلم، والتحميل يعود يظهر كما يجب، بدل أن تبقى الشاشة على الطريق الأضعف بعد فشل واحد.
+- الفحص الذي يقرّر هل يصل الرابط إلى المشغّل: رقم السرعة الذي ظهر في 44 كان خطأ في الوحدة فقط (بايت/ثانية معروض ككيلوبايت/ثانية، أي 1024 مرة)، والقياس نفسه صحيح. صار الرقم صحيحًا، والفحص لا يقرأ من ذاكرة مؤقتة، ويطلب 64 كيلوبايت في 800 مللي ثانية بدل 256 كيلوبايت، فصار أخف على سرعة الفتح.
+- كل فحص يُسجَّل برمز الرد وعدد البايتات وسرعتها وللنصف الذي فشل.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback: the check that decides whether a link reaches the player now asks the link for real bytes, with the same client and headers the player itself uses, and refuses a stream that starts and then stalls. A bad link is replaced before it reaches you, instead of showing you a playback error.
-- The previous check proved only that the address answered, not that the stream plays. That is what you saw in 43.
-- Every check is written on the run's own line with its verdict, the bytes it got and their rate, and which half failed when the song is a picture plus a sound.
+- Playback: a song that fails no longer drags the ones after it. Every song starts on the full ladder again and the loading state comes back, instead of the screen staying on the weaker path after one failure.
+- The check that decides whether a link reaches the player: the speed figure you saw in 44 was a unit error only (bytes per second shown as kilobytes per second, so 1024 times too large); the measurement itself was real. The number is now true, the check never reads from a cache, and it asks for 64 KB inside 800 ms instead of 256 KB, so it costs the start less.
+- Every check is recorded with the HTTP code, the bytes it got, their rate, and which half failed.
 <!-- /whatsnew -->

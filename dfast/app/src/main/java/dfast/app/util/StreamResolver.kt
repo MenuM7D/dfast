@@ -44,10 +44,12 @@ object StreamResolver {
      * path: with NewPipe answering inside [PATIENCE_MS] none of these runs.
      */
     private const val GRACE_MS = 700L
-    private const val PROBE_MS = 1_500L
-    /** how much of the stream the probe asks for, and how much must actually arrive before the link counts as playable */
-    private const val PROBE_BYTES = 256 * 1024
-    private const val PROBE_MIN_BYTES = 64 * 1024
+    private const val PROBE_MS = 800L
+    /** how much of the stream the probe asks for, and how much must actually arrive before the link counts as playable.
+     *  A stall shows itself in the first few kilobytes; asking for a quarter of a megabyte only made the gate slow
+     *  (2.9 s on his cold resolve), so the window is small and the floor is what a stalling stream cannot reach. */
+    private const val PROBE_BYTES = 64 * 1024
+    private const val PROBE_MIN_BYTES = 24 * 1024
     private const val NP_EXTRA_WAIT_MS = 6_000L
 
     /** which extractor produced the link being played, per page url, so a failure can blame the right one */
@@ -467,6 +469,21 @@ object StreamResolver {
         return list
     }
 
+    /**
+     * The gate's rule, pure, so it is tested rather than trusted: the HTTP answer first, then whether enough of the
+     * body actually arrived. [PROBE_MIN_BYTES] is what a stalling stream cannot reach inside the window.
+     */
+    internal fun gateVerdict(code: Int?, bytes: Long, manifest: Boolean): Int {
+        val base = probeVerdict(code)
+        return when {
+            base != PROBE_OK -> base
+            manifest -> PROBE_OK // a manifest is small by nature; its segments are the player's business
+            bytes >= PROBE_MIN_BYTES -> PROBE_OK
+            bytes > 0 -> PROBE_BAD
+            else -> PROBE_UNKNOWN
+        }
+    }
+
     /** One URL, a real range of bytes, one verdict. A 2-byte answer proves the URL exists, not that it can play. */
     private fun probeOne(u: String, half: Int = 0): Int {
         val started = SystemClock.elapsedRealtime()
@@ -475,6 +492,9 @@ object StreamResolver {
         runCatching {
             val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
                 connectTimeout = PROBE_MS.toInt(); readTimeout = PROBE_MS.toInt(); instanceFollowRedirects = true
+                // a cached answer would prove the cache, not the stream: this request must go to the network every time
+                useCaches = false
+                setRequestProperty("Cache-Control", "no-store")
                 setRequestProperty("Range", "bytes=0-" + (PROBE_BYTES - 1))
                 // the player's own client, not ours: a link that answers a different client can still be refused to it
                 for ((k, v) in PlayerClient.headers()) setRequestProperty(k, v)
@@ -493,19 +513,14 @@ object StreamResolver {
             } finally { c.disconnect() }
         }
         val took = (SystemClock.elapsedRealtime() - started).coerceAtLeast(1L)
-        val rateKbps = bytes * 1000L / took
-        val base = probeVerdict(code)
+        // bytes per second, then shown as KB/s: the first version printed bytes/s under a KBps label, which read as a
+        // rate no network could reach and made the gate's own proof look fabricated
+        val rateKbps = bytes * 1000L / took / 1024L
         // the answer decides first, then how much of it actually arrived: a stream that answers and then stalls is the
         // failure this check exists to catch, so it is refused here instead of in his face
-        val v = when {
-            base != PROBE_OK -> base
-            looksLikeManifest(u) -> PROBE_OK // a manifest is small by nature; its segments are the player's business
-            bytes >= PROBE_MIN_BYTES -> PROBE_OK
-            bytes > 0 -> PROBE_BAD
-            else -> PROBE_UNKNOWN
-        }
+        val v = gateVerdict(code, bytes, looksLikeManifest(u))
         val name = when (v) { PROBE_OK -> "ok"; PROBE_BAD -> "refused"; else -> "unknown" }
-        android.util.Log.d("DFastQuality", "gate: probe $name half=$half bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
+        android.util.Log.d("DFastQuality", "gate: probe $name half=$half code=$code bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
         StartupTrace.mark("gate", "$name half=$half ${bytes}B ${rateKbps}KBps")
         return v
     }
