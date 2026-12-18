@@ -1689,6 +1689,19 @@ class PlayerActivity : AppCompatActivity() {
                 if (urls.isEmpty()) throw Exception("no stream")
                 // streams also play through the service so the system media card and background audio work
                 StartupTrace.mark("play-sent")
+                // debug-only: a real player error two seconds in, so recovery can be proven deterministically. Never in
+                // a release build (FaultInject is BuildConfig.DEBUG), once per process, and named on the row.
+                if (dfast.app.util.FaultInject.take()) {
+                    handler.postDelayed({
+                        if (activePlayer?.isPlaying == true) {
+                            StartupTrace.mark("injected", "player-error")
+                            android.util.Log.d("DFastStartup", "injected player error (debug build only)")
+                            healthListener.onPlayerError(
+                                androidx.media3.common.PlaybackException("injected", null,
+                                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED))
+                        }
+                    }, 2_000)
+                }
                 loadQualities(); preResolveQualities()
                 PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true, fresh = !intent.getBooleanExtra("chain", false))
                 var tries = 0
