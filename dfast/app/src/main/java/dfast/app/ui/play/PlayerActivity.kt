@@ -421,6 +421,9 @@ class PlayerActivity : AppCompatActivity() {
             }
             stalledAt = p.currentPosition
             android.util.Log.d("DFastStartup", "watchdog: still idle at ${stalledAt}ms, re-resolving")
+            // a stall raises no player error, so this is where his symptom is caught: same silent reopen from stage 0,
+            // same budget, and only when that is spent does the ladder's giveUp show him the box
+            if (reopenSilently("stall idle at ${stalledAt}ms")) return@Runnable
             giveUp("idle")
             return@Runnable
         }
