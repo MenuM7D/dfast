@@ -442,7 +442,7 @@ object StreamResolver {
     private suspend fun probe(urls: List<String>): Int = kotlinx.coroutines.coroutineScope {
         val targets = urls.filter { it.startsWith("http") }.take(2)
         if (targets.isEmpty()) return@coroutineScope PROBE_BAD
-        val jobs = targets.map { u -> this.async(Dispatchers.IO) { probeOne(u) } } // both halves at once: a healthy pair costs one round trip
+        val jobs = targets.mapIndexed { i, u -> this.async(Dispatchers.IO) { probeOne(u, i) } } // both halves at once: a healthy pair costs one round trip
         val verdicts = jobs.map { it.await() }
         val v = pairVerdict(verdicts)
         if (v != PROBE_BAD) {
@@ -468,7 +468,7 @@ object StreamResolver {
     }
 
     /** One URL, a real range of bytes, one verdict. A 2-byte answer proves the URL exists, not that it can play. */
-    private fun probeOne(u: String): Int {
+    private fun probeOne(u: String, half: Int = 0): Int {
         val started = SystemClock.elapsedRealtime()
         var code: Int? = null
         var bytes = 0L
@@ -476,7 +476,8 @@ object StreamResolver {
             val c = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply {
                 connectTimeout = PROBE_MS.toInt(); readTimeout = PROBE_MS.toInt(); instanceFollowRedirects = true
                 setRequestProperty("Range", "bytes=0-" + (PROBE_BYTES - 1))
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+                // the player's own client, not ours: a link that answers a different client can still be refused to it
+                for ((k, v) in PlayerClient.headers()) setRequestProperty(k, v)
             }
             try {
                 code = c.responseCode
@@ -504,8 +505,8 @@ object StreamResolver {
             else -> PROBE_UNKNOWN
         }
         val name = when (v) { PROBE_OK -> "ok"; PROBE_BAD -> "refused"; else -> "unknown" }
-        android.util.Log.d("DFastQuality", "gate: probe $name bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
-        StartupTrace.mark("gate", "$name ${bytes}B ${rateKbps}KBps")
+        android.util.Log.d("DFastQuality", "gate: probe $name half=$half bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
+        StartupTrace.mark("gate", "$name half=$half ${bytes}B ${rateKbps}KBps")
         return v
     }
 }
