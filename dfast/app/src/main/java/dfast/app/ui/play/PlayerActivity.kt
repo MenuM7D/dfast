@@ -358,9 +358,7 @@ class PlayerActivity : AppCompatActivity() {
     /** the song a recovery is already running for, so one failure cannot start three of them */
     private var autoRecoveringFor = ""
     /** the stall clock: position at the last tick, and when the buffer and the position both stopped */
-    private var wdPos = 0L
-    private var wdStallFrom = 0L
-    private val STALL_MS = 6_000L
+    private val stallState = dfast.app.util.StallWatch.State()
     private val MAX_AUTO_RETRIES = 2
     private var progressiveMode = false
     private var lastReason = ""
@@ -443,17 +441,12 @@ class PlayerActivity : AppCompatActivity() {
         // onPlayerError would never fire for the case that matters. Six seconds with no buffer at all AND no movement of
         // the position is treated as a failure and the same silent reopen runs. A slow-but-working stream is not
         // touched: it either has bytes buffered or its position is moving, and either one resets this clock.
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (b == 0L && p.currentPosition == wdPos) {
-            if (wdStallFrom == 0L) wdStallFrom = now
-            val stalledFor = now - wdStallFrom
-            if (stalledFor >= STALL_MS) {
-                wdStallFrom = 0L
-                StartupTrace.mark("stall-decided", "buffered=0ms pos=${p.currentPosition}ms for ${stalledFor}ms")
-                android.util.Log.d("DFastStartup", "stall decided: buffered=0ms pos=${p.currentPosition}ms for ${stalledFor}ms")
-                if (reopenSilently("stall buffered=0ms pos=${p.currentPosition}ms for ${stalledFor}ms")) return@Runnable
-            }
-        } else { wdStallFrom = 0L; wdPos = p.currentPosition }
+        // the condition itself lives in StallWatch, where it is unit tested: both signals still for six seconds
+        if (dfast.app.util.StallWatch.tick(stallState, android.os.SystemClock.elapsedRealtime(), b, p.currentPosition)) {
+            StartupTrace.mark("stall-decided", "buffered=${b}ms pos=${p.currentPosition}ms")
+            android.util.Log.d("DFastStartup", "stall decided: buffered=${b}ms pos=${p.currentPosition}ms")
+            if (reopenSilently("stall buffered=${b}ms pos=${p.currentPosition}ms")) return@Runnable
+        }
         // nothing is arriving is detected by the second tick in updateSpinner, which says it on screen
         if (wdRounds++ < 3) {
             android.util.Log.d("DFastStartup", "watchdog: nothing arriving (buffered ${b}ms), waiting")

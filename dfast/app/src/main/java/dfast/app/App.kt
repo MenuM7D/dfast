@@ -37,6 +37,7 @@ class App : Application() {
         instance = this
         dfast.app.util.StartupTrace.begin("cold-start")
         dfast.app.util.PlayTrace.install(this)
+        dfast.app.util.TraceExport.copyIfDebug(this) // debug only: the run file lands in Downloads for reading
         dfast.app.util.CrashRecorder.install(this)
 
         val sharedPreferences =  PreferenceManager.getDefaultSharedPreferences(this@App)
