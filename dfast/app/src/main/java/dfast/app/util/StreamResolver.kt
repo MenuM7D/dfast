@@ -469,6 +469,21 @@ object StreamResolver {
         return list
     }
 
+    /**
+     * The gate's rule, pure, so it is tested rather than trusted: the HTTP answer first, then whether enough of the
+     * body actually arrived. [PROBE_MIN_BYTES] is what a stalling stream cannot reach inside the window.
+     */
+    internal fun gateVerdict(code: Int?, bytes: Long, manifest: Boolean): Int {
+        val base = probeVerdict(code)
+        return when {
+            base != PROBE_OK -> base
+            manifest -> PROBE_OK // a manifest is small by nature; its segments are the player's business
+            bytes >= PROBE_MIN_BYTES -> PROBE_OK
+            bytes > 0 -> PROBE_BAD
+            else -> PROBE_UNKNOWN
+        }
+    }
+
     /** One URL, a real range of bytes, one verdict. A 2-byte answer proves the URL exists, not that it can play. */
     private fun probeOne(u: String, half: Int = 0): Int {
         val started = SystemClock.elapsedRealtime()
@@ -501,16 +516,9 @@ object StreamResolver {
         // bytes per second, then shown as KB/s: the first version printed bytes/s under a KBps label, which read as a
         // rate no network could reach and made the gate's own proof look fabricated
         val rateKbps = bytes * 1000L / took / 1024L
-        val base = probeVerdict(code)
         // the answer decides first, then how much of it actually arrived: a stream that answers and then stalls is the
         // failure this check exists to catch, so it is refused here instead of in his face
-        val v = when {
-            base != PROBE_OK -> base
-            looksLikeManifest(u) -> PROBE_OK // a manifest is small by nature; its segments are the player's business
-            bytes >= PROBE_MIN_BYTES -> PROBE_OK
-            bytes > 0 -> PROBE_BAD
-            else -> PROBE_UNKNOWN
-        }
+        val v = gateVerdict(code, bytes, looksLikeManifest(u))
         val name = when (v) { PROBE_OK -> "ok"; PROBE_BAD -> "refused"; else -> "unknown" }
         android.util.Log.d("DFastQuality", "gate: probe $name half=$half code=$code bytes=$bytes rate=${rateKbps}KB/s took=${took}ms")
         StartupTrace.mark("gate", "$name half=$half ${bytes}B ${rateKbps}KBps")

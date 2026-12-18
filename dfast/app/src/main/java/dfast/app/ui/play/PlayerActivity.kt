@@ -349,6 +349,8 @@ class PlayerActivity : AppCompatActivity() {
     private var pictureFixed = HashSet<String>()
     /** Attempt chain for one open: 0 = NewPipe (fast), 1 = yt-dlp with fresh links, 2 = yt-dlp single ready-made file (no merging). How far the chain runs before the failure screen is a per-service fact, see lastStage. */
     private var stage = 0
+    /** the url this screen last started, so a new song resets the ladder and the failure state and a retry does not */
+    private var lastStartedUrl = ""
     /** videos whose link has already been dropped and re-resolved on an IO error, so the immediate retry happens once */
     private val ioRetried = HashSet<String>()
     private var progressiveMode = false
@@ -1568,6 +1570,16 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private suspend fun startPlayback() {
+        // a different song is a different problem: the ladder and the failure state belong to the song that failed, not
+        // to the screen. Without this, one bad song left every song after it on the degraded path (stage carried over,
+        // NewPipe skipped) and the loading ring suppressed, which is exactly what he saw pressing next twice.
+        if (ref.url != lastStartedUrl) {
+            lastStartedUrl = ref.url
+            stage = 0; forceYtdlp = false; progressiveMode = false; skipLocal = false
+            loadFailed = false; retryingNow = false; qChosen = 0; lastReason = ""
+            ioRetried.clear()
+            failBox.post { hideFailure() }
+        }
         lastBufSeen = 0L; lastBufAt = System.currentTimeMillis() // the clock that tells "nothing is arriving" from a slow load
         StartupTrace.begin(if (stage == 0) "open" else "open-s$stage")
         StartupTrace.engine(ref.url)
