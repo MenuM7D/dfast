@@ -225,9 +225,9 @@ object PlayChain {
     fun navigating() = NavGate.active()
 
     private suspend fun pickNext(c: MediaRef, mem: AutoplayState.Mem? = null, durSec: Long? = null): MediaRef? {
-        val idx = queue.indexOfFirst { it.url == c.url }
         // the last song of the queue continues at its first one, the way a playlist repeats; shuffle keeps its own rule
-        if (idx >= 0 && queue.size > 1) return if (shuffle) queue.filter { it.url != c.url }.randomOrNull() else queue.getOrNull(idx + 1) ?: queue.first()
+        if (queue.indexOfFirst { it.url == c.url } >= 0 && queue.size > 1)
+            return QueueWrap.next(queue, c, shuffle, { it.url }) { it.randomOrNull() }
         // the candidates come from the list of the chip in use (what the screen shows): Music radio, YouTube sidebar or same channel; the old list only when that one is empty
         val fsrc = PlaySource.feedSource(source, audio)
         val relatedAll: List<AutoCand> = withTimeoutOrNull(9000) {

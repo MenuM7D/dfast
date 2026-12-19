@@ -1028,9 +1028,8 @@ class PlayerActivity : AppCompatActivity() {
         val idx = queueRefs.indexOfFirst { it.url == ref.url }
         if (idx < 0 || queueRefs.size < 2) return null
         if (!dfast.app.util.PlaySource.usesQueue(plContext, source)) return null // a playlist song whose list chip is switched to Songs/Collections/Same channel follows that chip
-        if (shuffleOn) return queueRefs.filter { it.url != ref.url }.randomOrNull()
-        // the last song of the list continues at its first one, the way a playlist repeats
-        return queueRefs.getOrNull(idx + 1) ?: queueRefs.firstOrNull()
+        // the last song of the list continues at its first one, the way a playlist repeats; shuffle keeps its own rule
+        return dfast.app.util.QueueWrap.next(queueRefs, ref, shuffleOn, { it.url }) { it.randomOrNull() }
     }
 
     /**
