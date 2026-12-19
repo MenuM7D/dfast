@@ -181,20 +181,28 @@ collect() {
     echo '```'
   } >> "$summary"
 
-  # --- the same facts as check annotations, so they can be read without the artifact or the job log ---
-  ann error "dfast-api24-launch" "$out/am-start.txt" 8
-  ann error "dfast-api24-anr" "$out/logcat-highlights.txt" 10
-  ann notice "dfast-api24-gc" "$out/gc-lines.txt" 12
-  ann notice "dfast-api24-heap" "$out/meminfo.txt" 22
-  ann notice "dfast-api24-app-tags" "$out/logcat-app-tags.txt" 12
-  ann notice "dfast-api24-app-files" "$out/app-files.txt" 8
-
+  # The facts below are republished as check annotations by the workflow steps that follow this one, not here:
+  # a step has room for ten annotations of each level, and this evidence needs more than ten.
   local last_trace
   last_trace=$(ls -1 "$out"/anr-samples/trace-*.txt 2>/dev/null | tail -1)
   if [ -n "$last_trace" ]; then
     app_main_stack "$last_trace" 16 > "$out/main-stack.txt" 2>/dev/null || true
-    ann error "dfast-api24-main-thread" "$out/main-stack.txt" 16
   fi
+  if [ ! -s "$out/main-stack.txt" ] && [ -f "$out/anr-traces.txt" ]; then
+    app_main_stack "$out/anr-traces.txt" 16 > "$out/main-stack.txt" 2>/dev/null || true
+  fi
+  if [ ! -s "$out/main-stack.txt" ] && [ -f "$out/anr-now.txt" ]; then
+    app_main_stack "$out/anr-now.txt" 16 > "$out/main-stack.txt" 2>/dev/null || true
+  fi
+  # The heap over the whole test phase, one line per sample: a trend says "growing" where a single sample cannot.
+  if [ -f "$out/meminfo-samples.txt" ]; then
+    awk '/^===== sample/{h=$0} /Dalvik Heap|Native Heap|  TOTAL/{if (h != "") print h" || "$0}' "$out/meminfo-samples.txt" \
+      | sed 's/  */ /g' > "$out/heap-trend.txt" 2>/dev/null || true
+  fi
+
+  # The most recent live lines are the ones near the hang.
+  tail -60 "$out/logcat-app-tags.txt" > "$out/app-tags-tail.txt" 2>/dev/null || true
+  head -40 "$out/app-files-content.txt" > "$out/app-files-head.txt" 2>/dev/null || true
 }
 
 phase "abi=$abi; waiting for the emulator to answer adb"

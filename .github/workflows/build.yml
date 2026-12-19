@@ -542,6 +542,59 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # A step has room for ten annotations of each level. The evidence needs more than that, so it is published
+      # from several steps, each with its own budget: the launch, the ANR, the heap, the main thread, and the app's
+      # own tags and on-disk traces. Every one of them reads the same evidence directory the script wrote.
+      - name: Publish the app's launch and ANR
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -d "$ev" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          head -8 "$ev/am-start.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::error title=dfast-launch-${{ matrix.api }}::$(esc "$l")"
+          done
+          grep -E 'ANR in |Timeout executing service|FATAL EXCEPTION|OutOfMemoryError|Force finishing' "$ev/logcat-all.txt" 2>/dev/null \
+            | head -10 | while IFS= read -r l; do
+            echo "::error title=dfast-anr-${{ matrix.api }}::$(esc "$l")"
+          done
+
+      - name: Publish the heap and the main thread
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -d "$ev" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          head -16 "$ev/meminfo.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-heap-${{ matrix.api }}::$(esc "$l")"
+          done
+          cat "$ev/main-stack.txt" 2>/dev/null | head -10 | while IFS= read -r l; do
+            echo "::error title=dfast-main-${{ matrix.api }}::$(esc "$l")"
+          done
+
+      - name: Publish the heap over the test phase
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -d "$ev" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          tail -10 "$ev/heap-trend.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-heap-trend-${{ matrix.api }}::$(esc "$l")"
+          done
+
+      - name: Publish the app's own tags and traces
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -d "$ev" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          tail -10 "$ev/app-tags-tail.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-tag-${{ matrix.api }}::$(esc "$l")"
+          done
+          head -10 "$ev/app-files-head.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-appfile-${{ matrix.api }}::$(esc "$l")"
+          done
+
       - name: Instrumentation results in the run summary
         if: always()
         run: |
