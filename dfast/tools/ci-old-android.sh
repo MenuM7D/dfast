@@ -26,6 +26,9 @@ mkdir -p "$out" "$out/anr-samples"
 phase() { echo "== $(date -u +%H:%M:%S) $*"; }
 
 # The job log is not readable from every client, so the headline facts are republished as check annotations.
+# A workflow command escapes % as %25 and strips CR; anything else in a log line is safe to pass through.
+wf_text() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+
 ann() { # ann <level> <title> <file> [max lines]
   local level="$1" title="$2" file="$3" max="${4:-12}" n=0 line
   [ -f "$file" ] || return 0
@@ -33,7 +36,7 @@ ann() { # ann <level> <title> <file> [max lines]
     [ "$n" -ge "$max" ] && break
     [ -z "$line" ] && continue
     n=$((n + 1))
-    echo "::${level} title=${title}::$(printf '%s' "$line" | cut -c1-400)"
+    echo "::${level} title=${title}::$(wf_text "$line")"
   done < "$file"
 }
 
@@ -88,7 +91,7 @@ start_capture() {
 app_main_stack() { # app_main_stack <trace file> <lines>
   [ -f "$1" ] || return 0
   awk '/^Cmd line: dfast\.app/{f=1} f' "$1" 2>/dev/null \
-    | awk '/^"main"/{m=1} m{print; c++} c>='"${2:-16}"'{exit}'
+    | awk '/^"main"/{m=1} m&&/^"/&&!/^"main"/{exit} m{print; c++} c>='"${2:-16}"'{exit}'
 }
 
 collect() {
