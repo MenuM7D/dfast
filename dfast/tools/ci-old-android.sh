@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# The old-Android instrumentation run.
+#
+# The tests themselves are unchanged: they still have to prove that the app reaches its foreground state on the
+# oldest Android we support. What this script adds is the answer when they do not - logcat, the activity manager's
+# own launch timing, a thread dump and the state of the device - so a red job tells us whether the app hung or the
+# emulator never got that far, instead of handing back an exit code.
+#
+# Usage: bash tools/ci-old-android.sh <abi>     (run from the dfast/ directory, inside the emulator step)
+
+set -uo pipefail
+
+abi="${1:-x86}"
+out="${RUNNER_TEMP:-/tmp}/old-android-evidence"
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+mkdir -p "$out"
+
+collect() {
+  local why="$1"
+  echo "collecting evidence: $why" >&2
+  {
+    echo "### Why this job failed"
+    echo "The tests are unchanged. Below is what the device was doing when they failed."
+    echo
+  } >> "$summary"
+
+  adb logcat -d > "$out/logcat.txt" 2>&1 || true
+  adb shell dumpsys activity activities > "$out/activities.txt" 2>&1 || true
+  adb shell dumpsys window > "$out/window.txt" 2>&1 || true
+  adb shell dumpsys package dfast.app > "$out/package.txt" 2>&1 || true
+  adb shell ps -A > "$out/ps.txt" 2>&1 || true
+  adb shell getprop > "$out/props.txt" 2>&1 || true
+  adb shell df -h /data > "$out/disk.txt" 2>&1 || true
+  adb shell pm path dfast.app > "$out/apk-path.txt" 2>&1 || true
+
+  local pid
+  pid=$(adb shell pidof dfast.app 2>/dev/null | tr -d '\r')
+  if [ -n "$pid" ]; then
+    adb shell kill -3 "$pid" >/dev/null 2>&1 || true
+    sleep 2
+    adb logcat -d >> "$out/logcat.txt" 2>&1 || true
+  fi
+
+  # A launch measured on its own, outside the test: this is the number that tells a slow start from a hang.
+  adb shell am force-stop dfast.app >/dev/null 2>&1 || true
+  adb shell am start -W -n dfast.app/.MainActivity > "$out/am-start.txt" 2>&1 || true
+  sleep 4
+  adb exec-out screencap -p > "$out/screen-after-failure.png" 2>/dev/null || true
+
+  grep -E 'ANR in|FATAL EXCEPTION|Displayed|Force finishing|dfast' "$out/logcat.txt" 2>/dev/null | head -60 \
+    > "$out/logcat-highlights.txt" || true
+
+  {
+    echo '```'
+    echo '--- am start -W (launch measured outside the test)'
+    head -20 "$out/am-start.txt" 2>/dev/null
+    echo '--- logcat highlights'
+    head -25 "$out/logcat-highlights.txt" 2>/dev/null
+    echo '--- free space on /data'
+    head -5 "$out/disk.txt" 2>/dev/null
+    echo '```'
+  } >> "$summary"
+}
+
+echo "connected instrumentation on abi=$abi, single-abi debug build (smaller APK than the universal one)"
+./gradlew "connectedGithubDebugAndroidTest" --no-daemon --stacktrace "-PdfastAbis=$abi"
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  collect "gradle connectedGithubDebugAndroidTest exited $status"
+fi
+
+echo "evidence directory: $out"
+exit "$status"

@@ -523,8 +523,22 @@ jobs:
           target: default
           arch: ${{ matrix.arch }}
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          # The old images are slow and tight: give the emulator room, and give the boot its own budget, so a
+          # failure is the app's and not the runner running out of disk, RAM or patience.
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096 -partition-size 6144 -no-snapshot-save
+          # The test assertions are unchanged. On failure this script collects logcat, the activity manager's own
+          # launch timing, a thread dump and the device state, so the job fails with a reason instead of an exit code.
+          script: cd dfast && bash tools/ci-old-android.sh ${{ matrix.arch }}
+
+      - name: Keep the failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: old-android-${{ matrix.api }}-evidence
+          path: ${{ runner.temp }}/old-android-evidence
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Instrumentation results in the run summary
         if: always()
