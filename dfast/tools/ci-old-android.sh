@@ -249,17 +249,60 @@ phase "raise the log buffers, so the app's own lines survive its own log volume"
 adb logcat -G 16M -b all > "$out/logcat-buffer-set.txt" 2>&1 || adb logcat -G 16M >> "$out/logcat-buffer-set.txt" 2>&1 || true
 adb logcat -g >> "$out/logcat-buffer-set.txt" 2>&1 || true
 
-phase "installing and running the instrumentation (bounded, so the evidence step still runs)"
+phase "locating the two APKs"
+find app/build/outputs/apk -name '*.apk' 2>/dev/null | sort > "$out/apks.txt"
+app_apk=$(grep -v 'androidTest' "$out/apks.txt" | grep -v 'output-metadata' | head -1)
+test_apk=$(grep 'androidTest' "$out/apks.txt" | head -1)
+{
+  echo "app:  ${app_apk:-none}"
+  echo "test: ${test_apk:-none}"
+  cat "$out/apks.txt"
+} > "$out/apk-pick.txt"
+if [ -z "$app_apk" ] || [ -z "$test_apk" ]; then
+  collect "the build produced no installable APK pair"
+  exit 3
+fi
+
+phase "installing both APKs explicitly, and checking that they are really installed"
+# Gradle's own connected task is not used for this: when its install fails it reports an empty test suite in
+# 26 ms and the job looks like a test failure, which is how a run with no dfast.app at all was read as the app's.
+# Installing by hand, with -g so the runtime permissions are granted before the activity ever starts, and then
+# checking pm path, means "the app is on the device" is a fact and not an assumption.
+adb uninstall dfast.app >/dev/null 2>&1 || true
+adb uninstall dfast.app.test >/dev/null 2>&1 || true
+adb install -r -t -g "$app_apk" > "$out/install-app.txt" 2>&1 || adb install -r -t -g "$app_apk" >> "$out/install-app.txt" 2>&1 || true
+adb install -r -t "$test_apk" > "$out/install-test.txt" 2>&1 || adb install -r -t "$test_apk" >> "$out/install-test.txt" 2>&1 || true
+adb shell pm path dfast.app >> "$out/install-app.txt" 2>&1 || true
+adb shell pm path dfast.app.test >> "$out/install-test.txt" 2>&1 || true
+runner=$(adb shell pm list instrumentation 2>/dev/null | tr -d '\r' | grep 'dfast.app' | head -1 | sed 's/^instrumentation://; s/ .*//')
+echo "runner: ${runner:-none}" >> "$out/apk-pick.txt"
+if ! adb shell pm path dfast.app 2>/dev/null | grep -q 'package:'; then
+  phase "the app is not installed; the gate cannot measure anything"
+  collect "the app APK never reached the device"
+  exit 4
+fi
+
+phase "running the instrumentation directly (bounded, so the evidence step still runs)"
 # The install of this app's APK onto an API 24 emulator is the slow part, not the tests: 15 minutes was not enough
-# for it, so the phase gets 30 and the job cap above leaves room for it. A real assertion failure still returns at
-# once - a test that fails does not spend this budget.
+# for it, so the phase gets 30 and the job cap above leaves room for it.
 start_capture
-timeout 1800 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace "-PdfastAbis=$abi"
-status=$?
+timeout 1800 adb shell am instrument -w -r "${runner:-dfast.app.test/androidx.test.runner.AndroidJUnitRunner}" > "$out/instrument.txt" 2>&1
+instrument_status=$?
 stop_capture
 
+# am instrument returns 0 even when a test fails: the verdict is in its own output.
+status=1
+if grep -qE '^OK \(' "$out/instrument.txt"; then
+  status=0
+elif grep -qE 'INSTRUMENTATION_CODE: -1|FAILURES!!!|shortMsg=' "$out/instrument.txt"; then
+  status=1
+elif [ "$instrument_status" -ne 0 ]; then
+  status=$instrument_status
+fi
+echo "instrument exit=$instrument_status verdict=$status" >> "$out/instrument.txt"
+
 if [ "$status" -ne 0 ]; then
-  collect "gradle connectedGithubDebugAndroidTest exited $status"
+  collect "the instrumentation did not pass (am instrument exit $instrument_status)"
 fi
 
 phase "done with status $status; evidence in $out"

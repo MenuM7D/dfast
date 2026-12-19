@@ -618,48 +618,37 @@ jobs:
             echo "::notice title=dfast-appfile-${{ matrix.api }}::$(esc "$l")"
           done
 
-      - name: Instrumentation results in the run summary
+      - name: Instrumentation results on API ${{ matrix.api }}
         if: always()
         run: |
-          files=$(find app/build -maxdepth 8 -name 'TEST-*.xml' 2>/dev/null | head -5)
+          ev="$RUNNER_TEMP/old-android-evidence"
+          inst="$ev/instrument.txt"
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
           {
             echo "### instrumentation results on API ${{ matrix.api }}"
             echo '```'
-            if [ -z "$files" ]; then
-              echo "files: none"
+            echo "--- apk pick and install"
+            cat "$ev/apk-pick.txt" 2>/dev/null
+            head -4 "$ev/install-app.txt" 2>/dev/null
+            echo "--- am instrument"
+            if [ -f "$inst" ]; then
+              grep -E 'INSTRUMENTATION_STATUS: (class|test|stack)=|INSTRUMENTATION_STATUS_CODE:|^OK \(|FAILURES!!!|^Tests run:|INSTRUMENTATION_CODE|shortMsg|INSTRUMENTATION_ABORTED' "$inst" | tail -40
             else
-              printf '%s\n' "$files" | while IFS= read -r f; do
-                echo "file: $f"
-                grep -oE '<testsuite [^>]*' "$f" | head -2
-                grep -oE '<testcase name="[^"]*"' "$f" | head -10
-                grep -oE '<failure[^>]*' "$f" | head -3
-              done
+              echo "no instrumentation output was produced"
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # The same facts as check annotations: how many tests the suite claimed, which ones reported, which
-          # ones failed, and whether a test never reported at all.
-          if [ -n "$files" ]; then
-            printf '%s\n' "$files" | while IFS= read -r f; do
-              grep -oE '<testsuite [^>]*' "$f" | head -2 | while IFS= read -r s; do
-                echo "::notice title=dfast-suite-${{ matrix.api }}::$(printf '%s' "$s" | cut -c1-300)"
-              done
-              grep -oE '<testcase name="[^"]*"' "$f" | head -10 | while IFS= read -r t; do
-                echo "::notice title=dfast-test-${{ matrix.api }}::$(printf '%s' "$t" | cut -c1-300)"
-              done
-              grep -oE '<failure[^>]*' "$f" | head -3 | while IFS= read -r fl; do
-                echo "::error title=dfast-test-failure-${{ matrix.api }}::$(printf '%s' "$fl" | cut -c1-300)"
-              done
-              # the failure's own words, so an assertion failure is readable without the job log
-              grep -oE 'message="[^"]{0,400}"' "$f" | head -4 | while IFS= read -r m; do
-                echo "::error title=dfast-test-message-${{ matrix.api }}::$(printf '%s' "$m" | cut -c1-400)"
-              done
-              grep -oE '(AssertionError[^<]{0,200}|no playback notification[^<]{0,200}|playback notification vanished[^<]{0,200})' "$f" | head -4 | while IFS= read -r b; do
-                echo "::error title=dfast-test-assert-${{ matrix.api }}::$(printf '%s' "$b" | cut -c1-400)"
-              done
-            done
-          fi
-          if [ -z "$files" ]; then
-            echo "::error::no instrumentation test results were produced on API ${{ matrix.api }}"
+          if [ ! -f "$inst" ]; then
+            echo "::error::no instrumentation output was produced on API ${{ matrix.api }}"
             exit 1
           fi
+          # The verdict and the failing test's own words, as annotations.
+          grep -E '^OK \(|^Tests run:|INSTRUMENTATION_CODE|shortMsg|INSTRUMENTATION_ABORTED' "$inst" | head -6 | while IFS= read -r l; do
+            echo "::notice title=dfast-tests-${{ matrix.api }}::$(esc "$l")"
+          done
+          grep -E 'INSTRUMENTATION_STATUS: test=|INSTRUMENTATION_STATUS: stack=' "$inst" | head -10 | while IFS= read -r l; do
+            echo "::error title=dfast-test-${{ matrix.api }}::$(esc "$l")"
+          done
+          grep -E 'AssertionFailedError|AssertionError|no playback notification|playback notification vanished|java\.lang\.' "$inst" | head -8 | while IFS= read -r l; do
+            echo "::error title=dfast-test-assert-${{ matrix.api }}::$(esc "$l")"
+          done
