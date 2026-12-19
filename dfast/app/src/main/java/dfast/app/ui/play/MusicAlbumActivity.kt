@@ -153,7 +153,6 @@ class MusicAlbumActivity : AppCompatActivity() {
             MediaRef("https://www.youtube.com/watch?v=${r.videoId}", r.title, r.artist.ifEmpty { a.artist }, r.thumb.ifEmpty { a.thumb }, r.duration, true)
         }
         playlistId = a.playlistId
-        albumTracksComplete = a.tracksComplete
 
         bar.removeAllViews()
         if (queue.isNotEmpty()) {
@@ -175,14 +174,9 @@ class MusicAlbumActivity : AppCompatActivity() {
     }
 
 
-    private var albumTracksComplete = false
-
     private fun playFrom(i: Int) {
         if (queue.isEmpty()) return
-        val native = playlistId.takeIf(dfast.app.util.NativePlaylistNext.listId::matches)?.let {
-            dfast.app.util.NativePlaylistNext.Playlist(it, music = true, complete = albumTracksComplete)
-        }
-        startActivity(PlayerActivity.intent(this, queue[i], queue, playlist = true).apply { PlayerActivity.putNativePlaylist(this, native) })
+        startActivity(PlayerActivity.intent(this, queue[i], queue, playlist = true))
     }
 
     /** the album as a list the downloader already understands, through the same sheet a playlist uses */

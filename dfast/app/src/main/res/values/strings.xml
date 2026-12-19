@@ -1040,8 +1040,4 @@
     <string name="dl_no_qualities">Couldn\'t get this item\'s qualities. It can\'t be downloaded now.</string>
     <string name="dl_no_qualities_audio">Couldn\'t get this audio track\'s qualities. It can\'t be downloaded now.</string>
     <string name="dl_no_qualities_video">Couldn\'t get this video\'s qualities. It can\'t be downloaded now.</string>
-    <string name="o_autoplay_empty">No more Autoplay suggestions.</string>
-    <string name="o_playlist_more_unloaded">More playlist items are available. Open the playlist again to load them.</string>
-    <string name="o_autoplay_retry">Couldn’t load Autoplay. Try Next again.</string>
-    <string name="o_autoplay_native_next">YouTube picks what plays next.</string>
 </resources>

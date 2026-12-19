@@ -90,8 +90,6 @@ class PlayerActivity : AppCompatActivity() {
     /** the mode the USER is in for this session (from where the song was opened, or the chip he touched): it follows Next/Previous and the media card. audioOnly is what this song shows; they differ only when a song has no picture */
     private var userAudio = false
     private var plContext = false
-    private var nativePlaylist: dfast.app.util.NativePlaylistNext.Playlist? = null
-    private var showingAutoplayItem = false
     private var source = dfast.app.util.PlaySource.SONGS
     private fun playlistUsable() = dfast.app.util.PlaySource.playlistUsable(plContext, queueRefs.size, queueRefs.any { it.url == ref.url })
     // shuffle and repeat are one app-wide state (PlayState): a new screen, the media card, the widget and the headset all see the same value
@@ -190,46 +188,10 @@ class PlayerActivity : AppCompatActivity() {
     /** nothing passed the normal rules: the song played longest ago from the lists on hand, never one of the last two played (a Next that bounced between two videos); null = say so instead of looping */
     private fun safeFallback(): MediaRef? = dfast.app.util.AutoplayPick.lastResort((relatedPool + queueRefs).filter { !dfast.app.util.PlayChain.isFailed(it.url) }, ref.url, dfast.app.util.AutoplayState.recent()) { it.url }
 
-    /** The loaded playlist boundary is known even while the service is still opening its last track. */
-    private var pendingTailNext = false
-
-    private fun nativeTailHere(): Boolean {
-        if (nativePlaylist == null) return false
-        if (source == dfast.app.util.PlaySource.AUTOPLAY && showingAutoplayItem) return true
-        val inOrder = source == dfast.app.util.PlaySource.PLAYLIST ||
-            (plContext && queueRefs.size == 1 && source == dfast.app.util.PlaySource.defaultFor(userAudio))
-        return inOrder && !shuffleOn && queueRefs.indexOfFirst { it.url == ref.url }.let { it >= 0 && it == queueRefs.lastIndex }
-    }
-
-    private fun nativeTailReady(p: Player?): Boolean {
-        if (p == null || p.currentMediaItem?.mediaId != ref.url || p.mediaItemCount > 1) return false
-        publishChain()
-        return dfast.app.util.PlayChain.atNativeTail(p)
-    }
-
     private fun startNextFlow() {
         autoJob?.cancel()
         autoJob = lifecycleScope.launch {
-            val p = PlaybackService.player
-            if (nativeTailHere()) {
-                if (!nativeTailReady(p)) return@launch
-                if (audioOnly) {
-                    if (!suggestOnly && stillEnded()) dfast.app.util.PlayChain.next(p)
-                    return@launch
-                }
-                val native = dfast.app.util.PlayChain.previewNative(p, feedback = false)
-                if (native != null) {
-                    if (inFront() && endedNow()) showNextCard(native, autoplayLabel = true)
-                    return@launch
-                }
-                // The service sent no Autoplay queue for this song: keep going on the ordinary Related chain below,
-                // exactly as before this feature, and do not label it Autoplay.
-            }
-            val n = queueNext() ?: computePick() ?: run {
-                // the service had nothing and the list after this song has nothing: say so, do not go quiet
-                if (nativeTailHere()) dfast.app.util.PlayChain.reportTailUnavailable()
-                return@launch
-            } // inside a playlist the song that follows it in the list (same rule as the Next button); elsewhere unchanged
+            val n = queueNext() ?: computePick() ?: return@launch // inside a playlist the song that follows it in the list (same rule as the Next button); elsewhere unchanged
             if (suggestOnly) { if (inFront() && endedNow()) showNextCard(n); return@launch }
             if (audioOnly) { if (stillEnded()) openAuto(n); return@launch } // audio mode: straight to the next one, no wait
             showNextCard(n)
@@ -260,7 +222,6 @@ class PlayerActivity : AppCompatActivity() {
                 prefetchedFor = ref.url
                 val forUrl = ref.url; val sh = shuffleOn
                 lifecycleScope.launch {
-                    if (dfast.app.util.PlayChain.atNativeTail(PlaybackService.player)) return@launch
                     if (dfast.app.util.NextPrefetch.take(forUrl, sh) != null) return@launch // already prepared under the same autoplay memory
                     val n = queueNext() ?: computePick(sh) ?: return@launch
                     withContext(Dispatchers.IO) {
@@ -298,9 +259,9 @@ class PlayerActivity : AppCompatActivity() {
         finish()
     }
 
-    private suspend fun showNextCard(n: MediaRef, autoplayLabel: Boolean = false) {
+    private suspend fun showNextCard(n: MediaRef) {
         placeNextCard()
-        nextHeading.text = getString(if (autoplayLabel) R.string.o_autoplay else R.string.o_up_next)
+        nextHeading.text = getString(R.string.o_up_next)
         nextTitle.text = n.title; nextAuthor.text = n.author; nextThumb.loadThumbnail(false, n.thumb)
         nextCard.visibility = View.VISIBLE
         nextCard.tag = n
@@ -982,12 +943,9 @@ class PlayerActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         // the picture or sound is really going for OUR item: whatever flags a retry or fallback left behind, the loading state is over
         if (p != null && p.isPlaying && isMine(p.currentMediaItem)) { following = true; loadFailed = false; retryingNow = false; hideFailure() }
-        if (pendingTailNext && nativeTailReady(p)) { pendingTailNext = false; dfast.app.util.PlayChain.next(p) }
         val ended = endedNow()
-        val nativeLoading = ended && dfast.app.util.PlayChain.nativeLoading(p)
-        val nativeFailure = dfast.app.util.PlayChain.nativeFailureFor(p).takeIf { ended && !nativeLoading }
-        val busy = !loadFailed && (!ended || nativeLoading) &&
-            (nativeLoading || qBusy || !following || (p != null && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING))
+        val busy = !loadFailed && !ended &&
+            (qBusy || !following || (p != null && p.playbackState == androidx.media3.common.Player.STATE_BUFFERING))
         // bytes arriving? a stream that is still filling is not a freeze
         if (p != null && isMine(p.currentMediaItem)) {
             val b = p.totalBufferedDuration
@@ -1003,15 +961,8 @@ class PlayerActivity : AppCompatActivity() {
         // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight.
         // a retry in flight says so on its own: the fresh lookup resets the byte clock, so waiting alone left the screen wordless
         if (::retryLabel.isInitialized) {
-            if (nativeFailure != null || nativeLoading) {
-                retryLabel.text = getString(nativeFailure ?: R.string.loading_stream)
-                retryLabel.visibility = View.VISIBLE
-            } else if (ended) {
-                retryLabel.visibility = View.GONE
-            } else {
-                retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
-                retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE
-            }
+            retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
+            retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE
         }
     }
 
@@ -1049,11 +1000,6 @@ class PlayerActivity : AppCompatActivity() {
         metaTv.text = listOf(artist, md.subtitle?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
         if (art != shownArt) { shownArt = art; disc.setThumb(art) }
         if (item.mediaId.startsWith("http") && item.mediaId != ref.url) {
-            val wasAutoplay = showingAutoplayItem
-            showingAutoplayItem = nativePlaylist != null && !md.subtitle.isNullOrBlank()
-            if (showingAutoplayItem) source = dfast.app.util.PlaySource.AUTOPLAY
-            else if (wasAutoplay && queueRefs.any { it.url == item.mediaId }) source = dfast.app.util.PlaySource.PLAYLIST
-            else if (source == dfast.app.util.PlaySource.AUTOPLAY) source = dfast.app.util.PlaySource.defaultFor(userAudio)
             ref = ref.copy(url = item.mediaId, title = title.ifBlank { ref.title }, author = artist, thumb = art, duration = "")
             recreateFavIcon(PlayStore.isFavorite(this, ref.url))
             refreshRelated(ref.url)
@@ -1067,7 +1013,6 @@ class PlayerActivity : AppCompatActivity() {
     private fun publishChain() {
         val id = PlaybackService.player?.currentMediaItem?.mediaId ?: return
         if (::titleTv.isInitialized) {
-            dfast.app.util.PlayChain.setNativePlaylist(nativePlaylist)
             dfast.app.util.PlayChain.publish(this, id, ref, queueRefs, relatedPool, userAudio, shuffleOn, source, plContext)
         }
     }
@@ -1084,7 +1029,8 @@ class PlayerActivity : AppCompatActivity() {
         if (idx < 0 || queueRefs.size < 2) return null
         if (!dfast.app.util.PlaySource.usesQueue(plContext, source)) return null // a playlist song whose list chip is switched to Songs/Collections/Same channel follows that chip
         if (shuffleOn) return queueRefs.filter { it.url != ref.url }.randomOrNull()
-        return queueRefs.getOrNull(idx + 1)
+        // the last song of the list continues at its first one, the way a playlist repeats
+        return queueRefs.getOrNull(idx + 1) ?: queueRefs.firstOrNull()
     }
 
     /**
@@ -1092,12 +1038,6 @@ class PlayerActivity : AppCompatActivity() {
      * (its own YouTube Related, same rules). Never disabled: when nothing fits, the first related item is used.
      */
     private fun goNext() {
-        if (nativeTailHere()) {
-            val p = PlaybackService.player
-            if (!isFinishing && nativeTailReady(p)) dfast.app.util.PlayChain.next(p)
-            else pendingTailNext = true // the tap is honoured as soon as the playlist item is really the player's
-            return // do not switch to an unrelated picker while the service opens this playlist item
-        }
         // same screen, same song keeps playing until the next one is ready (no new screen, no stop); falls back to the old way when the chain does not own the song
         if (!isFinishing && dfast.app.util.PlayChain.next(PlaybackService.player)) return
         lifecycleScope.launch {
@@ -1130,11 +1070,6 @@ class PlayerActivity : AppCompatActivity() {
     }
     private fun navFromCard(forward: Boolean): Boolean {
         if (isFinishing || isDestroyed) return false
-        val p = PlaybackService.player
-        if (nativeTailHere()) {
-            if (nativeTailReady(p)) return if (forward) dfast.app.util.PlayChain.next(p) else dfast.app.util.PlayChain.prev(p)
-            if (forward) return true // the Foreground playlist, not the old item still in the player, owns this tap
-        }
         if (forward) {
             lifecycleScope.launch {
                 val n = queueNext() ?: dfast.app.util.NextPrefetch.take(ref.url, shuffleOn) ?: computePick(shuffleOn) ?: safeFallback() ?: return@launch
@@ -1259,7 +1194,7 @@ class PlayerActivity : AppCompatActivity() {
         relatedFor = ""; refreshRelated(ref.url)
     }
 
-    private fun navIntent(r: MediaRef, q: List<MediaRef>): Intent = chainIntent(this, r, q).putExtra("pl", plContext).putExtra("src", source).apply { putNativePlaylist(this, nativePlaylist); if (fullscreen && !audioOnly) putExtra("fs", if (fsPortrait) 1 else 2) }
+    private fun navIntent(r: MediaRef, q: List<MediaRef>): Intent = chainIntent(this, r, q).putExtra("pl", plContext).putExtra("src", source).apply { if (fullscreen && !audioOnly) putExtra("fs", if (fsPortrait) 1 else 2) }
 
     // --- shuffle / repeat (one place, both the dock and the audio disc follow it) ---
     private fun toggleShuffle() { shuffleOn = !shuffleOn; dfast.app.util.NextPrefetch.clear(); prefetchedFor = ""; publishChain(); if (::disc.isInitialized) disc.shuffleOn = shuffleOn; if (::dock.isInitialized) dock.shuffleOn = shuffleOn }
@@ -1365,10 +1300,6 @@ class PlayerActivity : AppCompatActivity() {
         val history = dfast.app.util.PlayHistory<MediaRef>({ it.url })
         /** opening from inside the player screen keeps the history; any other entry point starts a fresh one */
         fun chainIntent(c: android.content.Context, ref: MediaRef, queue: List<MediaRef> = emptyList()): Intent = intent(c, ref, queue).putExtra("chain", true)
-        internal fun putNativePlaylist(i: Intent, native: dfast.app.util.NativePlaylistNext.Playlist?) {
-            native ?: return
-            i.putExtra("native_playlist_id", native.id).putExtra("native_playlist_music", native.music).putExtra("native_playlist_complete", native.complete)
-        }
         fun intent(c: android.content.Context, ref: MediaRef, queue: List<MediaRef> = emptyList(), result: ResultItem? = null, playlist: Boolean = false): Intent =
             Intent(c, PlayerActivity::class.java).putExtra("pl", playlist).putExtra("url", ref.url).putExtra("title", ref.title).putExtra("author", ref.author)
                 .putExtra("thumb", ref.thumb).putExtra("duration", ref.duration).putExtra("audio", ref.audio)
@@ -1401,9 +1332,6 @@ class PlayerActivity : AppCompatActivity() {
         resultItem = if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra("result", ResultItem::class.java) else @Suppress("DEPRECATION") i.getParcelableExtra("result")
         queueRefs = try { org.json.JSONArray(i.getStringExtra("queue") ?: "[]").let { a -> (0 until a.length()).map { MediaRef.fromJson(a.getJSONObject(it)) } } } catch (e: Exception) { emptyList() }
         plContext = i.getBooleanExtra("pl", false)
-        nativePlaylist = i.getStringExtra("native_playlist_id")?.takeIf(dfast.app.util.NativePlaylistNext.listId::matches)?.let {
-            dfast.app.util.NativePlaylistNext.Playlist(it, i.getBooleanExtra("native_playlist_music", false), i.getBooleanExtra("native_playlist_complete", false))
-        }
         source = dfast.app.util.PlaySource.initial(i.getStringExtra("src"), plContext, playlistUsable(), userAudio)
         if (!i.getBooleanExtra("chain", false)) history.clear()
         PlayStore.addRecent(this, ref)
@@ -1914,10 +1842,8 @@ class PlayerActivity : AppCompatActivity() {
         val mixes = feed?.mixes.orEmpty().map { toRef(it) }
         val native = songs.isNotEmpty() || mixes.isNotEmpty()
         if (pool.isEmpty() && !native && !playlistUsable()) {
-            if (!showingAutoplayItem) {
-                box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) })
-                return
-            }
+            box.addView(TextView(this).apply { text = getString(R.string.o_no_related); setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(4), dp(16), 0) })
+            return
         }
         if (pool.isNotEmpty()) { relatedPool = pool; publishChain() }
         val dl: Set<String> = withContext(Dispatchers.IO) {
@@ -1939,7 +1865,6 @@ class PlayerActivity : AppCompatActivity() {
         val modeDefault = if (native) (if (userAudio && songs.isNotEmpty() || mixes.isEmpty()) "songs" else "mixes") else "all"
         // the chip in use: the playlist when the song came from one, else the one carried from the previous song of this session, else the mode's own default (as before)
         var mode = when {
-            source == dfast.app.util.PlaySource.AUTOPLAY && showingAutoplayItem -> dfast.app.util.PlaySource.AUTOPLAY
             source == dfast.app.util.PlaySource.PLAYLIST && plOk -> dfast.app.util.PlaySource.PLAYLIST
             native && source == "same" && sameCh.isNotEmpty() -> "same"
             native && source == "songs" && songs.isNotEmpty() -> "songs"
@@ -1951,14 +1876,6 @@ class PlayerActivity : AppCompatActivity() {
         fun fill() {
             rows.removeAllViews()
             if (mode == dfast.app.util.PlaySource.PLAYLIST) { queueRefs.forEach { rows.addView(relatedRow(it, dl, true)) }; return }
-            if (mode == dfast.app.util.PlaySource.AUTOPLAY) {
-                val upcoming = dfast.app.util.PlayChain.autoplayUpcoming(ref.url)
-                val labels = if (upcoming.isEmpty()) listOf(getString(R.string.o_autoplay_native_next)) else upcoming.map { it.title }
-                labels.forEach { title -> rows.addView(TextView(this).apply {
-                    text = title; textSize = 13f; setTextColor(OrbitColors.inkSoft(this@PlayerActivity)); setPadding(dp(16), dp(6), dp(16), dp(6))
-                }) }
-                return
-            }
             val shown = when (mode) { "songs" -> songs; "mixes" -> mixes; "same" -> sameCh; "other" -> otherCh; else -> pool }
             shown.forEach { rows.addView(relatedRow(it, dl)) }
         }
@@ -1966,7 +1883,7 @@ class PlayerActivity : AppCompatActivity() {
             listOfNotNull(if (songs.isNotEmpty()) "songs" to getString(R.string.o_songs) else null, if (mixes.isNotEmpty()) "mixes" to getString(R.string.o_rel_mixes) else null, if (sameCh.isNotEmpty()) "same" to getString(R.string.o_rel_same) else null)
         else if (sameCh.isNotEmpty() && otherCh.isNotEmpty()) listOf("all" to getString(R.string.o_chip_all), "same" to getString(R.string.o_rel_same), "other" to getString(R.string.o_rel_other)) else emptyList()
         // the playlist chip is the first chip only while the song came from a playlist or album (hidden otherwise: a normal open looks exactly as before)
-        val specs = if (showingAutoplayItem) listOf(dfast.app.util.PlaySource.AUTOPLAY to getString(R.string.o_autoplay)) + feedSpecs else feedSpecs
+        val specs = feedSpecs
         val allSpecs: List<Pair<String, String>> = if (plOk) listOf(dfast.app.util.PlaySource.PLAYLIST to getString(R.string.o_playlist)) + specs else specs
         if (allSpecs.size > 1 || plOk) { // a lone playlist chip (offline playlist) still shows
             val chipsRow = LinearLayout(this).apply { setPadding(dp(14), dp(2), dp(14), dp(4)) }

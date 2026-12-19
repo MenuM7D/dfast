@@ -1063,7 +1063,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
             {
                 val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true).apply { PlayerActivity.putNativePlaylist(this, nativePlaylist()) })
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
             }
         } else null
         row.addView(headBtn(queue[i]))
@@ -1075,7 +1075,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             // a playlist keeps the WHOLE list with the opened song inside it: the player continues from that playlist (next, end of song, previous).
             // Other lists (search results, a channel) keep passing only what follows, so their autoplay is unchanged.
             val q = if (playlistUrl != null || wholeQueueOnTap) queue else queue.drop(i + 1)
-            startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null).apply { PlayerActivity.putNativePlaylist(this, nativePlaylist()) })
+            startActivity(PlayerActivity.intent(this, queue[i], q, ri, playlist = playlistUrl != null))
         }
         dfast.app.util.Press.card(row)
         return row
@@ -1091,7 +1091,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         fun play(i: Int) {
             val s = lastStreams.getOrNull(i) ?: return
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true).apply { PlayerActivity.putNativePlaylist(this, nativePlaylist()) })
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
         }
         fun pill(t: String, icon: Int, on: Boolean, click: () -> Unit) = PlayUi.pill(this, t, on, click).apply {
             dfast.app.util.OIcons.start(this, icon, if (on) OrbitColors.pillText(context) else OrbitColors.ink(context), 16, 6)
@@ -1127,16 +1127,6 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return FrameLayout(this).apply { setPadding(dp(12), dp(8), dp(12), dp(4)); addView(card) }
     }
 
-    /** Music family row: square cover, title and artist, length, menu. Same tap as videoRow (whole playlist queued). */
-    private fun nativePlaylist(): dfast.app.util.NativePlaylistNext.Playlist? {
-        val uri = playlistUrl?.let { android.net.Uri.parse(it) } ?: return null
-        val host = uri.host?.lowercase().orEmpty()
-        if (host != "youtube.com" && !host.endsWith(".youtube.com")) return null
-        val id = uri.getQueryParameter("list") ?: return null
-        if (!dfast.app.util.NativePlaylistNext.listId.matches(id)) return null
-        return dfast.app.util.NativePlaylistNext.Playlist(id, audioOrigin || host == "music.youtube.com", plComplete)
-    }
-
     private fun musicRow(s: StreamInfoItem, queue: List<MediaRef>, i: Int): View {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), dp(6), dp(6), dp(6)) }
         row.addView(image(queue[i].thumb, 52, 52, false), LinearLayout.LayoutParams(dp(52), dp(52)))
@@ -1146,14 +1136,14 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val playAll: (() -> Unit)? = if (playlistUrl != null && queue.size > 1) {
             {
                 val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true).apply { PlayerActivity.putNativePlaylist(this, nativePlaylist()) })
+                startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
             }
         } else null
         row.addView(moreBtn(queue[i], s.url, playAll))
         row.setOnLongClickListener { rowMenu(queue[i], s.url, playAll); true }
         row.setOnClickListener {
             val ri = ResultItem(0, s.url, s.name, queue[i].author, queue[i].duration, queue[i].thumb, "youtube", "", emptyList(), "", null)
-            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true).apply { PlayerActivity.putNativePlaylist(this, nativePlaylist()) })
+            startActivity(PlayerActivity.intent(this, queue[i], queue, ri, playlist = true))
         }
         dfast.app.util.Press.card(row)
         return row
