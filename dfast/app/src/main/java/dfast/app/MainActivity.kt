@@ -210,7 +210,10 @@ class MainActivity : BaseActivity() {
             val header = getHeaderView(0)
             // disk stats are read off the main thread
             lifecycleScope.launch(Dispatchers.IO) {
-                val st = android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path)
+                // A fresh install can draw this screen before external storage is mounted, and StatFs then throws
+                // "Invalid path: /storage/emulated/0" - uncaught, that throw kills the app. A meter that does not
+                // draw is better than a crash: the block simply returns.
+                val st = runCatching { android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path) }.getOrNull() ?: return@launch
                 val total = st.totalBytes; val free = st.availableBytes
                 runOnUiThread {
                     header?.findViewById<android.widget.ProgressBar>(R.id.storage_bar)?.progress = (((total - free) * 100) / total.coerceAtLeast(1)).toInt()
