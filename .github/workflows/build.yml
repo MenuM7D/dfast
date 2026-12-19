@@ -594,6 +594,10 @@ jobs:
           head -10 "$ev/crash-row.txt" 2>/dev/null | while IFS= read -r l; do
             echo "::error title=dfast-crash-${{ matrix.api }}::$(esc "$l")"
           done
+          # The oldest rows are the cause; the newest ones happened while the VM was already shutting down.
+          awk '/^--- oldest/{f=1} f' "$ev/crash-row.txt" 2>/dev/null | head -10 | while IFS= read -r l; do
+            echo "::error title=dfast-crash-oldest-${{ matrix.api }}::$(esc "$l")"
+          done
           grep -o 'DFast crash[^<]\{0,300\}' "$ev/orbit_crash.xml" 2>/dev/null | head -3 | while IFS= read -r l; do
             echo "::error title=dfast-crash-prefs-${{ matrix.api }}::$(esc "$l")"
           done
