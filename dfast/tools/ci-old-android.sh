@@ -80,7 +80,10 @@ if [ "$build" -ne 0 ]; then
 fi
 
 phase "installing and running the instrumentation (bounded, so the evidence step still runs)"
-timeout 900 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace "-PdfastAbis=$abi"
+# The install of this app's APK onto an API 24 emulator is the slow part, not the tests: 15 minutes was not enough
+# for it, so the phase gets 30 and the job cap above leaves room for it. A real assertion failure still returns at
+# once - a test that fails does not spend this budget.
+timeout 1800 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace "-PdfastAbis=$abi"
 status=$?
 
 if [ "$status" -ne 0 ]; then
