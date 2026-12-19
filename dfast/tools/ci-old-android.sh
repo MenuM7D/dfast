@@ -138,6 +138,32 @@ collect() {
   adb shell run-as "$APP" sh -c 'for f in $(find files -type f); do echo "===== $f"; head -c 200000 "$f"; echo; done' \
     > "$out/app-files-content.txt" 2>&1 || true
 
+  # --- the app's own crash record ---
+  # CrashListener replaces the framework's uncaught-exception handler, so a crash in this app never prints a
+  # FATAL EXCEPTION line: the handler writes a row into the logs table and calls exitProcess(0), which is what
+  # makes ART print "Shutting down VM". The database is therefore the only place a crash stack exists.
+  adb shell run-as "$APP" sh -c 'ls -l databases shared_prefs 2>/dev/null' > "$out/app-data-listing.txt" 2>&1 || true
+  adb exec-out run-as "$APP" cat databases/DFastDatabase > "$out/DFastDatabase" 2>/dev/null || true
+  adb exec-out run-as "$APP" cat databases/DFastDatabase-wal > "$out/DFastDatabase-wal" 2>/dev/null || true
+  adb exec-out run-as "$APP" cat databases/DFastDatabase-shm > "$out/DFastDatabase-shm" 2>/dev/null || true
+  adb exec-out run-as "$APP" cat shared_prefs/orbit_crash.xml > "$out/orbit_crash.xml" 2>/dev/null || true
+  adb exec-out run-as "$APP" cat files/playtrace/runs.csv 2>/dev/null | tail -40 > "$out/playtrace-tail.csv" || true
+  if [ -s "$out/DFastDatabase" ]; then
+    python3 - "$out/DFastDatabase" > "$out/crash-row.txt" 2>&1 <<'PYROW' || true
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1])
+    rows = db.execute("select title, content from logs order by id desc limit 3").fetchall()
+    if not rows:
+        print("the logs table is empty: no crash row was written")
+    for title, content in rows:
+        print("== " + str(title))
+        print((content or "")[:4000])
+except Exception as e:
+    print("db read failed: %s" % e)
+PYROW
+  fi
+
   # --- the ANR: the whole directory, not just traces.txt ---
   adb shell ls -l /data/anr > "$out/anr-listing.txt" 2>&1 || true
   adb shell cat /data/anr/traces.txt > "$out/anr-traces.txt" 2>&1 || true

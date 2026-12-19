@@ -582,6 +582,29 @@ jobs:
             echo "::notice title=dfast-heap-trend-${{ matrix.api }}::$(esc "$l")"
           done
 
+      - name: Publish the app's own crash row
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -d "$ev" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          head -10 "$ev/crash-row.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::error title=dfast-crash-${{ matrix.api }}::$(esc "$l")"
+          done
+          grep -o 'DFast crash[^<]\{0,300\}' "$ev/orbit_crash.xml" 2>/dev/null | head -3 | while IFS= read -r l; do
+            echo "::error title=dfast-crash-prefs-${{ matrix.api }}::$(esc "$l")"
+          done
+
+      - name: Publish the app's own play trace
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -d "$ev" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          tail -10 "$ev/playtrace-tail.csv" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-playtrace-${{ matrix.api }}::$(esc "$l")"
+          done
+
       - name: Publish the app's own tags and traces
         if: always()
         run: |
