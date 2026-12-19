@@ -513,25 +513,29 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
             engine = v
             musicSource = v == "ytsearchmusic" || v == "scsearch"
             audioOrigin = musicSource
-            // The tab owns the page from the moment it changes. Before this, the old service's query and chip were
-            // carried over and re-run on the new service: a SoundCloud word search reappeared as a Music search, and a
-            // pasted SoundCloud link drawn through the Music artists chip left a blank page with the old chips under it.
+            // The words in the field are the only thing that crosses a switch: the page, the chips and the rows belong
+            // to the platform that answered them, so they are dropped, and the same words are searched again through
+            // the destination's own engine. Nothing of one platform is reused, merged or shown under another.
             chip = "all"
-            query = ""
             pastedLink = false
             musicCard = null
             lastItems = emptyList(); lastStreams = emptyList()
-            job++ // an answer still in flight for the old service must not render into the new tab
-            queryBox.setText("")
+            job++ // an answer still in flight for the old platform must not render into the new one
             PreferenceManager.getDefaultSharedPreferences(this).edit().putString("search_engine", v).apply()
             PlatformIndicator.refresh(engineIndicator, v)
             buildChips()
-            // the new tab's own idle state: its chips, an empty field and the hint, no rows from the old service
             list.removeAllViews()
-            list.addView(TextView(this).apply {
-                text = getString(R.string.search_hint); textSize = 14f; gravity = Gravity.CENTER
-                setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity)); setPadding(0, dp(40), 0, 0)
-            })
+            val words = query.trim()
+            if (words.isEmpty()) {
+                // nothing to search: the switch is only a switch
+                list.addView(TextView(this).apply {
+                    text = getString(R.string.search_hint); textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity)); setPadding(0, dp(40), 0, 0)
+                })
+            } else {
+                queryBox.setText(words)
+                load() // the same words on the new platform: a real search there, or its own earlier answer
+            }
         }
     }
 
@@ -544,6 +548,12 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         if (channelUrl != null) { startChannel(); return }
         val my = ++job
         if (playlistUrl == null && channelUrl == null && isWebChip()) { showWeb(); return }
+        val key = answerKey()
+        answers[key]?.let { known ->
+            musicCard = known.card; musicFailure = false
+            render(known.items)
+            return
+        }
         webHolder.visibility = View.GONE; banner.visibility = View.GONE; scroll.visibility = View.VISIBLE
         list.removeAllViews()
         list.addView(TextView(this).apply { text = "…"; textSize = 22f; setTextColor(OrbitColors.inkSoft(context)); gravity = Gravity.CENTER; setPadding(0, dp(40), 0, 0) })
@@ -557,6 +567,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
                 runCatching { dfast.app.database.DBManager.getInstance(this@SearchResultsActivity).historyDao.getAllHistoryList().map { dfast.app.util.UrlIds.of(it.url) }.filter { it.isNotEmpty() }.toHashSet() }.getOrDefault(emptySet<String>())
             }
             if (my != job) return@launch
+            if (!fetched.isFailure) answers[key] = Answer(items, musicCard)
             musicFailure = engine == "ytsearchmusic" && fetched.isFailure
             if (musicFailure) android.util.Log.w("DFastMusic", "Music search failed", fetched.exceptionOrNull())
             render(items)
@@ -1387,6 +1398,20 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private var chanMusicDone = false
     /** the site's Top result card for the Music tab's default view; null on any chip view */
     private var musicCard: dfast.app.util.MusicSearch.MusicCard? = null
+
+    /**
+     * One platform's own answer for one query. A switch re-searches the same words through the destination platform's
+     * own engine; nothing of the platform left behind travels with them. Coming back to a platform with the words it
+     * already answered shows that answer again instead of asking the service a second time.
+     */
+    private class Answer(val items: List<InfoItem>, val card: dfast.app.util.MusicSearch.MusicCard?)
+
+    private val answers = object : LinkedHashMap<String, Answer>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Answer>) = size > 12
+    }
+
+    /** the key is the platform, the chip and the words: an answer can never be read under another platform */
+    private fun answerKey() = dfast.app.util.SearchAnswerKey.of(engine, chip, query)
     /** The temporary Music trace. Only developer mode can show it. */
     private var devLine: TextView? = null
     private var chanSel = 0
