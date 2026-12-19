@@ -2,9 +2,13 @@
 # The old-Android instrumentation run.
 #
 # The tests themselves are unchanged: they still have to prove that the app reaches its foreground state on the
-# oldest Android we support. What this script adds is the answer when they do not - logcat, the activity manager's
-# own launch timing, a thread dump and the state of the device - so a red job tells us whether the app hung or the
-# emulator never got that far, instead of handing back an exit code.
+# oldest Android we support. What this script adds is the answer when they do not - the app's own logs, the heap,
+# the thread stacks, the activity manager's launch timing and the state of the device - so a red job says what
+# the app was doing instead of handing back an exit code.
+#
+# The app logs enough that logd's chatty limiter throws its lines away. So before the tests run: the buffers are
+# raised, a live reader is attached (a live reader is never behind the ring), and the app's own on-disk traces are
+# pulled at the end - those never go through logcat at all.
 #
 # Every phase is bounded and timestamped. A phase that runs out of its own budget is stopped while the emulator is
 # still alive, so the evidence below is still collected; the job's own timeout never gets to swallow it.
@@ -16,29 +20,114 @@ set -uo pipefail
 abi="${1:-x86}"
 out="${RUNNER_TEMP:-/tmp}/old-android-evidence"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
-mkdir -p "$out"
+APP=dfast.app
+mkdir -p "$out" "$out/anr-samples"
 
 phase() { echo "== $(date -u +%H:%M:%S) $*"; }
+
+# The job log is not readable from every client, so the headline facts are republished as check annotations.
+ann() { # ann <level> <title> <file> [max lines]
+  local level="$1" title="$2" file="$3" max="${4:-12}" n=0 line
+  [ -f "$file" ] || return 0
+  while IFS= read -r line; do
+    [ "$n" -ge "$max" ] && break
+    [ -z "$line" ] && continue
+    n=$((n + 1))
+    echo "::${level} title=${title}::$(printf '%s' "$line" | cut -c1-400)"
+  done < "$file"
+}
+
+# The app's own tags, plus the framework tags that say what a stuck player is doing.
+APP_TAGS=(
+  DFastPlay:V DFastStartup:V DFastQuality:V DFastMusic:V DFastSearch:V DFastInApp:V DFastPlaylist:V
+  DFastAutoplay:V DFastBars:V DFastWarm:V YTDLWorker:V NewPipeUtil:V
+  MediaCodec:V ACodec:V OMXClient:V CCodec:V MediaCodecRenderer:V ExoPlayerImplInternal:V
+  art:V dalvikvm:V ActivityManager:V AndroidRuntime:V ANR:V
+)
+
+capture_pid=""
+sampler_pid=""
+
+stop_capture() {
+  if [ -n "$sampler_pid" ]; then kill "$sampler_pid" 2>/dev/null || true; sampler_pid=""; fi
+  sleep 1
+  if [ -n "$capture_pid" ]; then kill "$capture_pid" 2>/dev/null || true; capture_pid=""; fi
+}
+
+# A live reader on every buffer, so the app's lines are kept while it writes them instead of being dropped from
+# the ring. A sampler beside it records the heap and the main thread's stack every 12 s while the tests run.
+start_capture() {
+  adb logcat -v threadtime -b all > "$out/logcat-live.txt" 2>&1 &
+  capture_pid=$!
+  (
+    n=0
+    while :; do
+      n=$((n + 1))
+      ts=$(date -u +%H:%M:%S)
+      pid=$(adb shell pidof "$APP" 2>/dev/null | tr -d '\r')
+      {
+        echo "===== sample $n at $ts pid=${pid:-none}"
+        adb shell dumpsys meminfo "$APP" 2>/dev/null | sed -n 1,42p
+        adb shell dumpsys activity services "$APP" 2>/dev/null | head -16
+      } >> "$out/meminfo-samples.txt"
+      if [ -n "$pid" ]; then
+        adb shell kill -3 "$pid" >/dev/null 2>&1 || true
+        sleep 1
+        adb shell 'cat /data/anr/traces.txt 2>/dev/null' > "$out/anr-samples/trace-$n.txt" 2>/dev/null || true
+      fi
+      sleep 11
+    done
+  ) &
+  sampler_pid=$!
+}
+
+# "main" thread of the app's own section of a trace file, bounded.
+app_main_stack() { # app_main_stack <trace file> <lines>
+  [ -f "$1" ] || return 0
+  awk '/^Cmd line: dfast\.app/{f=1} f' "$1" 2>/dev/null \
+    | awk '/^"main"/{m=1} m{print; c++} c>='"${2:-16}"'{exit}'
+}
 
 collect() {
   local why="$1"
   phase "collecting evidence: $why"
+  stop_capture
   {
     echo "### Why this job failed"
-    echo "The tests are unchanged. Below is what the device was doing when they failed."
+    echo "The tests are unchanged. Below is what the device and the app were doing when they failed."
     echo
   } >> "$summary"
 
-  adb logcat -d > "$out/logcat.txt" 2>&1 || true
+  # --- the device, as a whole ---
+  adb logcat -g > "$out/logcat-buffers.txt" 2>&1 || true
+  adb shell dumpsys meminfo "$APP" > "$out/meminfo.txt" 2>&1 || true
+  {
+    echo "--- dalvik heap ceiling on this image"
+    adb shell getprop dalvik.vm.heapsize 2>/dev/null
+    adb shell getprop dalvik.vm.heapgrowthlimit 2>/dev/null
+    adb shell getprop dalvik.vm.heapmaxfree 2>/dev/null
+    adb shell getprop ro.build.version.sdk 2>/dev/null
+  } >> "$out/meminfo.txt" 2>&1 || true
   adb shell dumpsys activity activities > "$out/activities.txt" 2>&1 || true
   adb shell dumpsys window > "$out/window.txt" 2>&1 || true
-  adb shell dumpsys package dfast.app > "$out/package.txt" 2>&1 || true
+  adb shell dumpsys package "$APP" > "$out/package.txt" 2>&1 || true
+  adb shell dumpsys notification > "$out/notification.txt" 2>&1 || true
   adb shell ps > "$out/ps.txt" 2>&1 || true      # -A does not exist on API 24, and it was the only thing captured
   adb shell ps -A >> "$out/ps.txt" 2>&1 || true   # newer images have it; harmless when they do not
   adb shell getprop > "$out/props.txt" 2>&1 || true
   adb shell df -h /data > "$out/disk.txt" 2>&1 || true
-  adb shell pm path dfast.app > "$out/apk-path.txt" 2>&1 || true
-  # The system writes the ANR trace here on the older images; without root it is unreadable, so try both.
+  adb shell pm path "$APP" > "$out/apk-path.txt" 2>&1 || true
+
+  # --- the app's own logs: logcat, tag-filtered, plus the live reader's copy ---
+  adb logcat -d -b all -v threadtime > "$out/logcat-all.txt" 2>&1 || true
+  adb logcat -d -b all -v threadtime -s "${APP_TAGS[@]}" > "$out/logcat-app-tags.txt" 2>&1 || true
+
+  # --- the app's own on-disk traces: no logcat, no chatty, no ring ---
+  adb shell run-as "$APP" sh -c 'find files -type f -exec ls -l {} \;' > "$out/app-files.txt" 2>&1 || true
+  adb shell run-as "$APP" sh -c 'for f in $(find files -type f); do echo "===== $f"; head -c 200000 "$f"; echo; done' \
+    > "$out/app-files-content.txt" 2>&1 || true
+
+  # --- the ANR: the whole directory, not just traces.txt ---
   adb shell ls -l /data/anr > "$out/anr-listing.txt" 2>&1 || true
   adb shell cat /data/anr/traces.txt > "$out/anr-traces.txt" 2>&1 || true
   adb root >/dev/null 2>&1 || true
@@ -46,23 +135,27 @@ collect() {
   adb wait-for-device || true
   adb shell cat /data/anr/traces.txt > "$out/anr-traces.txt" 2>&1 || true
   adb shell ls -l /data/anr >> "$out/anr-listing.txt" 2>&1 || true
+  adb pull /data/anr "$out/anr" > "$out/anr-pull.txt" 2>&1 || true
 
   local pid
-  pid=$(adb shell pidof dfast.app 2>/dev/null | tr -d '\r')
+  pid=$(adb shell pidof "$APP" 2>/dev/null | tr -d '\r')
   if [ -n "$pid" ]; then
     adb shell kill -3 "$pid" >/dev/null 2>&1 || true
     sleep 2
-    adb logcat -d >> "$out/logcat.txt" 2>&1 || true
+    adb shell cat /data/anr/traces.txt > "$out/anr-now.txt" 2>&1 || true
+    adb logcat -d -b all >> "$out/logcat-all.txt" 2>&1 || true
   fi
 
   # A launch measured on its own, outside the test: this is the number that tells a slow start from a hang.
-  adb shell am force-stop dfast.app >/dev/null 2>&1 || true
-  adb shell am start -W -n dfast.app/.MainActivity > "$out/am-start.txt" 2>&1 || true
+  adb shell am force-stop "$APP" >/dev/null 2>&1 || true
+  adb shell am start -W -n "$APP"/.MainActivity > "$out/am-start.txt" 2>&1 || true
   sleep 4
   adb exec-out screencap -p > "$out/screen-after-failure.png" 2>/dev/null || true
 
-  grep -E 'ANR in|FATAL EXCEPTION|Displayed|Force finishing|dfast' "$out/logcat.txt" 2>/dev/null | head -60 \
-    > "$out/logcat-highlights.txt" || true
+  grep -E 'ANR in|FATAL EXCEPTION|Displayed|Force finishing|dfast|OutOfMemory|lowmemorykiller|Killing' \
+    "$out/logcat-all.txt" 2>/dev/null | head -80 > "$out/logcat-highlights.txt" || true
+  grep -E 'GC_|GC \(|Alloc|OutOfMemory|Failed to allocate|art  *:' "$out/logcat-all.txt" 2>/dev/null \
+    | head -40 > "$out/gc-lines.txt" || true
 
   {
     echo '```'
@@ -70,10 +163,27 @@ collect() {
     head -20 "$out/am-start.txt" 2>/dev/null
     echo '--- logcat highlights'
     head -25 "$out/logcat-highlights.txt" 2>/dev/null
+    echo '--- heap'
+    head -30 "$out/meminfo.txt" 2>/dev/null
     echo '--- free space on /data'
     head -5 "$out/disk.txt" 2>/dev/null
     echo '```'
   } >> "$summary"
+
+  # --- the same facts as check annotations, so they can be read without the artifact or the job log ---
+  ann error "dfast-api24-launch" "$out/am-start.txt" 8
+  ann error "dfast-api24-anr" "$out/logcat-highlights.txt" 10
+  ann notice "dfast-api24-gc" "$out/gc-lines.txt" 12
+  ann notice "dfast-api24-heap" "$out/meminfo.txt" 22
+  ann notice "dfast-api24-app-tags" "$out/logcat-app-tags.txt" 12
+  ann notice "dfast-api24-app-files" "$out/app-files.txt" 8
+
+  local last_trace
+  last_trace=$(ls -1 "$out"/anr-samples/trace-*.txt 2>/dev/null | tail -1)
+  if [ -n "$last_trace" ]; then
+    app_main_stack "$last_trace" 16 > "$out/main-stack.txt" 2>/dev/null || true
+    ann error "dfast-api24-main-thread" "$out/main-stack.txt" 16
+  fi
 }
 
 phase "abi=$abi; waiting for the emulator to answer adb"
@@ -88,12 +198,21 @@ if [ "$build" -ne 0 ]; then
   exit "$build"
 fi
 
+phase "root, and raise the log buffers, so the app's own lines survive its own log volume"
+adb root >/dev/null 2>&1 || true
+sleep 3
+adb wait-for-device || true
+adb logcat -G 16M -b all > "$out/logcat-buffer-set.txt" 2>&1 || adb logcat -G 16M >> "$out/logcat-buffer-set.txt" 2>&1 || true
+adb logcat -g >> "$out/logcat-buffer-set.txt" 2>&1 || true
+
 phase "installing and running the instrumentation (bounded, so the evidence step still runs)"
 # The install of this app's APK onto an API 24 emulator is the slow part, not the tests: 15 minutes was not enough
 # for it, so the phase gets 30 and the job cap above leaves room for it. A real assertion failure still returns at
 # once - a test that fails does not spend this budget.
+start_capture
 timeout 1800 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace "-PdfastAbis=$abi"
 status=$?
+stop_capture
 
 if [ "$status" -ne 0 ]; then
   collect "gradle connectedGithubDebugAndroidTest exited $status"

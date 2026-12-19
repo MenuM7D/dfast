@@ -561,6 +561,21 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # The same facts as check annotations: how many tests the suite claimed, which ones reported, which
+          # ones failed, and whether a test never reported at all.
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files" | while IFS= read -r f; do
+              grep -oE '<testsuite [^>]*' "$f" | head -2 | while IFS= read -r s; do
+                echo "::notice title=dfast-suite-${{ matrix.api }}::$(printf '%s' "$s" | cut -c1-300)"
+              done
+              grep -oE '<testcase name="[^"]*"' "$f" | head -10 | while IFS= read -r t; do
+                echo "::notice title=dfast-test-${{ matrix.api }}::$(printf '%s' "$t" | cut -c1-300)"
+              done
+              grep -oE '<failure[^>]*' "$f" | head -3 | while IFS= read -r fl; do
+                echo "::error title=dfast-test-failure-${{ matrix.api }}::$(printf '%s' "$fl" | cut -c1-300)"
+              done
+            done
+          fi
           if [ -z "$files" ]; then
             echo "::error::no instrumentation test results were produced on API ${{ matrix.api }}"
             exit 1
