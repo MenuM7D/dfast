@@ -2,6 +2,7 @@ package dfast.app.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -32,6 +33,4 @@ class SearchAnswerKeyTest {
         assertTrue("a switch keeps the words in the field", !screen.contains("query = \"\"\n            pastedLink"))
         assertTrue("an answer in flight is cancelled by the switch", screen.contains("job++ // an answer still in flight for the old platform must not render into the new one"))
     }
-
-    private fun assertTrue(message: String, value: Boolean) = org.junit.Assert.assertTrue(message, value)
 }

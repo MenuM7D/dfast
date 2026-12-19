@@ -63,6 +63,15 @@ Applies to every future beta and release. This is permanent, not a one-time requ
 3. A published release is never re-pointed. Reusing a number is only for a run that failed before anything was published under it.
 4. Say which case it was in the report, so the owner never has to ask.
 
+## Search platforms: one query, nothing else crosses (standing instruction from the owner, Dec 19 2026)
+
+A platform switch in a search bar carries the words in the field and nothing else.
+
+1. Switching with words in the box re-runs those words on the destination platform, through that platform's own engine, request and parser, exactly as if they had been typed there. No words in the box means the switch is only a switch, and nothing is fired.
+2. No result, parsed item, cache entry, ranking or page state of one platform may be reused, merged or shown under another. Each platform keeps its own search and its own answer. The answer key is platform + chip + words (`SearchAnswerKey`); coming back to a platform with the words it already answered shows that answer again instead of asking the service twice.
+3. A switch cancels whatever search is still in flight, so an answer for the old platform can never land on the new one. The results screen already counts a `job` per search for this; keep it.
+4. After a switch the badge, the chip row and the rows on screen must all describe the platform he is on. A mismatch between the badge and the results is a bug he has reported before.
+
 ## Build and device notes
 
 - Revyl build for any branch, run from the app root (`dfast/`): `revyl build --branch <branch> --build-profile test`. The `--build-profile test` is required; without it the command errors with "multiple build choices require --build-profile".
