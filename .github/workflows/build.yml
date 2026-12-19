@@ -591,15 +591,12 @@ jobs:
           ev="$RUNNER_TEMP/old-android-evidence"
           [ -d "$ev" ] || exit 0
           esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
-          head -10 "$ev/crash-row.txt" 2>/dev/null | while IFS= read -r l; do
-            echo "::error title=dfast-crash-${{ matrix.api }}::$(esc "$l")"
+          # The first crash is the cause. The newest rows are only what happened while the VM was already exiting.
+          awk '/^--- oldest/{f=1} /^--- newest/{f=0} f' "$ev/crash-row.txt" 2>/dev/null | head -10 | while IFS= read -r l; do
+            echo "::error title=dfast-crash-first-${{ matrix.api }}::$(esc "$l")"
           done
-          # The oldest rows are the cause; the newest ones happened while the VM was already shutting down.
-          awk '/^--- oldest/{f=1} f' "$ev/crash-row.txt" 2>/dev/null | head -10 | while IFS= read -r l; do
-            echo "::error title=dfast-crash-oldest-${{ matrix.api }}::$(esc "$l")"
-          done
-          grep -o 'DFast crash[^<]\{0,300\}' "$ev/orbit_crash.xml" 2>/dev/null | head -3 | while IFS= read -r l; do
-            echo "::error title=dfast-crash-prefs-${{ matrix.api }}::$(esc "$l")"
+          grep -E '^crash rows in logs:' "$ev/crash-row.txt" 2>/dev/null | head -2 | while IFS= read -r l; do
+            echo "::error title=dfast-crash-count-${{ matrix.api }}::$(esc "$l")"
           done
 
       - name: Publish the app's own play trace

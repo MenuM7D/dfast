@@ -155,14 +155,14 @@ try:
     db = sqlite3.connect(sys.argv[1])
     n = db.execute("select count(*) from logs").fetchone()[0]
     print("crash rows in logs: %d" % n)
+    print("--- oldest 3 (the first crash is the cause; everything after it happened during shutdown)")
+    for title, content in db.execute("select title, content from logs order by id asc limit 3"):
+        print("== " + str(title))
+        print((content or "")[:2500])
     print("--- newest 2")
     for title, content in db.execute("select title, content from logs order by id desc limit 2"):
         print("== " + str(title))
-        print((content or "")[:1500])
-    print("--- oldest 2 (the first crash is the cause; everything after it happened during shutdown)")
-    for title, content in db.execute("select title, content from logs order by id asc limit 2"):
-        print("== " + str(title))
-        print((content or "")[:2500])
+        print((content or "")[:1200])
     print("--- first line of each of the newest 10")
     for (content,) in db.execute("select content from logs order by id desc limit 10"):
         lines = (content or "").split("\n")
