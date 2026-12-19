@@ -209,17 +209,21 @@ PYROW
 
   # The facts below are republished as check annotations by the workflow steps that follow this one, not here:
   # a step has room for ten annotations of each level, and this evidence needs more than ten.
-  local last_trace
-  last_trace=$(ls -1 "$out"/anr-samples/trace-*.txt 2>/dev/null | tail -1)
-  if [ -n "$last_trace" ]; then
-    app_main_stack "$last_trace" 16 > "$out/main-stack.txt" 2>/dev/null || true
-  fi
-  if [ ! -s "$out/main-stack.txt" ] && [ -f "$out/anr-traces.txt" ]; then
-    app_main_stack "$out/anr-traces.txt" 16 > "$out/main-stack.txt" 2>/dev/null || true
-  fi
-  if [ ! -s "$out/main-stack.txt" ] && [ -f "$out/anr-now.txt" ]; then
-    app_main_stack "$out/anr-now.txt" 16 > "$out/main-stack.txt" 2>/dev/null || true
-  fi
+  # Which of these files can even be read depends on whether adb root took, so that is recorded too: a stack that
+  # could not be collected must not look like a thread that had nothing to say.
+  {
+    echo "adb id after root: $(adb shell id 2>&1 | tr -d '\r')"
+    echo "anr dir:"
+    head -20 "$out/anr-listing.txt" 2>/dev/null
+    echo "trace files found:"
+    ls -l "$out"/anr-samples/trace-*.txt "$out/anr" 2>/dev/null | head -20
+  } > "$out/anr-access.txt"
+  : > "$out/main-stack.txt"
+  for f in $(ls -1t "$out"/anr-now.txt "$out"/anr-traces.txt "$out"/anr-samples/trace-*.txt "$out"/anr/* 2>/dev/null); do
+    app_main_stack "$f" 16 >> "$out/main-stack.txt" 2>/dev/null || true
+    if [ -s "$out/main-stack.txt" ]; then echo "--- from $f" >> "$out/main-stack.txt"; break; fi
+  done
+  [ -s "$out/main-stack.txt" ] || echo "no main-thread stack could be read on this run (see anr-access.txt)" > "$out/main-stack.txt"
   # The heap over the whole test phase, one line per sample: a trend says "growing" where a single sample cannot.
   if [ -f "$out/meminfo-samples.txt" ]; then
     awk '/^===== sample/{h=$0} /Dalvik Heap|Native Heap|  TOTAL/{if (h != "") print h" || "$0}' "$out/meminfo-samples.txt" \

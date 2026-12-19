@@ -571,6 +571,9 @@ jobs:
           cat "$ev/main-stack.txt" 2>/dev/null | head -10 | while IFS= read -r l; do
             echo "::error title=dfast-main-${{ matrix.api }}::$(esc "$l")"
           done
+          cat "$ev/anr-access.txt" 2>/dev/null | head -6 | while IFS= read -r l; do
+            echo "::notice title=dfast-anr-access-${{ matrix.api }}::$(esc "$l")"
+          done
 
       - name: Publish the heap over the test phase
         if: always()
