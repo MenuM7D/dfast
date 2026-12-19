@@ -473,6 +473,9 @@ jobs:
         include:
           - api: 24
             arch: x86
+          # 7.1 as well as 7.0: the same API guard was missing for both, and only a run on 25 proves it.
+          - api: 25
+            arch: x86
           - api: 29
             arch: x86_64
     defaults:
@@ -620,6 +623,22 @@ jobs:
           done
           head -10 "$ev/app-files-head.txt" 2>/dev/null | while IFS= read -r l; do
             echo "::notice title=dfast-appfile-${{ matrix.api }}::$(esc "$l")"
+          done
+
+      - name: Publish what the passing run reached
+        if: always()
+        run: |
+          ev="$RUNNER_TEMP/old-android-evidence"
+          [ -f "$ev/proof.txt" ] || exit 0
+          esc() { printf '%s' "$1" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-400; }
+          head -6 "$ev/proof.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-proof-${{ matrix.api }}::$(esc "$l")"
+          done
+          head -3 "$ev/proof-crash.txt" 2>/dev/null | while IFS= read -r l; do
+            echo "::notice title=dfast-proof-crash-${{ matrix.api }}::$(esc "$l")"
+          done
+          grep -E 'Status:|TotalTime:|WaitTime:|mResumedActivity' "$ev/proof-am-start.txt" 2>/dev/null | head -5 | while IFS= read -r l; do
+            echo "::error title=dfast-proof-launch-${{ matrix.api }}::$(esc "$l")"
           done
 
       - name: Instrumentation results on API ${{ matrix.api }}

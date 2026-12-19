@@ -243,6 +243,43 @@ PYROW
   head -40 "$out/app-files-content.txt" > "$out/app-files-head.txt" 2>/dev/null || true
 }
 
+# A passing run has to say what it actually reached, so "the gate passed" can be told apart from "the gate never
+# got there". Runs on success only.
+prove() {
+  phase "recording what the passing run reached"
+  {
+    echo "--- resumed activity"
+    adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|ResumedActivity" | head -3
+    echo "--- current focus"
+    adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -3
+    echo "--- app process"
+    adb shell ps 2>/dev/null | grep dfast | head -3
+  } > "$out/proof.txt" 2>&1 || true
+  # The app's own crash table: a passing run must have written no crash rows at all.
+  adb exec-out run-as "$APP" cat databases/DFastDatabase > "$out/proof-db" 2>/dev/null || true
+  if [ -s "$out/proof-db" ]; then
+    python3 - "$out/proof-db" > "$out/proof-crash.txt" 2>&1 <<'PYPROOF' || true
+import sqlite3, sys
+try:
+    db = sqlite3.connect(sys.argv[1])
+    n = db.execute("select count(*) from logs").fetchone()[0]
+    print("crash rows in logs: %d" % n)
+    for (content,) in db.execute("select content from logs order by id desc limit 2"):
+        print(((content or "").split("\n")[0])[:200])
+except Exception as e:
+    print("crash table not readable: %s" % e)
+PYPROOF
+  else
+    echo "the app has no database yet, so it wrote no crash rows" > "$out/proof-crash.txt"
+  fi
+  # Last: the launch, measured on its own, exactly the way the failing runs measure it.
+  adb shell am force-stop "$APP" >/dev/null 2>&1 || true
+  adb shell am start -W -n "$APP"/.MainActivity > "$out/proof-am-start.txt" 2>&1 || true
+  sleep 2
+  adb exec-out screencap -p > "$out/proof-screen.png" 2>/dev/null || true
+  adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity" | head -2 >> "$out/proof-am-start.txt" || true
+}
+
 phase "abi=$abi; waiting for the emulator to answer adb"
 adb wait-for-device || true
 adb shell getprop sys.boot_completed | tr -d '\r' | tee "$out/boot-completed.txt" || true
@@ -315,6 +352,8 @@ echo "instrument exit=$instrument_status verdict=$status" >> "$out/instrument.tx
 
 if [ "$status" -ne 0 ]; then
   collect "the instrumentation did not pass (am instrument exit $instrument_status)"
+else
+  prove
 fi
 
 phase "done with status $status; evidence in $out"
