@@ -60,6 +60,7 @@ start_capture() {
   adb logcat -v threadtime -b all > "$out/logcat-live.txt" 2>&1 &
   capture_pid=$!
   (
+    started=$(date +%s)
     n=0
     while :; do
       n=$((n + 1))
@@ -70,8 +71,10 @@ start_capture() {
         adb shell dumpsys meminfo "$APP" 2>/dev/null | sed -n 1,42p
         adb shell dumpsys activity services "$APP" 2>/dev/null | head -16
       } >> "$out/meminfo-samples.txt"
-      if [ -n "$pid" ]; then
-        adb shell kill -3 "$pid" >/dev/null 2>&1 || true
+      # A stack dump stops the app for a moment, so it waits until the tests have had a minute: it is there for
+      # the hang, not for the three-second window the assertions measure.
+      if [ -n "$pid" ] && [ $(( $(date +%s) - started )) -ge 60 ]; then
+        adb shell run-as "$APP" kill -3 "$pid" >/dev/null 2>&1 || adb shell kill -3 "$pid" >/dev/null 2>&1 || true
         sleep 1
         adb shell 'cat /data/anr/traces.txt 2>/dev/null' > "$out/anr-samples/trace-$n.txt" 2>/dev/null || true
       fi
@@ -119,8 +122,13 @@ collect() {
   adb shell pm path "$APP" > "$out/apk-path.txt" 2>&1 || true
 
   # --- the app's own logs: logcat, tag-filtered, plus the live reader's copy ---
-  adb logcat -d -b all -v threadtime > "$out/logcat-all.txt" 2>&1 || true
-  adb logcat -d -b all -v threadtime -s "${APP_TAGS[@]}" > "$out/logcat-app-tags.txt" 2>&1 || true
+  # Capped at the most recent megabytes: the tail is where the hang is, and an unbounded 16 MB x buffers dump
+  # would only make the artifact slower to fetch than it is useful.
+  adb logcat -d -b all -v threadtime 2>&1 | tail -c 8000000 > "$out/logcat-all.txt" || true
+  adb logcat -d -b all -v threadtime -s "${APP_TAGS[@]}" 2>&1 | tail -c 4000000 > "$out/logcat-app-tags.txt" || true
+  if [ -f "$out/logcat-live.txt" ] && [ "$(wc -c < "$out/logcat-live.txt")" -gt 12000000 ]; then
+    tail -c 12000000 "$out/logcat-live.txt" > "$out/logcat-live-tail.txt" && mv "$out/logcat-live-tail.txt" "$out/logcat-live.txt"
+  fi
 
   # --- the app's own on-disk traces: no logcat, no chatty, no ring ---
   adb shell run-as "$APP" sh -c 'find files -type f -exec ls -l {} \;' > "$out/app-files.txt" 2>&1 || true
@@ -198,10 +206,9 @@ if [ "$build" -ne 0 ]; then
   exit "$build"
 fi
 
-phase "root, and raise the log buffers, so the app's own lines survive its own log volume"
-adb root >/dev/null 2>&1 || true
-sleep 3
-adb wait-for-device || true
+phase "raise the log buffers, so the app's own lines survive its own log volume"
+# Deliberately no `adb root` here: it restarts adbd, and the install that follows then never reached the device on
+# API 24 (the run produced an empty suite and no dfast.app). Root is taken in collect() instead, after the tests.
 adb logcat -G 16M -b all > "$out/logcat-buffer-set.txt" 2>&1 || adb logcat -G 16M >> "$out/logcat-buffer-set.txt" 2>&1 || true
 adb logcat -g >> "$out/logcat-buffer-set.txt" 2>&1 || true
 
