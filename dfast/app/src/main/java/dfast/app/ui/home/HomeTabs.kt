@@ -28,6 +28,16 @@ object HomeTabs {
     /** told which tab is now open, so the search bar's platform mark can follow it */
     var onSelect: ((String) -> Unit)? = null
     fun select(tab: String) { selected = tab; onSelect?.invoke(tab) }
+
+    /**
+     * Whether animations should run. [android.animation.ValueAnimator.areAnimatorsEnabled] is API 26 and the app
+     * supports API 24, where calling it throws NoSuchMethodError - on Android 7 that took the home screen down on
+     * its very first attach. Below 26 the same question is answered by the animator duration scale, which is
+     * exactly what that method reports: zero means animations are off.
+     */
+    private fun animatorsOn(c: Context): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
+        else android.provider.Settings.Global.getFloat(c.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
     /** the tab he is on, so a search started from it can use that platform */
     val active: String get() = selected
 
@@ -164,7 +174,7 @@ object HomeTabs {
             content.removeAllViews()
             content.addView(next)
         }
-        fun still(): Boolean = android.animation.ValueAnimator.areAnimatorsEnabled()
+        fun still(): Boolean = animatorsOn(ctx)
         // OPTION B, directional slide. The pages move sideways the way the strip runs: the incoming
         // page comes in from the side its own tab sits on and the outgoing one leaves the other way, each
         // over a third of the width, both fading at the same time. Direction is the point: he always knows
@@ -242,7 +252,7 @@ object HomeTabs {
 
         private fun allowed(): Boolean {
             val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-            return !pm.isPowerSaveMode && android.animation.ValueAnimator.areAnimatorsEnabled() && isShown && windowVisibility == VISIBLE
+            return !pm.isPowerSaveMode && animatorsOn(context) && isShown && windowVisibility == VISIBLE
         }
         fun refresh() {
             if (allowed()) {
