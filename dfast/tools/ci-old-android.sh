@@ -6,6 +6,9 @@
 # own launch timing, a thread dump and the state of the device - so a red job tells us whether the app hung or the
 # emulator never got that far, instead of handing back an exit code.
 #
+# Every phase is bounded and timestamped. A phase that runs out of its own budget is stopped while the emulator is
+# still alive, so the evidence below is still collected; the job's own timeout never gets to swallow it.
+#
 # Usage: bash tools/ci-old-android.sh <abi>     (run from the dfast/ directory, inside the emulator step)
 
 set -uo pipefail
@@ -15,9 +18,11 @@ out="${RUNNER_TEMP:-/tmp}/old-android-evidence"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 mkdir -p "$out"
 
+phase() { echo "== $(date -u +%H:%M:%S) $*"; }
+
 collect() {
   local why="$1"
-  echo "collecting evidence: $why" >&2
+  phase "collecting evidence: $why"
   {
     echo "### Why this job failed"
     echo "The tests are unchanged. Below is what the device was doing when they failed."
@@ -62,13 +67,25 @@ collect() {
   } >> "$summary"
 }
 
-echo "connected instrumentation on abi=$abi, single-abi debug build (smaller APK than the universal one)"
-./gradlew "connectedGithubDebugAndroidTest" --no-daemon --stacktrace "-PdfastAbis=$abi"
+phase "abi=$abi; waiting for the emulator to answer adb"
+adb wait-for-device || true
+adb shell getprop sys.boot_completed | tr -d '\r' | tee "$out/boot-completed.txt" || true
+
+phase "building the single-abi debug and test APKs (this is the part a 505 MB universal build wasted)"
+timeout 1500 ./gradlew assembleGithubDebug assembleGithubDebugAndroidTest --no-daemon --stacktrace "-PdfastAbis=$abi"
+build=$?
+if [ "$build" -ne 0 ]; then
+  collect "building the test APKs exited $build"
+  exit "$build"
+fi
+
+phase "installing and running the instrumentation (bounded, so the evidence step still runs)"
+timeout 900 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace "-PdfastAbis=$abi"
 status=$?
 
 if [ "$status" -ne 0 ]; then
   collect "gradle connectedGithubDebugAndroidTest exited $status"
 fi
 
-echo "evidence directory: $out"
+phase "done with status $status; evidence in $out"
 exit "$status"

@@ -464,7 +464,9 @@ jobs:
       (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')) ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The API 24 image is slow enough that a boot plus an install plus the tests can pass 45 minutes on this
+    # runner; the phase budgets inside tools/ci-old-android.sh are what keep it honest, not this cap.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
