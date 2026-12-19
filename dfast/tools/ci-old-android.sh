@@ -319,8 +319,17 @@ phase "installing both APKs explicitly, and checking that they are really instal
 # checking pm path, means "the app is on the device" is a fact and not an assumption.
 adb uninstall dfast.app >/dev/null 2>&1 || true
 adb uninstall dfast.app.test >/dev/null 2>&1 || true
-adb install -r -t -g "$app_apk" > "$out/install-app.txt" 2>&1 || adb install -r -t -g "$app_apk" >> "$out/install-app.txt" 2>&1 || true
-adb install -r -t "$test_apk" > "$out/install-test.txt" 2>&1 || adb install -r -t "$test_apk" >> "$out/install-test.txt" 2>&1 || true
+# Bounded: an install that never returns must not eat the whole job and leave no verdict. 124 is the timeout's own
+# code and is reported as an install that did not finish, never as the app failing a test.
+app_install=0
+timeout 900 adb install -r -t -g "$app_apk" > "$out/install-app.txt" 2>&1 || app_install=$?
+test_install=0
+timeout 600 adb install -r -t "$test_apk" > "$out/install-test.txt" 2>&1 || test_install=$?
+if [ "$app_install" -eq 124 ] || [ "$test_install" -eq 124 ]; then
+  phase "an install did not finish inside its budget (app=$app_install test=$test_install)"
+  collect "an APK install timed out on this emulator"
+  exit 5
+fi
 adb shell pm path dfast.app >> "$out/install-app.txt" 2>&1 || true
 adb shell pm path dfast.app.test >> "$out/install-test.txt" 2>&1 || true
 runner=$(adb shell pm list instrumentation 2>/dev/null | tr -d '\r' | grep 'dfast.app' | head -1 | sed 's/^instrumentation://; s/ .*//')
