@@ -33,10 +33,19 @@ collect() {
   adb shell dumpsys activity activities > "$out/activities.txt" 2>&1 || true
   adb shell dumpsys window > "$out/window.txt" 2>&1 || true
   adb shell dumpsys package dfast.app > "$out/package.txt" 2>&1 || true
-  adb shell ps -A > "$out/ps.txt" 2>&1 || true
+  adb shell ps > "$out/ps.txt" 2>&1 || true      # -A does not exist on API 24, and it was the only thing captured
+  adb shell ps -A >> "$out/ps.txt" 2>&1 || true   # newer images have it; harmless when they do not
   adb shell getprop > "$out/props.txt" 2>&1 || true
   adb shell df -h /data > "$out/disk.txt" 2>&1 || true
   adb shell pm path dfast.app > "$out/apk-path.txt" 2>&1 || true
+  # The system writes the ANR trace here on the older images; without root it is unreadable, so try both.
+  adb shell ls -l /data/anr > "$out/anr-listing.txt" 2>&1 || true
+  adb shell cat /data/anr/traces.txt > "$out/anr-traces.txt" 2>&1 || true
+  adb root >/dev/null 2>&1 || true
+  sleep 2
+  adb wait-for-device || true
+  adb shell cat /data/anr/traces.txt > "$out/anr-traces.txt" 2>&1 || true
+  adb shell ls -l /data/anr >> "$out/anr-listing.txt" 2>&1 || true
 
   local pid
   pid=$(adb shell pidof dfast.app 2>/dev/null | tr -d '\r')

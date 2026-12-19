@@ -33,6 +33,26 @@ class PlaybackForegroundTest {
     private val ctx: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private var scenario: ActivityScenario<MainActivity>? = null
 
+    /**
+     * The app asks for its runtime permissions when MainActivity starts, and the system dialog that follows pauses the
+     * activity. ActivityScenario waits for an idle, resumed activity, so the dialog made the launch itself time out -
+     * the harness measuring the dialog instead of the app. Granting everything the manifest declares, before the
+     * activity is launched, is what makes this test measure the app. Nothing here weakens an assertion: the tests still
+     * have to see the notification within 3 s and still keep it past the five-second window.
+     */
+    private fun grantDeclaredRuntimePermissions() {
+        val pm = ctx.packageManager
+        val info = pm.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        info.requestedPermissions?.forEach { name ->
+            val dangerous = runCatching {
+                (pm.getPermissionInfo(name, 0).protectionLevel and
+                    android.content.pm.PermissionInfo.PROTECTION_MASK_BASE) == android.content.pm.PermissionInfo.PROTECTION_DANGEROUS
+            }.getOrDefault(false)
+            if (dangerous) runCatching { ui.executeShellCommand("pm grant ${ctx.packageName} $name").close() }
+        }
+    }
+
     private fun seedSavedQueue(): List<File> {
         val files = (1..2).map { i ->
             File(ctx.cacheDir, "fg_test_$i.mp3").apply { writeBytes(ByteArray(4096)) }
@@ -92,6 +112,7 @@ class PlaybackForegroundTest {
     /** A play that arrives while a saved queue is already in the player must still reach startForeground. */
     @Test
     fun playWithASavedQueueReachesForeground() {
+        grantDeclaredRuntimePermissions()
         val files = seedSavedQueue()
         assertTrue("saved queue was not written", dfast.app.util.QueueStore.hasSaved(ctx))
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -104,6 +125,7 @@ class PlaybackForegroundTest {
     /** Tap a song then close: the close must not cut the start inside its five-second window, and must leave no card. */
     @Test
     fun closeRightAfterPlayDoesNotTripTheContract() {
+        grantDeclaredRuntimePermissions()
         val files = seedSavedQueue()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         startQueue(files)
