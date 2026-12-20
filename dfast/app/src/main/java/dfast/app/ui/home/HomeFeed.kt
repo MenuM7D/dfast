@@ -269,12 +269,46 @@ object HomeFeed {
                     LinearLayout.LayoutParams(if (i == 0) (140 * d).toInt() else -1, ((if (i == 0) 18 else 56) * d).toInt()).apply { setMargins((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), 0) })
             }
         }
-        fun render(page: dfast.app.util.YtAccountApi.MPage, fresh: Boolean) {
+        /** opens a page from a control inside the body; set once load exists, which is why it is a value here */
+        var openPage: (String, String) -> Unit = { _, _ -> }
+        /**
+         * A page of buttons: moods and genres are grids of them, each button naming its own category page. Drawn two to
+         * a row the way the site draws them, in the service's own order, under the service's own heading.
+         */
+        fun buttonGrids(grids: List<dfast.app.util.YtAccountApi.MButtonGrid>) {
+            grids.forEach { g ->
+                if (g.title.isNotEmpty()) body.addView(TextView(ctx).apply {
+                    text = g.title; setTextColor(OrbitColors.ink(ctx)); textSize = 19f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setPadding((16 * d).toInt(), (18 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+                })
+                g.buttons.chunked(2).forEach { pair ->
+                    val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                    pair.forEach { b ->
+                        row.addView(TextView(ctx).apply {
+                            text = b.label; textSize = 14f; gravity = Gravity.CENTER
+                            setTextColor(OrbitColors.ink(ctx))
+                            setPadding((12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt())
+                            background = GradientDrawable().apply { cornerRadius = 12 * d; setColor(OrbitColors.glass2(ctx)) }
+                            setOnClickListener { openPage(b.params, b.browseId) }
+                        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = (8 * d).toInt() })
+                    }
+                    if (pair.size == 1) row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+                    body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins((16 * d).toInt(), 0, (16 * d).toInt(), (8 * d).toInt()) })
+                }
+            }
+        }
+        fun render(page: dfast.app.util.YtAccountApi.MPage, fresh: Boolean, browseId: String = dfast.app.util.YtAccountApi.HOME_BROWSE) {
             page.shelves.forEach { dfast.app.util.ArtistText.cleanAll(it.songs) } // artist line = name only (no play counts)
             body.removeAllViews()
             if (!signedIn) body.addView(TextView(ctx).apply {
                 text = ctx.getString(R.string.o_music_signin_note); textSize = 12f; setTextColor(OrbitColors.inkSoft(ctx))
                 setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
+            })
+            if (browseId != dfast.app.util.YtAccountApi.HOME_BROWSE) body.addView(TextView(ctx).apply {
+                text = "‹ " + ctx.getString(R.string.back); textSize = 14f; setTextColor(OrbitColors.accentText(ctx))
+                setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
+                setOnClickListener { openPage("", dfast.app.util.YtAccountApi.HOME_BROWSE) }
             })
             localShelf()
             val dev = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
@@ -293,36 +327,40 @@ object HomeFeed {
                 else if (sh.songs.isNotEmpty()) addCards(ctx, body, sh.songs.map { dfast.app.util.YtAccountApi.MCard(it.title, it.author, it.thumb, "") } + sh.cards, sh.songs)
                 else addCards(ctx, body, sh.cards, emptyList())
             }
+            buttonGrids(page.buttons)
         }
-        fun buildChips(chips: List<dfast.app.util.YtAccountApi.MChip>, load: (String) -> Unit) {
+        /** the page the tab is showing: the sync control reloads it, and a chip with no id of its own posts to it */
+        var currentBrowse = dfast.app.util.YtAccountApi.HOME_BROWSE
+        fun buildChips(chips: List<dfast.app.util.YtAccountApi.MChip>, load: (String, String) -> Unit) {
             chipRow.removeAllViews()
             if (chips.isEmpty()) { chipScroll.visibility = View.GONE; return }
             chipScroll.visibility = View.VISIBLE
-            chipRow.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_sync, 20, OrbitColors.inkSoft(ctx), 8) { mCache.clear(); load(selected) })
+            chipRow.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_sync, 20, OrbitColors.inkSoft(ctx), 8) { mCache.clear(); load(selected, currentBrowse) })
             chips.forEach { c ->
                 val on = c.params == selected
                 chipRow.addView(TextView(ctx).apply {
                     text = c.title; textSize = 13f; setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
                     setTextColor(if (on) 0xFF14102E.toInt() else OrbitColors.ink(ctx))
                     background = GradientDrawable().apply { cornerRadius = 1000f; setColor(if (on) 0xFF9D86FF.toInt() else OrbitColors.glass2(ctx)) }
-                    setOnClickListener { selected = if (on) "" else c.params; load(selected) }
+                    setOnClickListener { selected = if (on) "" else c.params; load(selected, c.browseId) }
                 }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * d).toInt() })
             }
         }
         var chipsCache: List<dfast.app.util.YtAccountApi.MChip> = emptyList()
-        fun load(params: String) {
-            val key = "m|$params"
+        fun load(params: String, browseId: String = dfast.app.util.YtAccountApi.HOME_BROWSE) {
+            currentBrowse = browseId
+            val key = "m|$browseId|$params"
             // A page we already hold is drawn in this same frame; the skeleton is only for the first visit to this tab.
-            val held = mCache[key]?.takeIf { it.shelves.isNotEmpty() }
+            val held = mCache[key]?.takeIf { it.shelves.isNotEmpty() || it.buttons.isNotEmpty() }
             if (held == null) skeleton() else {
-                if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p -> load(p) }
-                render(held, false)
+                if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p, b -> load(p, b) }
+                render(held, false, browseId)
             }
             owner.lifecycleScope.launch {
-                val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }) } }
+                val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }, browseId) } }
                 val fresh = res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
                 // fresh shelves win and are drawn in place; the held page is a fallback, not a shadow over a newer answer
-                val page = if (fresh.shelves.isNotEmpty()) fresh else (held ?: fresh)
+                val page = if (fresh.shelves.isNotEmpty() || fresh.buttons.isNotEmpty()) fresh else (held ?: fresh)
                 if (recentSongs.isEmpty()) recentSongs = withContext(Dispatchers.IO) { runCatching {
                     dfast.app.database.DBManager.getInstance(ctx).historyDao.getAllHistoryList()
                         .filter { it.type == dfast.app.database.enums.DownloadType.audio }
@@ -334,9 +372,9 @@ object HomeFeed {
                 }.getOrDefault(emptyList()) }
                 val devMode = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
                 if (page.chips.isNotEmpty()) chipsCache = page.chips
-                if (page.shelves.isEmpty()) {
+                if (page.shelves.isEmpty() && page.buttons.isEmpty()) {
                     // chips that came back are real navigation, so keep them reachable even when no shelf arrived
-                    if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p -> load(p) }
+                    if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p, b -> load(p, b) }
                     localShelf()
                     if (params.isEmpty()) {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
@@ -358,7 +396,7 @@ object HomeFeed {
                         body.addView(TextView(ctx).apply {
                             text = ctx.getString(R.string.retry); textSize = 14f; gravity = Gravity.CENTER; setTextColor(OrbitColors.accentText(ctx))
                             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
-                            setOnClickListener { mCache.clear(); load("") }
+                            setOnClickListener { mCache.clear(); load("", browseId) }
                         })
                     } else {
                         // a page opened from a chip: if it carried its own sentence, that is what the user reads; "no results"
@@ -372,10 +410,11 @@ object HomeFeed {
                     return@launch
                 }
                 mCache[key] = page
-                buildChips(chipsCache) { p -> load(p) }
-                render(page, true)
+                buildChips(chipsCache) { p, b -> load(p, b) }
+                render(page, true, browseId)
             }
         }
+        openPage = { p, b -> load(p, b) }
         load("")
     }
 

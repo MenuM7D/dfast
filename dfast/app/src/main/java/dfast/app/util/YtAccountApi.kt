@@ -12,6 +12,9 @@ import java.security.MessageDigest
  * session cookies (YouTube's own web requests, not an official API). Needs testing on a device.
  */
 object YtAccountApi {
+    /** The browse id the Music tab opens on, and the page a chip with no id of its own belongs to. */
+    const val HOME_BROWSE = "FEmusic_home"
+
     data class Chan(val id: String, val name: String, val thumb: String)
 
     private var subs: List<Chan>? = null
@@ -274,9 +277,17 @@ object YtAccountApi {
      */
     data class MCard(val title: String, val sub: String, val thumb: String, val playlistId: String, val albumId: String = "")
     data class MShelf(val title: String, val songs: List<dfast.app.database.models.ResultItem>, val cards: List<MCard>, val list: Boolean = false)
-    data class MChip(val title: String, val params: String)
+    /**
+     * A chip carries the page it belongs to, not only its params. The moods and genres page hands out chips that only
+     * make sense with the browse id they arrived with, and every chip read from the Music home keeps that id anyway.
+     */
+    data class MChip(val title: String, val params: String, val browseId: String = HOME_BROWSE)
+    /** A mood or genre button: the service's own label and the category page it opens. */
+    data class MButton(val label: String, val browseId: String, val params: String)
+    /** One grid of navigation buttons under the service's own heading ("المزاج واللحظات المميزة", "الأنواع الموسيقية"). */
+    data class MButtonGrid(val title: String, val buttons: List<MButton>)
     /** [message] is the page's own sentence when it has no shelves to show (a signed-out library page says so instead of being empty). */
-    data class MPage(val chips: List<MChip>, val shelves: List<MShelf>, val message: String = "")
+    data class MPage(val chips: List<MChip>, val shelves: List<MShelf>, val message: String = "", val buttons: List<MButtonGrid> = emptyList())
 
     private fun mThumb(o: JSONObject?): String =
         lastThumb(o?.optJSONObject("musicThumbnailRenderer")?.optJSONObject("thumbnail") ?: o?.optJSONObject("croppedSquareThumbnailRenderer")?.optJSONObject("thumbnail"))
@@ -350,6 +361,43 @@ object YtAccountApi {
         return out
     }
 
+    /** Parser entry point for the button grids, also used by the regression tests (src/test). */
+    internal fun parseButtonGrids(root: Any?): List<MButtonGrid> {
+        val out = ArrayList<MButtonGrid>()
+        buttonGrids(root, out)
+        return out
+    }
+
+    /**
+     * A page made of buttons instead of rows. "Moods and genres" is two grids of `musicNavigationButtonRenderer`, 39
+     * buttons in all, and each button names its own category page. They are not shelves and not chip-cloud chips, so
+     * before this they arrived as a page with nothing on it and the tab said so.
+     */
+    private fun buttonGrids(o: Any?, out: MutableList<MButtonGrid>) {
+        when (o) {
+            is JSONObject -> {
+                val g = o.optJSONObject("gridRenderer")
+                if (g != null) {
+                    val items = g.optJSONArray("items")
+                    if (items != null) {
+                        val buttons = ArrayList<MButton>()
+                        for (i in 0 until items.length()) {
+                            val b = items.optJSONObject(i)?.optJSONObject("musicNavigationButtonRenderer") ?: continue
+                            val label = txt(b.optJSONObject("buttonText"))
+                            val be = b.optJSONObject("clickCommand")?.optJSONObject("browseEndpoint")
+                            val bid = be?.optString("browseId").orEmpty()
+                            if (label.isNotEmpty() && bid.isNotEmpty()) buttons.add(MButton(label, bid, be?.optString("params").orEmpty()))
+                        }
+                        if (buttons.isNotEmpty()) out.add(MButtonGrid(
+                            txt(g.optJSONObject("header")?.optJSONObject("gridHeaderRenderer")?.optJSONObject("title")), buttons))
+                    }
+                }
+                o.keys().forEach { buttonGrids(o.opt(it), out) }
+            }
+            is JSONArray -> for (i in 0 until o.length()) buttonGrids(o.opt(i), out)
+        }
+    }
+
     /**
      * The sentence a page carries when it has nothing to list: a library page read without a session answers with a
      * message ("تسجيل الدخول لعرض سجلّك") and no rows. Read it so the tab can say what the page said instead of
@@ -413,8 +461,11 @@ object YtAccountApi {
                 val ch = o.optJSONObject("chipCloudChipRenderer")
                 if (ch != null) {
                     val t = txt(ch.optJSONObject("text"))
-                    val pr = ch.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")?.optString("params").orEmpty()
-                    if (t.isNotEmpty() && pr.isNotEmpty()) out.add(MChip(t, pr))
+                    val be = ch.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")
+                    val pr = be?.optString("params").orEmpty()
+                    // the id the chip arrived with is the page it belongs to; a chip with no id is the home's own chip
+                    val bid = be?.optString("browseId").orEmpty().ifEmpty { HOME_BROWSE }
+                    if (t.isNotEmpty() && pr.isNotEmpty()) out.add(MChip(t, pr, bid))
                 }
                 o.keys().forEach { chips(o.opt(it), out) }
             }
@@ -423,8 +474,8 @@ object YtAccountApi {
     }
 
     /** YouTube Music home (signed in or not): mood chips plus personalised shelves in YouTube's order, one continuation page. Call off the main thread. */
-    fun musicPage(c: Context, params: String? = null): MPage {
-        val body = JSONObject().put("browseId", "FEmusic_home")
+    fun musicPage(c: Context, params: String? = null, browseId: String = HOME_BROWSE): MPage {
+        val body = JSONObject().put("browseId", browseId)
         if (!params.isNullOrEmpty()) body.put("params", params)
         val r = post(c, "browse", body, host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false) ?: return MPage(emptyList(), emptyList())
         val out = ArrayList<MShelf>(); shelves(r, out)
@@ -434,7 +485,7 @@ object YtAccountApi {
             val r2 = post(c, "browse", JSONObject().put("continuation", tok), host = "music.youtube.com", client = "WEB_REMIX", ver = "1.20250120.01.00", needAuth = false)
             if (r2 != null) shelves(r2, out)
         }
-        return MPage(ch.distinctBy { it.title }, out, parseMessage(r))
+        return MPage(ch.distinctBy { it.title }, out, parseMessage(r), parseButtonGrids(r))
     }
 
     fun musicShelves(c: Context): List<MShelf> = musicPage(c).shelves

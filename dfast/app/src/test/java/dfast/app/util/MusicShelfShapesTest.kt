@@ -59,6 +59,22 @@ class MusicShelfShapesTest {
     }
 
     /**
+     * The same recorded page, read as what it is: two grids of navigation buttons. Each button keeps the service's own
+     * label and the category page it opens, and the page is still not shelves and still not chips, so the test above
+     * stays true beside this one.
+     */
+    @Test fun aMoodGridIsReadAsButtonGrids() {
+        val doc = fixture("moods-navigation-grid.json")
+        val grids = YtAccountApi.parseButtonGrids(doc)
+        assertEquals(2, grids.size)
+        assertEquals(listOf("المزاج واللحظات المميزة", "الأنواع الموسيقية"), grids.map { it.title })
+        val buttons = grids.flatMap { it.buttons }
+        assertEquals(4, buttons.size)
+        assertEquals("أثناء التنقل", buttons.first().label)
+        assertTrue("a button opens its own category page", buttons.all { it.browseId == "FEmusic_moods_and_genres_category" && it.params.isNotEmpty() })
+    }
+
+    /**
      * An album card must keep its album id as an album id. The new-releases page carries albums as a browse id
      * ("MPREb_...") and nothing else - recorded in new-releases-carousel.json - and handing that to the playlist reader
      * ("VL" + id) is what made an album open on "no results".
