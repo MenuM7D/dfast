@@ -526,6 +526,18 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
 
+      - name: Surface instrumentation failures as annotations
+        if: always()
+        run: |
+          for f in $(find app/build -name 'TEST-*.xml' 2>/dev/null); do
+            grep -oE '<failure message="[^"]{0,240}' "$f" | head -4 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            grep -oE '<testcase name="[^"]*"' "$f" | head -6 | while IFS= read -r line; do
+              echo "::notice::${line}"
+            done
+          done
+
       - name: Instrumentation results in the run summary
         if: always()
         run: |
