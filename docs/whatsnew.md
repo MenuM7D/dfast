@@ -1,11 +1,15 @@
-<!-- whatsnew-for: 1.0.5.46-beta -->
+<!-- whatsnew-for: 1.0.5.50-beta -->
 <!-- whatsnew:ar -->
-- التشغيل: الأغنية صارت تُطلب صوتًا فقط، لا صورة وصوتًا معًا. كان تشغيل الأغنية يعتمد على رابط فيديو، وإذا مات نصفه ماتت الأغنية وصوتها سليم. هذا أفضل تفسير وصلنا إليه لسبب إصابة يوتيوب ميوزيك أكثر من غيره، وهو مُصلَح في الكود ويحتاج جهازك ليؤكده.
-- الأغنية التي تفشل تفتح نفسها من جديد من أول السلم تلقائيًا وبصمت، وتحتفظ بحالة التحضير على الشاشة، ولا تظهر رسالة الفشل إلا بعد استنفاد المحاولات.
-- سطر التشغيل صار يذكر رمز الرد ورمز خطأ المشغّل، فيمكن معرفة سبب الفشل من السطر نفسه.
+- نافذة التحديث صارت تتّسع لأي شاشة: الملاحظات تُمرَّر داخل النافذة وتبقى أزرار التحديث في أسفلها، وفي أعلاها زر إغلاق، وزر الرجوع والضغط خارج النافذة يغلقانها أيضًا. جُرّبت على شاشة صغيرة ٣٦٠×٦٤٠.
+- تبويب الموسيقى صار فيه مدخل «استكشاف» في أول صف الشرائح، وهو الطريق الذي يصل به الموقع إلى المزاجات والأنواع: أربعة أزرار في الشاشة الأولى ثم صفوف الصفحة بعدها.
+- المزاجات والأنواع تُفتح كما يرسمها الموقع: عمودان من الأزرار تحت عناوين الخدمة نفسها، والزر يفتح صفحة نوعه بمحتوى حقيقي.
+- كل تبويب في شريط التبويبات صار له اسم يقرأه قارئ الشاشة، لأن التبويب المفتوح وحده هو الذي يُظهر كلمته.
+- يُسجَّل توقيت الشبكة داخل التطبيق لأغراض القياس، دون أي تغيير مرئي.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Playback: a song is now requested as audio only, not as a picture plus a sound. Playing a song used to depend on a video link, and if that half died the song died with its audio perfectly fine. This is the best explanation we have had for why YouTube Music was hit hardest; it is fixed in code and needs your phone to confirm it.
-- A song that fails now reopens itself from the top of the ladder, silently, keeping the preparing state on screen, and the failure message appears only after the attempts are spent.
-- The run's own line now carries the HTTP code and the player's error code, so a failure can be read instead of guessed.
+- The update sheet now fits any screen: the notes scroll inside it, the update buttons stay at its foot, a close control sits at its head, and BACK or a tap outside closes it too. Tried on a small 360x640 screen.
+- The Music tab has an Explore entry at the head of its chip row, the route the site itself uses to reach moods and genres: four buttons on the first screen, then the page's own rows.
+- Moods and genres open the way the site draws them: two columns of buttons under the service's own headings, and a button opens its category page with real content.
+- Every tab in the tab strip now carries a name a screen reader can read, since only the open tab shows its word.
+- Network timing is recorded inside the app for measurement, with nothing visible changing.
 <!-- /whatsnew -->
