@@ -547,14 +547,23 @@ jobs:
       - name: Surface instrumentation failures as annotations
         if: always()
         run: |
-          for f in $(find app/build -name 'TEST-*.xml' 2>/dev/null); do
-            grep -oE '<failure message="[^"]{0,240}' "$f" | head -4 | while IFS= read -r line; do
-              echo "::error::${line}"
-            done
-            grep -oE '<testcase name="[^"]*"' "$f" | head -6 | while IFS= read -r line; do
-              echo "::notice::${line}"
-            done
-          done
+          python3 - <<'PY' || echo "::error::could not read the instrumentation results"
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob('app/build/**/TEST-*.xml', recursive=True)
+          if not files:
+              print('::error::no instrumentation result files were written')
+          for f in files:
+              try:
+                  root = ET.parse(f).getroot()
+              except Exception as e:
+                  print('::error::%s: %s' % (f, e)); continue
+              for case in root.iter('testcase'):
+                  for fail in case.findall('failure'):
+                      msg = (fail.get('message') or fail.text or '').replace('\n', ' ')
+                      print('::error::%s.%s: %s' % (case.get('classname'), case.get('name'), msg[:600]))
+                  if not case.findall('failure'):
+                      print('::notice::%s.%s passed' % (case.get('classname'), case.get('name')))
+          PY
 
       - name: Instrumentation results in the run summary
         if: always()
