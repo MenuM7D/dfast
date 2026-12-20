@@ -106,6 +106,13 @@ class MoodGridWalkthroughTest {
         return clicked
     }
 
+    /** BACK, through the shell, because it closes the dialog the app opens over itself on a new version */
+    private fun keyBack() {
+        val pfd = instrumentation.uiAutomation.executeShellCommand("input keyevent 4; echo back")
+        java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+        pfd.close()
+    }
+
     private fun waitFor(text: String, seconds: Int = 25) {
         val until = System.currentTimeMillis() + seconds * 1000L
         var found = false
@@ -133,7 +140,12 @@ class MoodGridWalkthroughTest {
         }
         ActivityScenario.launch(MainActivity::class.java).use {
             Thread.sleep(5000)
+            // two dialogs stand between the launch and the tab bar: the storage permission, then the release notes
+            // for the new beta. The permission one is clicked on its node; the notes one is closed with BACK, which
+            // is how a person closes it too.
             step("dismiss-permission") { dismissSystemDialog() }
+            step("close-notes") { keyBack(); Thread.sleep(1200); keyBack() }
+            step("dismiss-permission-2") { dismissSystemDialog() }
             Thread.sleep(1500)
             shot("01-home")
 
