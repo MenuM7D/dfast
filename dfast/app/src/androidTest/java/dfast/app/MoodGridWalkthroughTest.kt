@@ -99,12 +99,25 @@ class MoodGridWalkthroughTest {
 
     @Test
     fun theMoodGridDrawsAndOneButtonOpensItsPage() {
+        // the app asks for storage permission on first launch, and that dialog covers the tab bar: grant it from the
+        // shell before the activity opens, then dismiss whatever still appears so the walkthrough can tap
+        runCatching {
+            val pfd = instrumentation.uiAutomation.executeShellCommand(
+                "pm grant dfast.app android.permission.WRITE_EXTERNAL_STORAGE; " +
+                    "pm grant dfast.app android.permission.READ_EXTERNAL_STORAGE; echo granted"
+            )
+            java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
+        }
         ActivityScenario.launch(MainActivity::class.java).use {
-            Thread.sleep(4000)
+            Thread.sleep(5000)
+            step("dismiss-permission") { onView(withText("ALLOW")).perform(click()) }
+            step("dismiss-permission-ar") { onView(withText("السماح")).perform(click()) }
+            Thread.sleep(1500)
             shot("01-home")
 
-            onView(withText(ctx.getString(R.string.o_tab_music))).perform(click())
-            Thread.sleep(6000)
+            step("music-tab") { onView(withText(ctx.getString(R.string.o_tab_music))).perform(click()) }
+            Thread.sleep(7000)
             shot("02-music-tab")
 
             step("explore-chip") { waitFor(ctx.getString(R.string.o_music_explore), 25); onView(withText(ctx.getString(R.string.o_music_explore))).perform(click()) }
