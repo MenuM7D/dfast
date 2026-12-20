@@ -532,14 +532,15 @@ jobs:
       - name: Publish the walkthrough screenshots on a scratch branch
         if: always()
         run: |
-          if [ ! -d "$RUNNER_TEMP/shots" ]; then echo "no screenshots were pulled"; exit 0; fi
+          if [ ! -d "$RUNNER_TEMP/shots" ]; then echo "::error::no screenshots were pulled from the device"; exit 0; fi
           mkdir -p ci-shots && cp "$RUNNER_TEMP"/shots/*.png ci-shots/ 2>/dev/null || true
-          ls ci-shots | head -20
+          for f in ci-shots/*.png; do echo "::notice::shot $f"; done
+          if [ ! -e ci-shots/01-home.png ]; then echo "::error::the shots directory came back empty"; exit 0; fi
           git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"
           git checkout -q -B shots/mood-grid-api${{ matrix.api }}
           git add -f ci-shots
           git commit -q -m "ci shots for API ${{ matrix.api }}" || exit 0
-          git push -q -f origin shots/mood-grid-api${{ matrix.api }}
+          git push -f origin shots/mood-grid-api${{ matrix.api }} 2>&1 | tail -3 || echo "::error::the shots push failed"
 
       - name: Instrumentation results in the run summary
         if: always()
