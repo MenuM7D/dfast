@@ -132,10 +132,39 @@ class MoodGridLayoutTest {
     private fun awaitResumed(scenario: ActivityScenario<MainActivity>, seconds: Int = 60): Boolean {
         val until = System.currentTimeMillis() + seconds * 1000L
         while (System.currentTimeMillis() < until) {
+            // the app asks for storage permission on its first launch, and a permission dialog is another activity:
+            // ours sits PAUSED behind it until somebody answers, so it is answered here instead of waited out
+            dismissSystemDialog()
             if (scenario.state == Lifecycle.State.RESUMED) return true
             Thread.sleep(250)
         }
         return false
+    }
+
+    /** answers a system permission dialog on its own node: it is another app's window, so Espresso cannot reach it */
+    private fun dismissSystemDialog(): Boolean {
+        val wanted = setOf("ALLOW", "Allow", "السماح", "سماح")
+        var clicked = false
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null || clicked) return
+            if (n.text?.toString()?.trim().orEmpty() in wanted) {
+                clicked = n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (clicked) return
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(instr.uiAutomation.rootInActiveWindow)
+        return clicked
+    }
+
+    /** grants the storage permissions the app asks for on first launch, so no dialog stands between us and the tab bar */
+    private fun grantStorage() {
+        val pfd = instr.uiAutomation.executeShellCommand(
+            "pm grant ${ctx.packageName} android.permission.WRITE_EXTERNAL_STORAGE; " +
+                "pm grant ${ctx.packageName} android.permission.READ_EXTERNAL_STORAGE; echo granted"
+        )
+        java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+        pfd.close()
     }
 
     /** dismisses every showing dialog fragment; returns how many were closed */
@@ -182,6 +211,9 @@ class MoodGridLayoutTest {
 
     @Test
     fun theMoodGridDrawsTwoColumnsUnderTheServicesOwnHeadings() {
+        // the app asks for storage permission on first launch; granting it from the shell keeps that dialog from
+        // taking the activity out of RESUMED and leaving it there
+        grantStorage()
         // the notification permission sheet is a second dialog on API 33+; asking is done, so it never interrupts
         ctx.getSharedPreferences("${ctx.packageName}_preferences", Context.MODE_PRIVATE)
             .edit().putBoolean("upd_notif_asked", true).commit()
