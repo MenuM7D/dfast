@@ -1,6 +1,11 @@
 package dfast.app
 
+import android.content.Context
 import android.graphics.Rect
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -17,13 +22,46 @@ import org.junit.runner.RunWith
  * This is the check that outlives any screenshot: it reads the bounds the app actually laid out and requires the
  * arrangement the site draws - two columns, buttons sharing a row, under the two headings the service sends. If a
  * label wraps or a column is clipped by a later change, the bounds move and this fails.
+ *
+ * Two things used to make this fail before it measured anything. The update sheet opens by itself over Home, covering
+ * the tab bar, so the first tap landed on the sheet and Espresso reported "No activities in stage RESUMED"; it is now
+ * closed (from the fragment, since its Dismiss button can sit below the fold) before any tap. And the service answers
+ * in the app's own language - hl follows the device locale - so on the English emulator the page says "Moods & genres"
+ * and "Genres", not the Arabic labels this test used to require.
  */
 @RunWith(AndroidJUnit4::class)
 class MoodGridLayoutTest {
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val instr get() = InstrumentationRegistry.getInstrumentation()
 
-    private fun tap(text: String) = onView(withText(text)).perform(click())
+    /** the service's own words, in the two languages the app asks for */
+    private val exploreLabels = listOf("Moods & genres", "النوع الموسيقي والمزاج")
+    private val firstHeadings = listOf("Moods & moments", "المزاج واللحظات المميزة")
+    private val secondHeadings = listOf("Genres", "الأنواع الموسيقية")
+
+    /** a tap on the first node carrying this text; accessibility first, Espresso as the fallback */
+    private fun tap(text: String) {
+        val node = findNode(text)
+        if (node != null && clickNode(node)) return
+        onView(withText(text)).perform(click())
+    }
+
+    private fun findNode(text: String): AccessibilityNodeInfo? {
+        fun walk(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (n == null) return null
+            if (n.text?.toString()?.trim() == text) return n
+            for (i in 0 until n.childCount) walk(n.getChild(i))?.let { return it }
+            return null
+        }
+        return walk(instr.uiAutomation.rootInActiveWindow)
+    }
+
+    /** clicks the node, or the nearest ancestor that accepts a click - a chip's label is often not the clickable view */
+    private fun clickNode(node: AccessibilityNodeInfo): Boolean {
+        var target: AccessibilityNodeInfo? = node
+        while (target != null && !target.isClickable) target = target.parent
+        return target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    }
 
     private fun await(text: String, seconds: Int = 30): Boolean {
         val until = System.currentTimeMillis() + seconds * 1000L
@@ -34,10 +72,20 @@ class MoodGridLayoutTest {
         return false
     }
 
+    /** the first label of the list that is on the page, so the assertions below stay in one language */
+    private fun awaitAny(labels: List<String>, seconds: Int = 40): String? {
+        val until = System.currentTimeMillis() + seconds * 1000L
+        while (System.currentTimeMillis() < until) {
+            for (l in labels) if (nodeBounds(l) != null) return l
+            Thread.sleep(500)
+        }
+        return null
+    }
+
     /** the on-screen bounds of the first node whose text matches, read from the live accessibility tree */
     private fun nodeBounds(text: String): Rect? {
         var found: Rect? = null
-        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+        fun walk(n: AccessibilityNodeInfo?) {
             if (n == null || found != null) return
             val t = n.text?.toString()?.trim()
             if (t == text) {
@@ -52,7 +100,7 @@ class MoodGridLayoutTest {
 
     private fun texts(): List<Pair<String, Rect>> {
         val out = ArrayList<Pair<String, Rect>>()
-        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+        fun walk(n: AccessibilityNodeInfo?) {
             if (n == null) return
             val t = n.text?.toString()?.trim()
             if (!t.isNullOrEmpty()) {
@@ -65,26 +113,79 @@ class MoodGridLayoutTest {
         return out
     }
 
+    private fun awaitResumed(scenario: ActivityScenario<MainActivity>, seconds: Int = 60): Boolean {
+        val until = System.currentTimeMillis() + seconds * 1000L
+        while (System.currentTimeMillis() < until) {
+            if (scenario.state == Lifecycle.State.RESUMED) return true
+            Thread.sleep(250)
+        }
+        return false
+    }
+
+    /** dismisses every showing dialog fragment; returns how many were closed */
+    private fun dismissDialogs(scenario: ActivityScenario<MainActivity>): Int {
+        var closed = 0
+        scenario.onActivity { act ->
+            val queue = ArrayDeque<Fragment>()
+            act.supportFragmentManager.fragments.forEach { queue.add(it) }
+            while (queue.isNotEmpty()) {
+                val f = queue.removeFirst()
+                try { f.childFragmentManager.fragments.forEach { queue.add(it) } } catch (_: Exception) { }
+                if (f is DialogFragment && f.dialog?.isShowing == true) { f.dismissNow(); closed++ }
+            }
+        }
+        return closed
+    }
+
+    /**
+     * The update sheet opens by itself over Home and covers the tab bar. It is closed here, from its fragment, because
+     * its own Dismiss button can be laid out below the bottom of the screen and a tap would miss it.
+     */
+    private fun closeChangelog(scenario: ActivityScenario<MainActivity>) {
+        var quiet = 0
+        val until = System.currentTimeMillis() + 30_000L
+        while (System.currentTimeMillis() < until && quiet < 2) {
+            quiet = if (dismissDialogs(scenario) == 0) quiet + 1 else 0
+            Thread.sleep(700)
+        }
+        // the sheet is only drawn once the update check has answered, so give that a moment before the first tap
+        repeat(4) { if (dismissDialogs(scenario) > 0) Thread.sleep(700) }
+    }
+
     @Test
     fun theMoodGridDrawsTwoColumnsUnderTheServicesOwnHeadings() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            Thread.sleep(4000)
+        // the notification permission sheet is a second dialog on API 33+; asking is done, so it never interrupts
+        ctx.getSharedPreferences("${ctx.packageName}_preferences", Context.MODE_PRIVATE)
+            .edit().putBoolean("upd_notif_asked", true).commit()
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            assertTrue("the activity never reached RESUMED", awaitResumed(scenario, 60))
+            closeChangelog(scenario)
+
             tap(ctx.getString(R.string.o_tab_music))
             assertTrue("the Music tab did not show its Explore entry", await(ctx.getString(R.string.o_music_explore), 30))
+            closeChangelog(scenario)
+
             tap(ctx.getString(R.string.o_music_explore))
-            assertTrue("the Explore page did not show the moods and genres button", await("النوع الموسيقي والمزاج", 40))
-            tap("النوع الموسيقي والمزاج")
-            assertTrue("the mood grid did not draw its first heading", await("المزاج واللحظات المميزة", 40))
+            val moods = awaitAny(exploreLabels, 40)
+            assertTrue("the Explore page did not show the moods and genres button", moods != null)
+            tap(moods!!)
+
+            val first = awaitAny(firstHeadings, 40)
+            assertTrue("the mood grid did not draw its first heading", first != null)
+            val second = awaitAny(secondHeadings, 20)
+            assertTrue("the mood grid did not draw its second heading", second != null)
 
             val nodes = texts()
-            val headings = listOf("المزاج واللحظات المميزة", "الأنواع الموسيقية").filter { h -> nodes.any { it.first == h } }
-            assertTrue("both service headings must be on the page, found $headings", headings.size == 2)
+            val headings = listOf(first!!, second!!)
+            assertTrue("both service headings must be on the page, found ${headings.filter { h -> nodes.any { it.first == h } }}",
+                headings.all { h -> nodes.any { it.first == h } })
 
             // the buttons are the labels that are not headings and sit below the first heading
-            val firstHeadingY = nodes.first { it.first == "المزاج واللحظات المميزة" }.second.top
+            val firstHeadingY = nodes.first { it.first == first }.second.top
             val buttons = nodes.filter { (t, r) ->
                 r.top > firstHeadingY && t.length in 3..28 && t !in headings &&
-                    !t.contains("فنان") && !t.contains("مشترك")
+                    !t.contains("فنان") && !t.contains("مشترك") && !t.contains("artist") && !t.contains("subscriber")
             }
             assertTrue("the grid drew almost no buttons: ${buttons.size}", buttons.size >= 4)
 
