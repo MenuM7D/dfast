@@ -209,6 +209,32 @@ class MoodGridLayoutTest {
         repeat(4) { if (dismissDialogs(scenario) + (if (closeReleaseNotes()) 1 else 0) > 0) Thread.sleep(700) }
     }
 
+    /** scrolls the page forward until this text is laid out, so a heading below the first screen can be checked */
+    private fun scrollUntil(text: String, tries: Int = 12): Boolean {
+        if (nodeBounds(text) != null) return true
+        repeat(tries) {
+            if (!scrollForward()) return false
+            Thread.sleep(600)
+            if (nodeBounds(text) != null) return true
+        }
+        return false
+    }
+
+    /** one scroll of the page's own scrolling container, through the accessibility action, never a coordinate */
+    private fun scrollForward(): Boolean {
+        var done = false
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null || done) return
+            if (n.isScrollable) {
+                done = n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                if (done) return
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(instr.uiAutomation.rootInActiveWindow)
+        return done
+    }
+
     @Test
     fun theMoodGridDrawsTwoColumnsUnderTheServicesOwnHeadings() {
         // the app asks for storage permission on first launch; granting it from the shell keeps that dialog from
@@ -240,13 +266,9 @@ class MoodGridLayoutTest {
             val first = awaitAny(firstHeadings, 40)
             // the visible words go into the failure so a red run explains itself without a device log
             if (first == null) throw AssertionError("the mood grid did not draw its first heading; on screen: ${texts().map { it.first }.take(25)}")
-            val second = awaitAny(secondHeadings, 20)
-            if (second == null) throw AssertionError("the mood grid did not draw its second heading; on screen: ${texts().map { it.first }.take(25)}")
 
             val nodes = texts()
-            val headings = listOf(first, second)
-            assertTrue("both service headings must be on the page, found ${headings.filter { h -> nodes.any { it.first == h } }}",
-                headings.all { h -> nodes.any { it.first == h } })
+            val headings = listOf(first)
 
             // the buttons are the labels that are not headings and sit below the first heading
             val firstHeadingY = nodes.first { it.first == first }.second.top
@@ -266,6 +288,22 @@ class MoodGridLayoutTest {
             // buttons sharing a row: at least one pair whose vertical centres are within a few pixels
             val rows = buttons.groupBy { it.second.centerY() / 10 }
             assertTrue("no two buttons share a row", rows.any { it.value.size >= 2 })
+
+            // the service's second grid sits below the first screen, and a page reports only what is laid out on it,
+            // so the page is scrolled until the second heading arrives rather than assumed to be off screen
+            val second = secondHeadings.firstOrNull { scrollUntil(it) }
+            if (second == null) throw AssertionError("the mood grid did not draw its second heading even after scrolling; on screen: ${texts().map { it.first }.take(25)}")
+            val genreNodes = texts()
+            val genreHeadingY = genreNodes.first { it.first == second }.second.top
+            val genreButtons = genreNodes.filter { (t, r) ->
+                r.top > genreHeadingY && t.length in 3..28 && t != second &&
+                    !t.contains("artist") && !t.contains("subscriber")
+            }
+            assertTrue("the second grid drew almost no buttons: ${genreButtons.size}; on screen: ${genreNodes.map { it.first }.take(25)}", genreButtons.size >= 4)
+            val genreLefts = genreButtons.map { it.second.left }.sorted()
+            val genreSplit = (genreLefts.first() + genreLefts.last()) / 2
+            assertTrue("the second grid is not two columns: ${genreButtons.count { it.second.left <= genreSplit }} and ${genreButtons.count { it.second.left > genreSplit }}",
+                genreButtons.count { it.second.left <= genreSplit } >= 2 && genreButtons.count { it.second.left > genreSplit } >= 2)
         }
     }
 }
