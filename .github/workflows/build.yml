@@ -524,7 +524,25 @@ jobs:
           arch: ${{ matrix.arch }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            set -o pipefail
+            echo "::notice::devices: $(adb devices | tr '\n' ' ')"
+            echo "::notice::boot: $(adb shell getprop sys.boot_completed 2>&1 | tr -d '\r')"
+            cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/instr.log"
+            st=${PIPESTATUS[0]}
+            echo "::notice::gradle exit: $st"
+            exit $st
+
+      - name: Surface the instrumentation run's own tail
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/instr.log" ]; then
+            grep -nE "FAILED|error:|Exception|no connected|Installation|Starting [0-9]+ tests|Tests on|BUILD" "$RUNNER_TEMP/instr.log" | tail -20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          else
+            echo "::error::no instrumentation log was written"
+          fi
 
       - name: Surface instrumentation failures as annotations
         if: always()
