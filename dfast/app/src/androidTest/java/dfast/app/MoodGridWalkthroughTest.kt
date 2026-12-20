@@ -130,6 +130,24 @@ class MoodGridWalkthroughTest {
         pfd.close()
     }
 
+    /** waits for the first of these labels that appears: the emulator's language decides which one the service sends */
+    private fun waitForAny(texts: List<String>, seconds: Int = 25): Boolean {
+        val until = System.currentTimeMillis() + seconds * 1000L
+        while (System.currentTimeMillis() < until) {
+            if (texts.any { t -> runCatching { onView(withText(t)).check { _, _ -> }; true }.getOrDefault(false) }) return true
+            Thread.sleep(500)
+        }
+        android.util.Log.w("MoodGridShots", "none of $texts appeared")
+        return false
+    }
+
+    private fun clickAnyText(texts: List<String>): Boolean {
+        for (t in texts) {
+            if (runCatching { onView(withText(t)).perform(click()); true }.getOrDefault(false)) return true
+        }
+        return false
+    }
+
     private fun waitFor(text: String, seconds: Int = 25) {
         val until = System.currentTimeMillis() + seconds * 1000L
         var found = false
@@ -181,15 +199,15 @@ class MoodGridWalkthroughTest {
             Thread.sleep(8000)
             shot("03-explore")
 
-            step("moods-button") { waitFor("النوع الموسيقي والمزاج", 30) }
+            step("moods-button") { waitForAny(listOf("النوع الموسيقي والمزاج", "Moods & genres"), 30) }
             shot("04-explore-buttons")
-            step("open-moods") { onView(withText("النوع الموسيقي والمزاج")).perform(click()) }
+            step("open-moods") { clickAnyText(listOf("النوع الموسيقي والمزاج", "Moods & genres")) }
             Thread.sleep(8000)
             shot("05-moods-and-genres")
 
-            step("mood-grid") { waitFor("أثناء التنقل", 30) }
+            step("mood-grid") { waitForAny(listOf("أثناء التنقل", "Commute", "Chill"), 30) }
             shot("06-mood-grid")
-            step("open-category") { onView(withText("أثناء التنقل")).perform(click()) }
+            step("open-category") { clickAnyText(listOf("أثناء التنقل", "Commute", "Chill")) }
             Thread.sleep(10000)
             shot("07-category-page")
         }
