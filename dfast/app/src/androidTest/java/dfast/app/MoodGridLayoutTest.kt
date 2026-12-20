@@ -198,7 +198,12 @@ class MoodGridLayoutTest {
             tap(ctx.getString(R.string.o_music_explore))
             val moods = awaitAny(exploreLabels, 40)
             assertTrue("the Explore page did not show the moods and genres button", moods != null)
-            tap(moods!!)
+            // the service puts its navigation grid above the page's rows, so the way in must be on the first screen
+            // rather than under a screenful of albums
+            val onScreen = nodeBounds(moods!!)
+            val screenHeight = ctx.resources.displayMetrics.heightPixels
+            assertTrue("the moods button sits below the first screen: $onScreen of $screenHeight", onScreen != null && onScreen.top < screenHeight)
+            tap(moods)
 
             val first = awaitAny(firstHeadings, 40)
             assertTrue("the mood grid did not draw its first heading", first != null)

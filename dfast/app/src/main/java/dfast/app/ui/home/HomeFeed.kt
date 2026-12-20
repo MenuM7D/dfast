@@ -312,6 +312,11 @@ object HomeFeed {
                 setPadding((16 * d).toInt(), (10 * d).toInt(), (16 * d).toInt(), 0)
                 setOnClickListener { openPage("", dfast.app.util.YtAccountApi.HOME_BROWSE) }
             })
+            // The service puts a page's navigation grids before its rows: the Explore page sends its four buttons
+            // first and its carousels after them (read from the live page: one gridRenderer, then five carousels),
+            // and the moods page is grids only. Drawing the grids last buried the way into moods and genres under a
+            // screenful of albums, which is what the Explore screenshot showed.
+            buttonGrids(page.buttons)
             localShelf()
             val dev = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
             page.shelves.forEach { sh ->
@@ -329,7 +334,6 @@ object HomeFeed {
                 else if (sh.songs.isNotEmpty()) addCards(ctx, body, sh.songs.map { dfast.app.util.YtAccountApi.MCard(it.title, it.author, it.thumb, "") } + sh.cards, sh.songs)
                 else addCards(ctx, body, sh.cards, emptyList())
             }
-            buttonGrids(page.buttons)
         }
         fun buildChips(chips: List<dfast.app.util.YtAccountApi.MChip>, load: (String, String) -> Unit) {
             chipRow.removeAllViews()
