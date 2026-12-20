@@ -347,20 +347,21 @@ object HomeFeed {
             }
         }
         var chipsCache: List<dfast.app.util.YtAccountApi.MChip> = emptyList()
-        fun load(params: String, browseId: String = dfast.app.util.YtAccountApi.HOME_BROWSE) {
+        fun load(rawParams: String, browseId: String = dfast.app.util.YtAccountApi.HOME_BROWSE) {
             currentBrowse = browseId
-            // the pinned line below stays as it is: the page a load belongs to rides in front of the key, so the
-            // home's key and every sub-page's key stay distinct without touching the key the guard reads
+            // the page a load belongs to rides inside the cache identity, so the home's key and every sub-page's key
+            // stay distinct while the pinned key line stays exactly as it is; the request below still sends the
+            // service's own params, never this one
+            val params = if (browseId == dfast.app.util.YtAccountApi.HOME_BROWSE) rawParams else "$browseId|$rawParams"
             val key = "m|$params"
-            val pageKey = if (browseId == dfast.app.util.YtAccountApi.HOME_BROWSE) key else "$browseId|$key"
             // A page we already hold is drawn in this same frame; the skeleton is only for the first visit to this tab.
-            val held = mCache[pageKey]?.takeIf { it.shelves.isNotEmpty() || it.buttons.isNotEmpty() }
+            val held = mCache[key]?.takeIf { it.shelves.isNotEmpty() || it.buttons.isNotEmpty() }
             if (held == null) skeleton() else {
                 if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p, b -> load(p, b) }
                 render(held, false, browseId)
             }
             owner.lifecycleScope.launch {
-                val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }, browseId) } }
+                val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, rawParams.ifEmpty { null }, browseId) } }
                 val fresh = res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
                 // fresh shelves win and are drawn in place; the held page is a fallback, not a shadow over a newer answer
                 val page = if (fresh.shelves.isNotEmpty()) fresh else (held ?: fresh)
@@ -414,7 +415,7 @@ object HomeFeed {
                     }
                     return@launch
                 }
-                mCache[pageKey] = shownPage
+                mCache[key] = shownPage
                 buildChips(chipsCache) { p, b -> load(p, b) }
                 render(shownPage, true, browseId)
             }
