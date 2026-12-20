@@ -552,6 +552,9 @@ jobs:
         run: |
           mkdir -p shots
           python3 tools/ci-shots-decode.py "$RUNNER_TEMP/shots.log" shots || echo "::error::the shot decode failed"
+          # the owner asked for a recording of each finished change: keep only this run's recordings beside the stills
+          rm -f shots/*.mp4
+          cp "$RUNNER_TEMP/shots"/*.mp4 shots/ 2>/dev/null || echo "::notice::no recordings were pulled from the device"
           ls -l shots | head -12
           if [ -z "$(ls -A shots 2>/dev/null)" ]; then echo "::error::no screenshots were decoded"; exit 0; fi
           git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"

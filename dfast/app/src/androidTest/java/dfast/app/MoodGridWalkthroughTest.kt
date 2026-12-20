@@ -169,6 +169,23 @@ class MoodGridWalkthroughTest {
         return out
     }
 
+    /**
+     * Starts a screen recording on the device. The owner asked for a recording of each finished change, so the
+     * walkthrough records itself; the file is pulled by the workflow and committed next to the screenshots.
+     */
+    private fun startRecording(name: String, seconds: Int) {
+        shell("mkdir -p /sdcard/dfast-shots")
+        shell("screenrecord --bit-rate 2000000 --time-limit $seconds /sdcard/dfast-shots/$name.mp4 >/dev/null 2>&1 &")
+        Thread.sleep(1200)
+        android.util.Log.i("MoodGridShots", "recording $name for ${seconds}s")
+    }
+
+    /** ends the recording early; screenrecord finalises the file when it gets the interrupt */
+    private fun stopRecording() {
+        shell("pkill -INT screenrecord; sleep 2; ls -l /sdcard/dfast-shots")
+        android.util.Log.i("MoodGridShots", "recording stopped")
+    }
+
     private fun keyBack() {
         val pfd = instrumentation.uiAutomation.executeShellCommand("input keyevent 4; echo back")
         java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
@@ -218,6 +235,8 @@ class MoodGridWalkthroughTest {
             java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
             pfd.close()
         }
+        startRecording("walkthrough", 120)
+        try {
         ActivityScenario.launch(MainActivity::class.java).use {
             Thread.sleep(5000)
             // two dialogs stand between the launch and the tab bar: the storage permission, then the release notes
@@ -263,6 +282,9 @@ class MoodGridWalkthroughTest {
             Thread.sleep(10000)
             shot("07-category-page")
         }
+        } finally {
+            stopRecording()
+        }
     }
 
     /**
@@ -279,6 +301,7 @@ class MoodGridWalkthroughTest {
             .edit().remove("upd_remind_tag").remove("upd_remind_count").remove("upd_remind_last").commit()
         shell("wm size 720x1280")
         shell("wm density 320")
+        startRecording("sheet-small", 40)
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 val changelog = ctx.getString(R.string.changelog)
@@ -309,8 +332,10 @@ class MoodGridWalkthroughTest {
                 for (i in 0 until 12) { Thread.sleep(500); if (boundsOfText(changelog) == null) { gone = true; break } }
                 assertTrue("the sheet is still up after closing it", gone)
                 shot("09-home-after-close-small")
+                Thread.sleep(1500)
             }
         } finally {
+            stopRecording()
             shell("wm size reset")
             shell("wm density reset")
         }
