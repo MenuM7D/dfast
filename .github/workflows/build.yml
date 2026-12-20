@@ -536,6 +536,14 @@ jobs:
           # launch timing, a thread dump and the device state, so the job fails with a reason instead of an exit code.
           script: cd dfast && bash tools/ci-old-android.sh ${{ matrix.arch }}
 
+      - name: Surface the spike's own timings
+        if: always()
+        run: |
+          ev="${RUNNER_TEMP:-/tmp}/old-android-evidence"
+          grep -rh "CiPlaybackSpike" "$ev" 2>/dev/null | tail -3 | while IFS= read -r line; do
+            echo "::warning::${line}"
+          done
+
       - name: Keep the failure evidence
         if: always()
         uses: actions/upload-artifact@v4
