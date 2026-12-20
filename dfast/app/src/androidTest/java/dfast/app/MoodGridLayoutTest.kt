@@ -56,6 +56,16 @@ class MoodGridLayoutTest {
         return walk(instr.uiAutomation.rootInActiveWindow)
     }
 
+    private fun findNodeByDescription(desc: String): AccessibilityNodeInfo? {
+        fun walk(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (n == null) return null
+            if (n.contentDescription?.toString()?.trim() == desc) return n
+            for (i in 0 until n.childCount) walk(n.getChild(i))?.let { return it }
+            return null
+        }
+        return walk(instr.uiAutomation.rootInActiveWindow)
+    }
+
     /** clicks the node, or the nearest ancestor that accepts a click - a chip's label is often not the clickable view */
     private fun clickNode(node: AccessibilityNodeInfo): Boolean {
         var target: AccessibilityNodeInfo? = node
@@ -144,18 +154,30 @@ class MoodGridLayoutTest {
     }
 
     /**
-     * The update sheet opens by itself over Home and covers the tab bar. It is closed here, from its fragment, because
-     * its own Dismiss button can be laid out below the bottom of the screen and a tap would miss it.
+     * The release notes sheet is a dialog of its own, not a fragment, so it is closed through its own controls: the
+     * close control in its header, or Later. Either one is a real way out; neither is reached by a coordinate.
+     */
+    private fun closeReleaseNotes(): Boolean {
+        val close = findNodeByDescription(ctx.getString(R.string.dismiss)) ?: findNode("Close")
+        if (close != null && clickNode(close)) return true
+        val later = findNode(ctx.getString(R.string.o_update_later))
+        return later != null && clickNode(later)
+    }
+
+    /**
+     * The update sheet opens by itself over Home and covers the tab bar. It is closed here, from its fragment or its
+     * own controls, because its Dismiss button can be laid out below the bottom of the screen and a tap would miss it.
      */
     private fun closeChangelog(scenario: ActivityScenario<MainActivity>) {
         var quiet = 0
         val until = System.currentTimeMillis() + 30_000L
         while (System.currentTimeMillis() < until && quiet < 2) {
-            quiet = if (dismissDialogs(scenario) == 0) quiet + 1 else 0
+            val closed = dismissDialogs(scenario) + (if (closeReleaseNotes()) 1 else 0)
+            quiet = if (closed == 0) quiet + 1 else 0
             Thread.sleep(700)
         }
         // the sheet is only drawn once the update check has answered, so give that a moment before the first tap
-        repeat(4) { if (dismissDialogs(scenario) > 0) Thread.sleep(700) }
+        repeat(4) { if (dismissDialogs(scenario) + (if (closeReleaseNotes()) 1 else 0) > 0) Thread.sleep(700) }
     }
 
     @Test
