@@ -349,9 +349,12 @@ object HomeFeed {
         var chipsCache: List<dfast.app.util.YtAccountApi.MChip> = emptyList()
         fun load(params: String, browseId: String = dfast.app.util.YtAccountApi.HOME_BROWSE) {
             currentBrowse = browseId
-            val key = "m|$browseId|$params"
+            // the pinned line below stays as it is: the page a load belongs to rides in front of the key, so the
+            // home's key and every sub-page's key stay distinct without touching the key the guard reads
+            val key = "m|$params"
+            val pageKey = if (browseId == dfast.app.util.YtAccountApi.HOME_BROWSE) key else "$browseId|$key"
             // A page we already hold is drawn in this same frame; the skeleton is only for the first visit to this tab.
-            val held = mCache[key]?.takeIf { it.shelves.isNotEmpty() || it.buttons.isNotEmpty() }
+            val held = mCache[pageKey]?.takeIf { it.shelves.isNotEmpty() || it.buttons.isNotEmpty() }
             if (held == null) skeleton() else {
                 if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p, b -> load(p, b) }
                 render(held, false, browseId)
@@ -360,7 +363,9 @@ object HomeFeed {
                 val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, params.ifEmpty { null }, browseId) } }
                 val fresh = res.getOrDefault(dfast.app.util.YtAccountApi.MPage(emptyList(), emptyList()))
                 // fresh shelves win and are drawn in place; the held page is a fallback, not a shadow over a newer answer
-                val page = if (fresh.shelves.isNotEmpty() || fresh.buttons.isNotEmpty()) fresh else (held ?: fresh)
+                val page = if (fresh.shelves.isNotEmpty()) fresh else (held ?: fresh)
+                // a page of buttons carries no shelves at all, so without this line the held copy would shadow it
+                val shownPage = if (page.shelves.isEmpty() && page.buttons.isEmpty()) fresh else page
                 if (recentSongs.isEmpty()) recentSongs = withContext(Dispatchers.IO) { runCatching {
                     dfast.app.database.DBManager.getInstance(ctx).historyDao.getAllHistoryList()
                         .filter { it.type == dfast.app.database.enums.DownloadType.audio }
@@ -371,8 +376,8 @@ object HomeFeed {
                             thumb = h.thumb, website = h.website, playlistTitle = "", formats = emptyList(), urls = "", chapters = null) }
                 }.getOrDefault(emptyList()) }
                 val devMode = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).getBoolean("developer_mode", false)
-                if (page.chips.isNotEmpty()) chipsCache = page.chips
-                if (page.shelves.isEmpty() && page.buttons.isEmpty()) {
+                if (shownPage.chips.isNotEmpty()) chipsCache = shownPage.chips
+                if (shownPage.shelves.isEmpty() && shownPage.buttons.isEmpty()) {
                     // chips that came back are real navigation, so keep them reachable even when no shelf arrived
                     if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p, b -> load(p, b) }
                     localShelf()
@@ -380,7 +385,7 @@ object HomeFeed {
                         // nothing came back from Music: say it plainly and let him retry, instead of filling the tab with YouTube search results
                         body.removeAllViews()
                         if (devMode) body.addView(TextView(ctx).apply { // developer mode: did the call throw, or did it return a page with nothing in it
-                            text = "music: " + (res.exceptionOrNull()?.let { "threw " + it.javaClass.simpleName + ": " + it.message } ?: "shelves ${page.shelves.size}, chips ${page.chips.size}")
+                            text = "music: " + (res.exceptionOrNull()?.let { "threw " + it.javaClass.simpleName + ": " + it.message } ?: "shelves ${shownPage.shelves.size}, chips ${shownPage.chips.size} buttons ${shownPage.buttons.size}")
                             textSize = 11f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
                         })
@@ -388,7 +393,7 @@ object HomeFeed {
                         // carried no shelves at all are three different things to the user
                         val netFail = res.exceptionOrNull() is java.io.IOException
                         body.addView(TextView(ctx).apply {
-                            text = if (!netFail && page.message.isNotBlank()) page.message
+                            text = if (!netFail && shownPage.message.isNotBlank()) shownPage.message
                                    else ctx.getString(if (netFail) R.string.o_music_offline else R.string.o_music_no_shelves)
                             gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx))
                             setPadding((16 * d).toInt(), (30 * d).toInt(), (16 * d).toInt(), 0)
@@ -396,22 +401,22 @@ object HomeFeed {
                         body.addView(TextView(ctx).apply {
                             text = ctx.getString(R.string.retry); textSize = 14f; gravity = Gravity.CENTER; setTextColor(OrbitColors.accentText(ctx))
                             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (10 * d).toInt())
-                            setOnClickListener { mCache.clear(); load("", browseId) }
+                            setOnClickListener { mCache.clear(); load("") }
                         })
                     } else {
                         // a page opened from a chip: if it carried its own sentence, that is what the user reads; "no results"
                         // is only for a page that really answered with nothing to say
                         body.removeAllViews()
                         body.addView(TextView(ctx).apply {
-                            text = page.message.ifBlank { ctx.getString(R.string.o_feed_empty) }
+                            text = shownPage.message.ifBlank { ctx.getString(R.string.o_feed_empty) }
                             gravity = Gravity.CENTER; textSize = 13f; setTextColor(OrbitColors.inkSoft(ctx)); setPadding(0, (30 * d).toInt(), 0, 0)
                         })
                     }
                     return@launch
                 }
-                mCache[key] = page
+                mCache[pageKey] = shownPage
                 buildChips(chipsCache) { p, b -> load(p, b) }
-                render(page, true, browseId)
+                render(shownPage, true, browseId)
             }
         }
         openPage = { p, b -> load(p, b) }
