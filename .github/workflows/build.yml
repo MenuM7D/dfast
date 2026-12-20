@@ -526,9 +526,9 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; st=$?
-            echo "device files:"; adb shell ls -la /sdcard/Android/data/dfast.app/files 2>&1 | head -5
-            adb pull /sdcard/Android/data/dfast.app/files/shots "$RUNNER_TEMP/shots" || true
-            if [ ! -d "$RUNNER_TEMP/shots" ]; then adb shell run-as dfast.app ls -la files 2>&1 | head -5; fi
+            echo "::notice::device shots: $(adb shell ls /sdcard/dfast-shots 2>&1 | tr '\n' ' ')"
+            adb pull /sdcard/dfast-shots "$RUNNER_TEMP/shots" || true
+            if [ ! -d "$RUNNER_TEMP/shots" ]; then adb pull /sdcard/Android/data/dfast.app/files/shots "$RUNNER_TEMP/shots" || true; fi
             exit $st
 
       - name: Publish the walkthrough screenshots on a scratch branch

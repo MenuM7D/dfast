@@ -34,6 +34,13 @@ class MoodGridWalkthroughTest {
         // a screenshot that never reached the disk is worse than no screenshot: it makes a silent pass look like
         // evidence, so the file's own existence is asserted here
         assertTrue("the screenshot $name was not written to ${dir.absolutePath}", out.length() > 1000)
+        // the test runner uninstalls the app when the run ends, which deletes its own external files dir: the copy
+        // below lands in a plain sdcard folder through the shell, so it outlives the uninstall and can be pulled
+        runCatching {
+            instrumentation.uiAutomation.executeShellCommand(
+                "mkdir -p /sdcard/dfast-shots; cp '${out.absolutePath}' /sdcard/dfast-shots/$name.png"
+            ).close()
+        }
         android.util.Log.i("MoodGridShots", "wrote ${out.absolutePath} ${out.length()} bytes")
     }
 
