@@ -242,7 +242,8 @@ class MoodGridWalkthroughTest {
             Thread.sleep(1500)
             shot("01-home")
 
-            step("music-tab") { onView(withText(ctx.getString(R.string.o_tab_music))).perform(click()) }
+            // only the open tab shows its word, so the Music tab is a mark named by its content description
+            step("music-tab") { clickByDesc(listOf(ctx.getString(R.string.o_tab_music))) }
             Thread.sleep(7000)
             shot("02-music-tab")
 
