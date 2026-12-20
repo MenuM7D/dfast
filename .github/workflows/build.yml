@@ -552,25 +552,7 @@ jobs:
         run: |
           if [ ! -d "$RUNNER_TEMP/shots" ]; then echo "::error::no screenshots were pulled from the device"; exit 0; fi
           mkdir -p ci-shots
-          python3 - "$RUNNER_TEMP/shots.log" ci-shots <<'PYEOF'
-import base64, os, re, sys
-log, out = sys.argv[1], sys.argv[2]
-if not os.path.exists(log):
-    print("::error::no shot log was written"); sys.exit(0)
-parts, totals = {}, {}
-for line in open(log, errors="replace"):
-    m = re.search(r"MoodGridShot:\s*(\S+) (\d+) (\S+)", line)
-    if m: parts.setdefault(m.group(1), {})[int(m.group(2))] = m.group(3); continue
-    m = re.search(r"MoodGridShot:\s*(\S+) END (\d+)", line)
-    if m: totals[m.group(1)] = int(m.group(2))
-for name, chunks in parts.items():
-    if name not in totals or len(chunks) != totals[name]:
-        print(f"::warning::{name} incomplete {len(chunks)}/{totals.get(name)}")
-        continue
-    blob = "".join(chunks[i] for i in range(totals[name]))
-    open(os.path.join(out, name + ".png"), "wb").write(base64.b64decode(blob))
-print("::notice::shots from logcat: " + " ".join(sorted(os.listdir(out))))
-PYEOF
+          python3 dfast/tools/ci-shots-decode.py "$RUNNER_TEMP/shots.log" ci-shots || echo "::error::the shot decode failed"
           echo "::notice::shots ready: $(ls ci-shots 2>/dev/null | tr '\n' ' ')"
           if [ -z "$(ls -A ci-shots 2>/dev/null)" ]; then echo "::error::the shots directory came back empty"; exit 0; fi
           git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"
