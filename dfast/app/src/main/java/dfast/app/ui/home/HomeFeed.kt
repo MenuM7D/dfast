@@ -269,6 +269,8 @@ object HomeFeed {
                     LinearLayout.LayoutParams(if (i == 0) (140 * d).toInt() else -1, ((if (i == 0) 18 else 56) * d).toInt()).apply { setMargins((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), 0) })
             }
         }
+        /** the page the tab is showing: the sync control reloads it, and a chip with no id of its own posts to it */
+        var currentBrowse = dfast.app.util.YtAccountApi.HOME_BROWSE
         /** opens a page from a control inside the body; set once load exists, which is why it is a value here */
         var openPage: (String, String) -> Unit = { _, _ -> }
         /**
@@ -298,7 +300,7 @@ object HomeFeed {
                 }
             }
         }
-        fun render(page: dfast.app.util.YtAccountApi.MPage, fresh: Boolean, browseId: String = dfast.app.util.YtAccountApi.HOME_BROWSE) {
+        fun render(page: dfast.app.util.YtAccountApi.MPage, fresh: Boolean, browseId: String = currentBrowse) {
             page.shelves.forEach { dfast.app.util.ArtistText.cleanAll(it.songs) } // artist line = name only (no play counts)
             body.removeAllViews()
             if (!signedIn) body.addView(TextView(ctx).apply {
@@ -329,8 +331,6 @@ object HomeFeed {
             }
             buttonGrids(page.buttons)
         }
-        /** the page the tab is showing: the sync control reloads it, and a chip with no id of its own posts to it */
-        var currentBrowse = dfast.app.util.YtAccountApi.HOME_BROWSE
         fun buildChips(chips: List<dfast.app.util.YtAccountApi.MChip>, load: (String, String) -> Unit) {
             chipRow.removeAllViews()
             if (chips.isEmpty()) { chipScroll.visibility = View.GONE; return }
@@ -358,7 +358,7 @@ object HomeFeed {
             val held = mCache[key]?.takeIf { it.shelves.isNotEmpty() || it.buttons.isNotEmpty() }
             if (held == null) skeleton() else {
                 if (chipsCache.isNotEmpty()) buildChips(chipsCache) { p, b -> load(p, b) }
-                render(held, false, browseId)
+                render(held, false)
             }
             owner.lifecycleScope.launch {
                 val res = withContext(Dispatchers.IO) { runCatching { dfast.app.util.YtAccountApi.musicPage(ctx, rawParams.ifEmpty { null }, browseId) } }
@@ -417,7 +417,7 @@ object HomeFeed {
                 }
                 mCache[key] = shownPage
                 buildChips(chipsCache) { p, b -> load(p, b) }
-                render(shownPage, true, browseId)
+                render(shownPage, true)
             }
         }
         openPage = { p, b -> load(p, b) }
