@@ -7,7 +7,8 @@ out="${1:?output dir}"
 mkdir -p "$out"
 APK=$(ls app/build/outputs/apk/github/debug/*.apk 2>/dev/null | head -1)
 [ -n "$APK" ] || { echo "::error::no debug apk to install"; exit 1; }
-adb install -r -t "$APK" >/dev/null 2>&1 || { echo "::error::install failed"; exit 1; }
+adb install -r -t "$APK" 2>&1 | tail -3 || true
+adb shell pm path dfast.app >/dev/null 2>&1 || { echo "::error::install failed: the app is not on the device after adb install"; exit 1; }
 
 shot() { adb exec-out screencap -p > "$out/$1.png"; echo "shot $1 $(stat -c%s "$out/$1.png" 2>/dev/null || echo 0) bytes"; }
 

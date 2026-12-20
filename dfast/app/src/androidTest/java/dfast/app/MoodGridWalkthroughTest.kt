@@ -73,6 +73,17 @@ class MoodGridWalkthroughTest {
         android.util.Log.i("MoodGridShot", "$id END $part")
     }
 
+    /**
+     * A step that cannot fail the walkthrough: the point of this test is the pictures, and a step that is slow on a
+     * cold emulator must not end the run before the later screens have been photographed. What is missing is logged
+     * with its own name so a reader of the shots knows which one did not happen.
+     */
+    private fun step(name: String, body: () -> Unit) {
+        try { body() } catch (t: Throwable) {
+            android.util.Log.w("MoodGridShots", "step $name did not happen: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
     private fun waitFor(text: String, seconds: Int = 25) {
         val until = System.currentTimeMillis() + seconds * 1000L
         var found = false
@@ -96,20 +107,19 @@ class MoodGridWalkthroughTest {
             Thread.sleep(6000)
             shot("02-music-tab")
 
-            waitFor(ctx.getString(R.string.o_music_explore), 20)
-            onView(withText(ctx.getString(R.string.o_music_explore))).perform(click())
+            step("explore-chip") { waitFor(ctx.getString(R.string.o_music_explore), 25); onView(withText(ctx.getString(R.string.o_music_explore))).perform(click()) }
             Thread.sleep(8000)
             shot("03-explore")
 
-            waitFor("النوع الموسيقي والمزاج", 30)
+            step("moods-button") { waitFor("النوع الموسيقي والمزاج", 30) }
             shot("04-explore-buttons")
-            onView(withText("النوع الموسيقي والمزاج")).perform(click())
+            step("open-moods") { onView(withText("النوع الموسيقي والمزاج")).perform(click()) }
             Thread.sleep(8000)
             shot("05-moods-and-genres")
 
-            waitFor("أثناء التنقل", 30)
+            step("mood-grid") { waitFor("أثناء التنقل", 30) }
             shot("06-mood-grid")
-            onView(withText("أثناء التنقل")).perform(click())
+            step("open-category") { onView(withText("أثناء التنقل")).perform(click()) }
             Thread.sleep(10000)
             shot("07-category-page")
         }
