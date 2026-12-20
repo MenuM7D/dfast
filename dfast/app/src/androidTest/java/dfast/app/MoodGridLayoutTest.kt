@@ -73,6 +73,12 @@ class MoodGridLayoutTest {
         return target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }
 
+    /** taps the first node carrying this content description: the tab strip names its marks that way */
+    private fun tapByDescription(desc: String): Boolean {
+        val node = findNodeByDescription(desc) ?: return false
+        return clickNode(node)
+    }
+
     private fun await(text: String, seconds: Int = 30): Boolean {
         val until = System.currentTimeMillis() + seconds * 1000L
         while (System.currentTimeMillis() < until) {
@@ -184,7 +190,8 @@ class MoodGridLayoutTest {
             assertTrue("the activity never reached RESUMED", awaitResumed(scenario, 60))
             closeChangelog(scenario)
 
-            tap(ctx.getString(R.string.o_tab_music))
+            // only the open tab shows its word, so the Music tab is a mark: it is named by its content description
+            assertTrue("the Music tab could not be tapped", tapByDescription(ctx.getString(R.string.o_tab_music)))
             assertTrue("the Music tab did not show its Explore entry", await(ctx.getString(R.string.o_music_explore), 30))
             closeChangelog(scenario)
 

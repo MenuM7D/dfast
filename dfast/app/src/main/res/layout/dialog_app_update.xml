@@ -66,7 +66,7 @@
             android:layout_marginEnd="4dp"
             android:contentDescription="@string/dismiss"
             app:icon="@drawable/baseline_close_24"
-            app:iconTint="?attr/orbitInk" />
+            app:iconTint="?attr/dfastIcon" />
     </FrameLayout>
 
     <TextView
