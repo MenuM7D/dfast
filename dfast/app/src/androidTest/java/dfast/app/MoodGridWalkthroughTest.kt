@@ -84,6 +84,28 @@ class MoodGridWalkthroughTest {
         }
     }
 
+    /**
+     * A permission dialog is a window of its own, so Espresso cannot reach it: it is clicked through the
+     * accessibility tree instead, on the button's own node, in either language.
+     */
+    private fun dismissSystemDialog(): Boolean {
+        val wanted = setOf("ALLOW", "Allow", "السماح", "سماح")
+        var clicked = false
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (n == null || clicked) return
+            val t = n.text?.toString()?.trim().orEmpty()
+            if (t in wanted) {
+                val r = android.graphics.Rect(); n.getBoundsInScreen(r)
+                clicked = n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+                android.util.Log.i("MoodGridShots", "dismiss dialog: '$t' at $r clicked=$clicked")
+                if (clicked) return
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(instrumentation.uiAutomation.rootInActiveWindow)
+        return clicked
+    }
+
     private fun waitFor(text: String, seconds: Int = 25) {
         val until = System.currentTimeMillis() + seconds * 1000L
         var found = false
@@ -111,8 +133,7 @@ class MoodGridWalkthroughTest {
         }
         ActivityScenario.launch(MainActivity::class.java).use {
             Thread.sleep(5000)
-            step("dismiss-permission") { onView(withText("ALLOW")).perform(click()) }
-            step("dismiss-permission-ar") { onView(withText("السماح")).perform(click()) }
+            step("dismiss-permission") { dismissSystemDialog() }
             Thread.sleep(1500)
             shot("01-home")
 
