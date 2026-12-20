@@ -106,6 +106,23 @@ class MoodGridWalkthroughTest {
         return clicked
     }
 
+    /** clicks the first node whose text matches any of these, wherever it sits in the tree, off screen included */
+    private fun clickAny(wanted: List<String>): Boolean {
+        var clicked = false
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (n == null || clicked) return
+            val t = n.text?.toString()?.trim().orEmpty()
+            if (t in wanted) {
+                clicked = n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+                android.util.Log.i("MoodGridShots", "clicked '$t' ok=$clicked")
+                if (clicked) return
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(instrumentation.uiAutomation.rootInActiveWindow)
+        return clicked
+    }
+
     /** BACK, through the shell, because it closes the dialog the app opens over itself on a new version */
     private fun keyBack() {
         val pfd = instrumentation.uiAutomation.executeShellCommand("input keyevent 4; echo back")
@@ -143,9 +160,16 @@ class MoodGridWalkthroughTest {
             // two dialogs stand between the launch and the tab bar: the storage permission, then the release notes
             // for the new beta. The permission one is clicked on its node; the notes one is closed with BACK, which
             // is how a person closes it too.
-            step("dismiss-permission") { dismissSystemDialog() }
-            step("close-notes") { keyBack(); Thread.sleep(1200); keyBack() }
-            step("dismiss-permission-2") { dismissSystemDialog() }
+            // the launch puts two dialogs over the tab bar: the storage permission, then the release notes for the
+            // new beta. Both are clicked on their own accessibility nodes, in either language, off screen included.
+            step("dismiss-dialogs") {
+                dismissSystemDialog()
+                Thread.sleep(1200)
+                clickAny(listOf("OK", "Ok", "حسناً", "حسنًا", "تم", "Close", "إغلاق", "موافق"))
+                Thread.sleep(1200)
+                dismissSystemDialog()
+                clickAny(listOf("OK", "Ok", "حسناً", "حسنًا", "تم", "موافق"))
+            }
             Thread.sleep(1500)
             shot("01-home")
 
