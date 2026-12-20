@@ -468,9 +468,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # harness branch only: the API 24 lane produced nothing on every run today, and this branch exists to make
+        # pictures and recordings, so it runs the one lane that works. The app branches keep both.
         include:
-          - api: 24
-            arch: x86
           - api: 29
             arch: x86_64
     defaults:
@@ -526,7 +526,14 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb logcat -G 8M || true
+            # record the whole run from the host: the owner asked for a recording of each finished change, and a
+            # screenrecord started from inside the test dies with the shell that started it
+            adb shell "mkdir -p /sdcard/dfast-shots" || true
+            (adb shell screenrecord --bit-rate 2000000 --time-limit 300 /sdcard/dfast-shots/walkthrough.mp4 >/dev/null 2>&1 &) || true
+            sleep 3
             cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; st=$?
+            adb shell pkill -INT screenrecord || true
+            sleep 3
             adb logcat -d -s MoodGridShot:I > "$RUNNER_TEMP/shots.log" || true
             echo "::notice::shot lines: $(grep -c MoodGridShot "$RUNNER_TEMP/shots.log" 2>/dev/null || echo 0)"
             cd dfast && bash tools/ci-mood-shots.sh "$RUNNER_TEMP/shots" || echo "::error::the host walkthrough did not finish"
