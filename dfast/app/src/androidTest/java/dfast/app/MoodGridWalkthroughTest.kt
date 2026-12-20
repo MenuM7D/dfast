@@ -37,9 +37,13 @@ class MoodGridWalkthroughTest {
         // the test runner uninstalls the app when the run ends, which deletes its own external files dir: the copy
         // below lands in a plain sdcard folder through the shell, so it outlives the uninstall and can be pulled
         runCatching {
-            instrumentation.uiAutomation.executeShellCommand(
-                "mkdir -p /sdcard/dfast-shots; cp '${out.absolutePath}' /sdcard/dfast-shots/$name.png"
-            ).close()
+            val pfd = instrumentation.uiAutomation.executeShellCommand(
+                "mkdir -p /sdcard/dfast-shots; cp '${out.absolutePath}' /sdcard/dfast-shots/$name.png; echo done"
+            )
+            // reading to the end of the command's output waits for it to finish; closing the descriptor alone does not,
+            // which is why only the first screenshot ever reached the sdcard
+            java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+            pfd.close()
         }
         android.util.Log.i("MoodGridShots", "wrote ${out.absolutePath} ${out.length()} bytes")
     }

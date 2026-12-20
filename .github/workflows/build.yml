@@ -528,7 +528,9 @@ jobs:
             cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; st=$?
             echo "::notice::device shots: $(adb shell ls /sdcard/dfast-shots 2>&1 | tr '\n' ' ')"
             mkdir -p "$RUNNER_TEMP/shots"
-            adb pull /sdcard/dfast-shots/ "$RUNNER_TEMP/shots/" || true
+            for n in $(adb shell ls /sdcard/dfast-shots 2>/dev/null | tr -d '\r'); do
+              adb pull "/sdcard/dfast-shots/$n" "$RUNNER_TEMP/shots/$n" >/dev/null 2>&1 || true
+            done
             echo "::notice::pulled: $(ls "$RUNNER_TEMP/shots" 2>/dev/null | tr '\n' ' ')"
             exit $st
 
