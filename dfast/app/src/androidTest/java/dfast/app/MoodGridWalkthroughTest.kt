@@ -28,6 +28,7 @@ class MoodGridWalkthroughTest {
 
     private fun shot(name: String) {
         val bmp: Bitmap = instrumentation.uiAutomation.takeScreenshot()
+        val bmpCopy = bmp.copy(Bitmap.Config.ARGB_8888, false)
         val out = File(dir, "$name.png")
         FileOutputStream(out).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bmp.recycle()
@@ -46,6 +47,30 @@ class MoodGridWalkthroughTest {
             pfd.close()
         }
         android.util.Log.i("MoodGridShots", "wrote ${out.absolutePath} ${out.length()} bytes")
+        post(name, bmpCopy)
+    }
+
+    /**
+     * The picture itself, on the one channel that reaches a person outside the runner: logcat. Scaled to 480 wide and
+     * JPEG at low quality so a screenshot is a few tens of kilobytes, split into lines a logcat reader keeps whole.
+     */
+    private fun post(name: String, src: Bitmap) {
+        val width = 480
+        val height = (src.height * width / src.width).coerceAtLeast(1)
+        val small = Bitmap.createScaledBitmap(src, width, height, true)
+        val bos = java.io.ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.JPEG, 35, bos)
+        small.recycle()
+        val b64 = android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
+        val id = name.substringBefore('.')
+        var i = 0
+        var part = 0
+        while (i < b64.length) {
+            val end = minOf(i + 700, b64.length)
+            android.util.Log.i("MoodGridShot", "$id $part ${b64.substring(i, end)}")
+            i = end; part++
+        }
+        android.util.Log.i("MoodGridShot", "$id END $part")
     }
 
     private fun waitFor(text: String, seconds: Int = 25) {
