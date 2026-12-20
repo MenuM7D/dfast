@@ -1,0 +1,36 @@
+# Revyl Test Definition
+
+_meta:
+    remote_id: cf4f055a-0da6-44a9-b8ae-10cf6f46c579
+    remote_version: 1
+    local_version: 1
+    last_synced_at: "2026-12-20T14:41:49+02:00"
+    checksum: 163ffdc09ed3d932161e9150414fc0e71c7c6ff3b75279f6ca2811ed7df33b77
+test:
+    metadata:
+        name: mood-grid
+        platform: android
+    build:
+        name: DFast
+        build_selection: inherit
+    blocks:
+        - type: manual
+          step_type: open_app
+        - type: instructions
+          step_description: Open the Music tab from the tab bar (the pill labelled الموسيقى).
+        - type: validation
+          step_description: The Music tab is showing its shelf list and a chip row at the top.
+        - type: instructions
+          step_description: Tap the Explore chip at the head of the Music chip row (labelled استكشاف).
+        - type: validation
+          step_description: A page of navigation buttons is drawn, two to a row, including one labelled النوع الموسيقي والمزاج.
+        - type: instructions
+          step_description: Tap the button labelled النوع الموسيقي والمزاج.
+        - type: validation
+          step_description: Two grids of mood and genre buttons are drawn two to a row under the headings المزاج واللحظات المميزة and الأنواع الموسيقية, each button showing its own Arabic label.
+        - type: instructions
+          step_description: Tap the button labelled أثناء التنقل.
+        - type: validation
+          step_description: A category page opens with real content - shelves of albums or playlists with titles and artwork - and not an empty state or an error.
+        - type: manual
+          step_type: end
