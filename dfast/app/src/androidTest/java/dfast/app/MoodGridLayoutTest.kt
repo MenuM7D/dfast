@@ -206,12 +206,13 @@ class MoodGridLayoutTest {
             tap(moods)
 
             val first = awaitAny(firstHeadings, 40)
-            assertTrue("the mood grid did not draw its first heading", first != null)
+            // the visible words go into the failure so a red run explains itself without a device log
+            if (first == null) throw AssertionError("the mood grid did not draw its first heading; on screen: ${texts().map { it.first }.take(25)}")
             val second = awaitAny(secondHeadings, 20)
-            assertTrue("the mood grid did not draw its second heading", second != null)
+            if (second == null) throw AssertionError("the mood grid did not draw its second heading; on screen: ${texts().map { it.first }.take(25)}")
 
             val nodes = texts()
-            val headings = listOf(first!!, second!!)
+            val headings = listOf(first, second)
             assertTrue("both service headings must be on the page, found ${headings.filter { h -> nodes.any { it.first == h } }}",
                 headings.all { h -> nodes.any { it.first == h } })
 
@@ -221,7 +222,7 @@ class MoodGridLayoutTest {
                 r.top > firstHeadingY && t.length in 3..28 && t !in headings &&
                     !t.contains("فنان") && !t.contains("مشترك") && !t.contains("artist") && !t.contains("subscriber")
             }
-            assertTrue("the grid drew almost no buttons: ${buttons.size}", buttons.size >= 4)
+            assertTrue("the grid drew almost no buttons: ${buttons.size}; on screen: ${nodes.map { it.first }.take(25)}", buttons.size >= 4)
 
             // two columns: the left edges fall into two clusters
             val lefts = buttons.map { it.second.left }.sorted()
