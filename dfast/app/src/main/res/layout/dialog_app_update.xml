@@ -1,45 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The release notes sheet, in three parts so it always fits the screen whatever the notes are:
+
+    header  - wordmark, version, and the close control, a fixed height
+    body    - the notes, scrolling, and it takes the height the header and footer leave (weight, not wrap_content)
+    footer  - Update, then Later and Skip, a fixed height
+
+  The dialog's window is given a bounded height before the first layout pass (UiUtil.showNewAppUpdateDialog), so the
+  body's weight resolves to real space. Before this the sheet was one wrap_content column: its notes made the whole
+  sheet taller than the screen, the footer went below the fold, and with no cancelable dialog there was no way out.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_update_header"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="22dp"
-        android:paddingBottom="18dp">
+        android:background="@drawable/bg_update_header">
 
-        <ImageView
-            android:layout_width="150dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:adjustViewBounds="true"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_wordmark_h2" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="22dp"
+            android:paddingBottom="18dp">
 
-        <TextView
-            android:id="@+id/update_version"
+            <ImageView
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_wordmark_h2" />
+
+            <TextView
+                android:id="@+id/update_version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="?attr/orbitInk"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/update_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:alpha="0.8"
+                android:textColor="?attr/orbitInk"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/update_close"
+            style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="?attr/orbitInk"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/update_sub"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:alpha="0.8"
-            android:textColor="?attr/orbitInk"
-            android:textSize="13sp" />
-    </LinearLayout>
+            android:layout_gravity="top|end"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="4dp"
+            android:contentDescription="@string/dismiss"
+            app:icon="@drawable/baseline_close_24"
+            app:iconTint="?attr/orbitInk" />
+    </FrameLayout>
 
     <TextView
         android:layout_width="match_parent"
@@ -54,7 +82,8 @@
     <ScrollView
         android:id="@+id/update_scroll"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:paddingHorizontal="22dp"
         android:paddingVertical="8dp">
 
@@ -66,35 +95,41 @@
             android:textSize="15sp" />
     </ScrollView>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/update_now"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="22dp"
-        android:layout_marginTop="10dp"
-        android:text="@string/update" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="14dp"
-        android:layout_marginBottom="12dp"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/update_later"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
+            android:id="@+id/update_now"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/o_update_later" />
+            android:layout_marginHorizontal="22dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/update" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/update_skip"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/o_update_skip" />
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/update_later"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/o_update_later" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/update_skip"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/o_update_skip" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>
