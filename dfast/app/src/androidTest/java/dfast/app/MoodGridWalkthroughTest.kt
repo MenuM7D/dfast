@@ -124,6 +124,51 @@ class MoodGridWalkthroughTest {
     }
 
     /** BACK, through the shell, because it closes the dialog the app opens over itself on a new version */
+    /** clicks the first node whose content description matches any of these, wherever it sits in the tree */
+    private fun clickByDesc(descs: List<String>): Boolean {
+        var clicked = false
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (n == null || clicked) return
+            val d = n.contentDescription?.toString()?.trim().orEmpty()
+            if (d in descs) {
+                clicked = n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+                android.util.Log.i("MoodGridShots", "clicked description '$d' ok=$clicked")
+                if (clicked) return
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(instrumentation.uiAutomation.rootInActiveWindow)
+        return clicked
+    }
+
+    /** the laid-out bounds of the first node with this text, or null when it is not on screen */
+    private fun boundsOfText(text: String): android.graphics.Rect? = boundsWhere { n -> n.text?.toString()?.trim() == text }
+
+    /** the laid-out bounds of the first node with this content description, or null when it is not on screen */
+    private fun boundsOfDesc(desc: String): android.graphics.Rect? = boundsWhere { n -> n.contentDescription?.toString()?.trim() == desc }
+
+    private fun boundsWhere(match: (android.view.accessibility.AccessibilityNodeInfo) -> Boolean): android.graphics.Rect? {
+        var found: android.graphics.Rect? = null
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (n == null || found != null) return
+            if (match(n)) {
+                val r = android.graphics.Rect(); n.getBoundsInScreen(r)
+                if (r.width() > 0 && r.height() > 0) { found = r; return }
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(instrumentation.uiAutomation.rootInActiveWindow)
+        return found
+    }
+
+    /** runs a shell command on the device and returns what it printed */
+    private fun shell(cmd: String): String {
+        val pfd = instrumentation.uiAutomation.executeShellCommand(cmd)
+        val out = java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes().toString(Charsets.UTF_8) }
+        pfd.close()
+        return out
+    }
+
     private fun keyBack() {
         val pfd = instrumentation.uiAutomation.executeShellCommand("input keyevent 4; echo back")
         java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
@@ -183,10 +228,16 @@ class MoodGridWalkthroughTest {
             step("dismiss-dialogs") {
                 dismissSystemDialog()
                 Thread.sleep(1200)
+                // the release notes sheet has its own way out now: the close control in its header, or Later
+                clickByDesc(listOf(ctx.getString(R.string.dismiss), "Close", "إغلاق"))
+                Thread.sleep(1000)
                 clickAny(listOf("OK", "Ok", "حسناً", "حسنًا", "تم", "Close", "إغلاق", "موافق"))
                 Thread.sleep(1200)
                 dismissSystemDialog()
                 clickAny(listOf("OK", "Ok", "حسناً", "حسنًا", "تم", "موافق"))
+                clickByDesc(listOf(ctx.getString(R.string.dismiss), "إغلاق"))
+                Thread.sleep(800)
+                clickAny(listOf(ctx.getString(R.string.o_update_later), "Later", "لاحقًا"))
             }
             Thread.sleep(1500)
             shot("01-home")
@@ -210,6 +261,57 @@ class MoodGridWalkthroughTest {
             step("open-category") { clickAnyText(listOf("أثناء التنقل", "Commute", "Chill")) }
             Thread.sleep(10000)
             shot("07-category-page")
+        }
+    }
+
+    /**
+     * The release notes sheet on a small screen: 360 x 640 dp, shorter than the sheet used to be. The proof is the
+     * bounds the app laid out rather than a tap - the header's close control and the whole footer are on screen - and
+     * then the sheet is closed with that control, which is the way out that must exist whatever the height math does.
+     */
+    @Test
+    fun theReleaseNotesSheetFitsASmallScreen() {
+        shell("pm grant dfast.app android.permission.WRITE_EXTERNAL_STORAGE; pm grant dfast.app android.permission.READ_EXTERNAL_STORAGE")
+        // the reminder only opens the sheet once a day, and the other test may have used that up already: reset it so
+        // this test always starts from "a new version has been seen"
+        ctx.getSharedPreferences("${ctx.packageName}_preferences", android.content.Context.MODE_PRIVATE)
+            .edit().remove("upd_remind_tag").remove("upd_remind_count").remove("upd_remind_last").commit()
+        shell("wm size 720x1280")
+        shell("wm density 320")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                val changelog = ctx.getString(R.string.changelog)
+                var waited = 0
+                while (waited < 60 && boundsOfText(changelog) == null) {
+                    dismissSystemDialog()
+                    Thread.sleep(1000); waited++
+                }
+                val sizeLine = shell("wm size")
+                val screenH = Regex("(\\d+)x(\\d+)").findAll(sizeLine).lastOrNull()?.groupValues?.get(2)?.toInt() ?: 0
+                android.util.Log.i("MoodGridShots", "small screen: ${sizeLine.trim().replace("\n", " | ")} height=$screenH")
+                shot("08-sheet-small")
+
+                assertTrue("the release notes sheet did not open on the small screen", boundsOfText(changelog) != null)
+                val close = boundsOfDesc(ctx.getString(R.string.dismiss))
+                val update = boundsOfText(ctx.getString(R.string.update))
+                val later = boundsOfText(ctx.getString(R.string.o_update_later))
+                val skip = boundsOfText(ctx.getString(R.string.o_update_skip))
+                android.util.Log.i("MoodGridShots", "bounds close=$close update=$update later=$later skip=$skip screen=$screenH")
+                assertTrue("the sheet has no close control in its header: $close", close != null)
+                assertTrue("the close control is off screen: $close, screen height $screenH", close!!.top >= 0 && close.bottom <= screenH)
+                assertTrue("the Update button is not on screen: $update, screen height $screenH", update != null && update.bottom <= screenH)
+                assertTrue("Later is not on screen: $later, screen height $screenH", later != null && later.bottom <= screenH)
+                assertTrue("Skip is not on screen: $skip, screen height $screenH", skip != null && skip.bottom <= screenH)
+
+                assertTrue("the sheet did not close from its own close control", clickByDesc(listOf(ctx.getString(R.string.dismiss))))
+                var gone = false
+                for (i in 0 until 12) { Thread.sleep(500); if (boundsOfText(changelog) == null) { gone = true; break } }
+                assertTrue("the sheet is still up after closing it", gone)
+                shot("09-home-after-close-small")
+            }
+        } finally {
+            shell("wm size reset")
+            shell("wm density reset")
         }
     }
 }
