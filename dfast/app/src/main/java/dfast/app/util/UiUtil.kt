@@ -2927,8 +2927,9 @@ object UiUtil {
         val updateDialog = MaterialAlertDialogBuilder(context)
             .setView(content)
             .setCancelable(true)
-            .setCanceledOnTouchOutside(true)
         val view = updateDialog.show()
+        // a tap outside closes it as well; setCancelable above is what makes BACK work
+        view.setCanceledOnTouchOutside(true)
         // The window is bounded before the sheet is laid out: the notes take the height the header and footer leave,
         // so the footer is on screen by construction. A height set on a child after it shows is what lost to the
         // measure pass before.
