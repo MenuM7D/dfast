@@ -384,7 +384,10 @@ object YtAccountApi {
                         for (i in 0 until items.length()) {
                             val b = items.optJSONObject(i)?.optJSONObject("musicNavigationButtonRenderer") ?: continue
                             val label = txt(b.optJSONObject("buttonText"))
+                            // the moods grid puts the endpoint under clickCommand; the Explore grid puts it on the
+                            // button itself, so both shapes are read here
                             val be = b.optJSONObject("clickCommand")?.optJSONObject("browseEndpoint")
+                                ?: b.optJSONObject("browseEndpoint")
                             val bid = be?.optString("browseId").orEmpty()
                             if (label.isNotEmpty() && bid.isNotEmpty()) buttons.add(MButton(label, bid, be?.optString("params").orEmpty()))
                         }

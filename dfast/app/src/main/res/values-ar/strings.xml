@@ -767,6 +767,7 @@
     <string name="o_use_browser_cookies">استخدام كوكيز المتصفح بدلاً من ذلك</string>
     <string name="o_shelf_history">من سجل مشاهدتك</string>
     <string name="o_tab_search">بحث</string>
+    <string name="o_music_explore">استكشاف</string>
     <string name="o_tab_music">الموسيقى</string>
     <string name="o_charts">قوائم الأكثر رواجًا</string>
     <string name="o_sc_feed_off">خلاصة SoundCloud غير متاحة الآن. الصق رابط مقطع في شريط البحث لتنزيله.</string>

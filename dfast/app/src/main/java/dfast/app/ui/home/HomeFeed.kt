@@ -335,6 +335,14 @@ object HomeFeed {
             chipRow.removeAllViews()
             if (chips.isEmpty()) { chipScroll.visibility = View.GONE; return }
             chipScroll.visibility = View.VISIBLE
+            // the site's own entry to moods and genres: Explore, one tap in, at the head of the row
+            chipRow.addView(TextView(ctx).apply {
+                text = ctx.getString(R.string.o_music_explore); textSize = 13f
+                setPadding((14 * d).toInt(), (7 * d).toInt(), (14 * d).toInt(), (7 * d).toInt())
+                setTextColor(OrbitColors.ink(ctx))
+                background = GradientDrawable().apply { cornerRadius = 1000f; setColor(OrbitColors.glass2(ctx)) }
+                setOnClickListener { openPage("", "FEmusic_explore") }
+            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * d).toInt() })
             chipRow.addView(dfast.app.util.OIcons.view(ctx, R.drawable.ic_o_sync, 20, OrbitColors.inkSoft(ctx), 8) { mCache.clear(); load(selected, currentBrowse) })
             chips.forEach { c ->
                 val on = c.params == selected
