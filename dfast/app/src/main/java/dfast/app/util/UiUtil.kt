@@ -2921,8 +2921,19 @@ object UiUtil {
         val skippedVersions = preferences.getString("skip_updates", "")?.split(",")?.distinct()?.toMutableList() ?: mutableListOf()
 
         val content = android.view.LayoutInflater.from(context).inflate(R.layout.dialog_app_update, null)
-        val updateDialog = MaterialAlertDialogBuilder(context).setView(content).setCancelable(false)
+        // The sheet had no reachable exit: its footer sat below the fold and it was not cancelable, so BACK did
+        // nothing. It is cancelable now and the header carries its own close control, so the way out never depends on
+        // the footer being on screen.
+        val updateDialog = MaterialAlertDialogBuilder(context)
+            .setView(content)
+            .setCancelable(true)
+            .setCanceledOnTouchOutside(true)
         val view = updateDialog.show()
+        // The window is bounded before the sheet is laid out: the notes take the height the header and footer leave,
+        // so the footer is on screen by construction. A height set on a child after it shows is what lost to the
+        // measure pass before.
+        val screenHeight = context.resources.displayMetrics.heightPixels
+        view.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, (screenHeight * 0.88f).toInt())
         val apkSize = v.assets.firstOrNull { it.name.contains(android.os.Build.SUPPORTED_ABIS[0]) && !it.name.contains("foss") && !it.name.contains("izzy") }?.size ?: 0L
         content.findViewById<TextView>(R.id.update_version).text = v.tag_name
         content.findViewById<TextView>(R.id.update_sub).text = context.getString(R.string.update_available) + if (apkSize > 0) "  -  " + FileUtil.convertFileSize(context, apkSize) else ""
@@ -2939,12 +2950,11 @@ object UiUtil {
         }).build()
         mw.setMarkdown(textView, ReleaseNotes.pick(v.body, java.util.Locale.getDefault().toLanguageTag()))
 
-        val scroll = content.findViewById<android.view.View>(R.id.update_scroll)
-        val maxH = (260 * context.resources.displayMetrics.density).toInt()
-        scroll.post { if (scroll.height > maxH) { scroll.layoutParams.height = maxH; scroll.requestLayout() } }
         positiveButton = content.findViewById(R.id.update_now)
         negativeButton = content.findViewById(R.id.update_later)
         neutralButton = content.findViewById(R.id.update_skip)
+        val closeButton = content.findViewById<View>(R.id.update_close)
+        closeButton?.setOnClickListener { tmpDownloadJob?.cancel(); view.dismiss() }
         negativeButton?.setOnClickListener { tmpDownloadJob?.cancel(); view.dismiss() }
         neutralButton?.setOnClickListener {
             tmpDownloadJob?.cancel()
@@ -2956,6 +2966,10 @@ object UiUtil {
         positiveButton?.setOnClickListener {
             positiveButton.isEnabled = false
             positiveButton.text = "0%"
+            // a download in progress must not be dropped by a stray tap outside the sheet or on its close control
+            view.setCancelable(false)
+            view.setCanceledOnTouchOutside(false)
+            closeButton?.isVisible = false
 
             val lifecycleScope = lifecycleOwner.lifecycleScope
 
