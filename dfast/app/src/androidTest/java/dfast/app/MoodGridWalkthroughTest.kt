@@ -28,8 +28,13 @@ class MoodGridWalkthroughTest {
 
     private fun shot(name: String) {
         val bmp: Bitmap = instrumentation.uiAutomation.takeScreenshot()
-        FileOutputStream(File(dir, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val out = File(dir, "$name.png")
+        FileOutputStream(out).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bmp.recycle()
+        // a screenshot that never reached the disk is worse than no screenshot: it makes a silent pass look like
+        // evidence, so the file's own existence is asserted here
+        assertTrue("the screenshot $name was not written to ${dir.absolutePath}", out.length() > 1000)
+        android.util.Log.i("MoodGridShots", "wrote ${out.absolutePath} ${out.length()} bytes")
     }
 
     private fun waitFor(text: String, seconds: Int = 25) {
