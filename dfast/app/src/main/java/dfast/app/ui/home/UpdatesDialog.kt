@@ -40,13 +40,30 @@ class UpdatesDialog : DialogFragment() {
         updateSummary(ViewModelProvider(requireActivity())[ResultViewModel::class.java].availableUpdates.value.size)
         val view = LayoutInflater.from(requireContext()).inflate(R.layout.updates_dialog, null)
         setupList(view)
-        return MaterialAlertDialogBuilder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setCustomTitle(titleView)
             .setView(view)
             .setPositiveButton(R.string.dismiss) { _, _ ->
                 ViewModelProvider(requireActivity())[ResultViewModel::class.java].dismissAllUpdates()
             }
             .create()
+        // The list is as long as the updates are, and with wrap_content the dialog grew past the bottom of the screen:
+        // its own Dismiss button ended up below the fold and the changelog was cut mid-sentence. A height that is a
+        // share of the screen keeps the title, the scrolling list and the button all on screen at any font size, and
+        // the list scrolls inside that height instead of pushing the dialog out of the window.
+        dialog.setOnShowListener {
+            val dm = resources.displayMetrics
+            val maxHeight = (dm.heightPixels * 0.82f).toInt()
+            dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            dialog.window?.decorView?.post {
+                val w = dialog.window ?: return@post
+                val current = w.decorView.height
+                if (current > maxHeight) {
+                    w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, maxHeight)
+                }
+            }
+        }
+        return dialog
     }
 
     private var summary: TextView? = null
