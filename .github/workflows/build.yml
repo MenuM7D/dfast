@@ -524,7 +524,22 @@ jobs:
           arch: ${{ matrix.arch }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; st=$?
+            adb pull /sdcard/Android/data/dfast.app/files/shots "$RUNNER_TEMP/shots" || true
+            exit $st
+
+      - name: Publish the walkthrough screenshots on a scratch branch
+        if: always()
+        run: |
+          if [ ! -d "$RUNNER_TEMP/shots" ]; then echo "no screenshots were pulled"; exit 0; fi
+          mkdir -p ci-shots && cp "$RUNNER_TEMP"/shots/*.png ci-shots/ 2>/dev/null || true
+          ls ci-shots | head -20
+          git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"
+          git checkout -q -B shots/mood-grid-api${{ matrix.api }}
+          git add -f ci-shots
+          git commit -q -m "ci shots for API ${{ matrix.api }}" || exit 0
+          git push -q -f origin shots/mood-grid-api${{ matrix.api }}
 
       - name: Instrumentation results in the run summary
         if: always()
