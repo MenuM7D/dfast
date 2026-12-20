@@ -51,6 +51,20 @@ class UpdatesDialog : DialogFragment() {
 
     private var summary: TextView? = null
 
+    /**
+     * The changelog is as long as the release notes are, and with wrap_content the dialog grew past the bottom of the
+     * screen: its own Dismiss button sat below the fold and the notes were cut mid-sentence. The list is capped here,
+     * when the dialog is actually shown and its view is attached, because a height set before that is overwritten by
+     * the dialog's own layout pass - which is what happened to the two earlier attempts at this.
+     */
+    override fun onStart() {
+        super.onStart()
+        val list = dialog?.findViewById<RecyclerView>(R.id.updates_recycler) ?: return
+        val cap = (resources.displayMetrics.heightPixels * 0.5f).toInt()
+        list.layoutParams = list.layoutParams.also { it.height = cap }
+        list.requestLayout()
+    }
+
     private fun updateSummary(count: Int) {
         summary?.text = getString(R.string.updates_available_total, count)
     }
@@ -69,15 +83,7 @@ class UpdatesDialog : DialogFragment() {
         view.findViewById<RecyclerView>(R.id.updates_recycler).apply {
             layoutManager = LinearLayoutManager(context)
             this.adapter = adapter
-            // The list is as long as the updates are. With wrap_content the dialog grew past the bottom of the screen,
-            // which pushed its own Dismiss button below the fold and cut the changelog mid-sentence. Capping the list
-            // at a share of the screen keeps the title, the list and the button on screen at any font size, and the
-            // list scrolls inside that height instead of pushing the dialog out of the window.
-            layoutParams = (layoutParams ?: ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            )).apply {
-                height = (resources.displayMetrics.heightPixels * 0.5f).toInt()
-            }
+
         }
 
         lifecycleScope.launch {
