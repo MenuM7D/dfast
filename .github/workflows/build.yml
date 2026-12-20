@@ -552,7 +552,7 @@ jobs:
         run: |
           if [ ! -d "$RUNNER_TEMP/shots" ]; then echo "::error::no screenshots were pulled from the device"; exit 0; fi
           mkdir -p ci-shots
-          python3 dfast/tools/ci-shots-decode.py "$RUNNER_TEMP/shots.log" ci-shots || echo "::error::the shot decode failed"
+          python3 tools/ci-shots-decode.py "$RUNNER_TEMP/shots.log" ci-shots || echo "::error::the shot decode failed"
           echo "::notice::shots ready: $(ls ci-shots 2>/dev/null | tr '\n' ' ')"
           if [ -z "$(ls -A ci-shots 2>/dev/null)" ]; then echo "::error::the shots directory came back empty"; exit 0; fi
           git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"
