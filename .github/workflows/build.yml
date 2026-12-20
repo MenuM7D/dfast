@@ -527,17 +527,18 @@ jobs:
           script: |
             cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; st=$?
             echo "::notice::device shots: $(adb shell ls /sdcard/dfast-shots 2>&1 | tr '\n' ' ')"
-            adb pull /sdcard/dfast-shots "$RUNNER_TEMP/shots" || true
-            if [ ! -d "$RUNNER_TEMP/shots" ]; then adb pull /sdcard/Android/data/dfast.app/files/shots "$RUNNER_TEMP/shots" || true; fi
+            mkdir -p "$RUNNER_TEMP/shots"
+            adb pull /sdcard/dfast-shots/ "$RUNNER_TEMP/shots/" || true
+            echo "::notice::pulled: $(ls "$RUNNER_TEMP/shots" 2>/dev/null | tr '\n' ' ')"
             exit $st
 
       - name: Publish the walkthrough screenshots on a scratch branch
         if: always()
         run: |
           if [ ! -d "$RUNNER_TEMP/shots" ]; then echo "::error::no screenshots were pulled from the device"; exit 0; fi
-          mkdir -p ci-shots && cp "$RUNNER_TEMP"/shots/*.png ci-shots/ 2>/dev/null || true
-          for f in ci-shots/*.png; do echo "::notice::shot $f"; done
-          if [ ! -e ci-shots/01-home.png ]; then echo "::error::the shots directory came back empty"; exit 0; fi
+          mkdir -p ci-shots && find "$RUNNER_TEMP/shots" -name '*.png' -exec cp {} ci-shots/ \; 2>/dev/null || true
+          echo "::notice::shots ready: $(ls ci-shots 2>/dev/null | tr '\n' ' ')"
+          if [ -z "$(ls -A ci-shots 2>/dev/null)" ]; then echo "::error::the shots directory came back empty"; exit 0; fi
           git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"
           git checkout -q -B shots/mood-grid-api${{ matrix.api }}
           git add -f ci-shots
