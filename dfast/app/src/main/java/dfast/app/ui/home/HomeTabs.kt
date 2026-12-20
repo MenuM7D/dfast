@@ -224,6 +224,9 @@ object HomeTabs {
                 if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) pressSpring(v)
                 false
             }
+            // only the open tab shows its word, so the other tabs are a mark on its own: without this a screen reader
+            // (and a test) has nothing to name them by
+            pill.contentDescription = label
             pills[k] = Triple(pill, mark, tv)
             strip.addView(pill, LinearLayout.LayoutParams(-2, (34 * d).toInt()).apply { marginEnd = (8 * d).toInt() })
         }
