@@ -254,6 +254,9 @@ object StreamResolver {
         }
         StartupTrace.mark("resolve-start")
         val app = ctx.applicationContext
+        val scope = CoroutineScope(Dispatchers.IO) // detached: a slow NewPipe call can be abandoned without blocking us
+        var urls: List<String> = emptyList()
+        var via = ""
         // The site's own player call, first and on its own: one request that answers with the audio streams
         // themselves - the shape SoundCloud's path has. A candidate is proven before it is used, and a refusal moves
         // to the next candidate from this same answer, never to a new extraction.
@@ -273,9 +276,6 @@ object StreamResolver {
                 }
             }
         }
-        val scope = CoroutineScope(Dispatchers.IO) // detached: a slow NewPipe call can be abandoned without blocking us
-        var urls: List<String> = emptyList()
-        var via = ""
         var triedYtdlp = false
         /** set when NewPipe itself came back empty or threw, never when it was merely slower than the race */
         val npFailed = java.util.concurrent.atomic.AtomicBoolean(false)
