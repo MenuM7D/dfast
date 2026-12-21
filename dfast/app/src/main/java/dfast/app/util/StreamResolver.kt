@@ -247,6 +247,13 @@ object StreamResolver {
                 // the first open of a song failed, closing it and opening it again played it). A refusal drops the
                 // entry and falls through to a fresh resolve; the verdict is read, not logged.
                 if (!needsVerify(age)) { StartupTrace.mark("resolve-end", "cache"); return it.urls }
+                // SoundCloud keeps exactly the path it has today: its stored link is re-proved in the background and
+                // the play never waits for the answer, so nothing on that platform can get slower from this change.
+                if (Services.isSoundCloud(url)) {
+                    probeLater(it.urls)
+                    StartupTrace.mark("resolve-end", "cache")
+                    return it.urls
+                }
                 val verdict = withTimeoutOrNull(GATE_MS) { probe(it.urls) } ?: PROBE_UNKNOWN
                 if (verdict != PROBE_BAD) { StartupTrace.mark("resolve-end", "cache"); return it.urls }
                 cache.remove(k)
