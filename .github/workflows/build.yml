@@ -532,6 +532,9 @@ jobs:
               grep -nE "^> Task .*FAILED|^Execution failed for task" "$RUNNER_TEMP/androidtest.log" | head -5 || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+            # the log itself answers 403 to anyone without a token, so the compile errors also go out as annotations
+            grep -nE "^e: |^error:|FAILURE:|Could not|OutOfMemory|Unresolved" "$RUNNER_TEMP/androidtest.log" | head -8 | sed 's/^/::error::/' || true
+            tail -12 "$RUNNER_TEMP/androidtest.log" | sed 's/^/::error::compile-tail: /' || true
             exit $status
           fi
 
