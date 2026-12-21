@@ -93,9 +93,9 @@ class SearchPlatformSwitchTest {
 
     private fun label(value: String): String = dfast.app.ui.common.PlatformIndicator.label(ctx, value)
 
-    private fun probe(from: String, toValue: String, prefix: String) {
+    private fun probe(from: String, toValue: String, prefix: String, query: String = "test") {
         runCatching {
-            val intent = dfast.app.ui.play.SearchResultsActivity.intent(ctx, "test", from)
+            val intent = dfast.app.ui.play.SearchResultsActivity.intent(ctx, query, from)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             ctx.startActivity(intent)
         }.onFailure { android.util.Log.w("MoodGridShots", "could not open results for $from: ${it.message}") }
@@ -122,5 +122,7 @@ class SearchPlatformSwitchTest {
         // the two directions he described: a Music search switched to SoundCloud, and the reverse
         probe("ytsearchmusic", "scsearch", "s10-music-to-soundcloud")
         probe("scsearch", "ytsearchmusic", "s11-soundcloud-to-music")
+        // a pasted SoundCloud link must still reset: a link belongs to its own service and is never re-searched as words
+        probe("scsearch", "ytsearchmusic", "s12-pasted-link", query = "https://soundcloud.com/officialchill/cafecito-chill")
     }
 }

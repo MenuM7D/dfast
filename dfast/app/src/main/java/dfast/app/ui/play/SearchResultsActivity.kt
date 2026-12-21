@@ -509,28 +509,42 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     private fun showEngineMenu() {
         PlatformIndicator.showMenu(engineIndicator, engine) { v ->
             if (v == engine) { PlatformIndicator.refresh(engineIndicator, v); return@showMenu }
+            // What he typed, and whether it is words or a link. A link belongs to its own service: a SoundCloud link
+            // must never be re-searched as words on Music. Words belong to him: they are the one thing that crosses.
+            val typed = queryBox.text?.toString()?.trim().orEmpty()
+            val link = typed.isNotEmpty() &&
+                (typed.startsWith("http") || android.util.Patterns.WEB_URL.matcher(typed).matches())
             engine = v
             musicSource = v == "ytsearchmusic" || v == "scsearch"
             audioOrigin = musicSource
-            // The tab owns the page from the moment it changes. Before this, the old service's query and chip were
-            // carried over and re-run on the new service: a SoundCloud word search reappeared as a Music search, and a
-            // pasted SoundCloud link drawn through the Music artists chip left a blank page with the old chips under it.
+            // The tab owns the page from the moment it changes: no row, stream, chip or card of the old service is
+            // carried over, which is what stopped a SoundCloud word search reappearing as a Music search and a pasted
+            // SoundCloud link drawing through the Music artists chip. Only the typed words travel.
             chip = "all"
-            query = ""
             pastedLink = false
             musicCard = null
             lastItems = emptyList(); lastStreams = emptyList()
             job++ // an answer still in flight for the old service must not render into the new tab
-            queryBox.setText("")
             PreferenceManager.getDefaultSharedPreferences(this).edit().putString("search_engine", v).apply()
             PlatformIndicator.refresh(engineIndicator, v)
             buildChips()
-            // the new tab's own idle state: its chips, an empty field and the hint, no rows from the old service
-            list.removeAllViews()
-            list.addView(TextView(this).apply {
-                text = getString(R.string.search_hint); textSize = 14f; gravity = Gravity.CENTER
-                setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity)); setPadding(0, dp(40), 0, 0)
-            })
+            if (typed.isEmpty() || link) {
+                // nothing to search, or a link that is not this platform's: the new tab's own idle state, its chips,
+                // an empty field and the hint, exactly as before
+                query = ""
+                queryBox.setText("")
+                list.removeAllViews()
+                list.addView(TextView(this).apply {
+                    text = getString(R.string.search_hint); textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(OrbitColors.inkSoft(this@SearchResultsActivity)); setPadding(0, dp(40), 0, 0)
+                })
+            } else {
+                // the same words, searched again on the platform he just chose
+                query = typed
+                queryBox.setText(typed)
+                queryBox.setSelection(typed.length)
+                load()
+            }
         }
     }
 
