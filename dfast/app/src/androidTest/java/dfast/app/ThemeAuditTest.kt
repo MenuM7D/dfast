@@ -83,6 +83,10 @@ class ThemeAuditTest {
         }
         screen("$tag-11-library") { Intent(ctx, dfast.app.ui.play.LibraryHubActivity::class.java) }
         screen("$tag-12-settings") { Intent(ctx, dfast.app.ui.more.settings.SettingsActivity::class.java) }
+        screen("$tag-12b-settings-end") { Intent(ctx, dfast.app.ui.more.settings.SettingsActivity::class.java) }.also { }
+        screen("$tag-06b-search-results-end") {
+            Intent(ctx, dfast.app.ui.play.SearchResultsActivity::class.java).putExtra("query", "lofi").putExtra("engine", "scsearch")
+        }
         screen("$tag-13-sites") { Intent(ctx, dfast.app.ui.play.SitesActivity::class.java) }
 
         android.util.Log.i("ThemeAudit", "audit $tag finished, shots: " + dir.list()?.sorted()?.joinToString(" "))
@@ -103,6 +107,19 @@ class ThemeAuditTest {
             ActivityScenario.launch<android.app.Activity>(Intent(ctx, cls)).use { sc ->
                 body(sc) { ms -> Thread.sleep(ms) }
             }
+        }
+    }
+
+
+    /** swipes up a few times so the end of a list is what the picture shows */
+    private fun scrollToEnd(times: Int = 4) {
+        repeat(times) {
+            runCatching {
+                val pfd = inst.uiAutomation.executeShellCommand("input swipe 360 1100 360 400 220; echo s")
+                java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes() }
+                pfd.close()
+            }
+            Thread.sleep(600)
         }
     }
 
