@@ -89,7 +89,7 @@ class ThemeAuditTest {
     }
 
     /** launches one activity, waits for it to settle, and photographs it; a screen that will not open is named */
-    private fun screen(name: String, intent: () -> Intent, wait: Long = 12000) {
+    private fun screen(name: String, wait: Long = 12000, intent: () -> Intent) {
         step(name) {
             ActivityScenario.launch<android.app.Activity>(intent()).use {
                 Thread.sleep(wait)
