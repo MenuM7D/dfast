@@ -44,11 +44,13 @@ class ThemeAuditTest {
         scenario(MainActivity::class.java) { it, s ->
             dismissOverlays(s)
             s(5000)
-            shot("$tag-01-home-search")
-            for ((i, tab) in listOf("yt", "music", "sc").withIndex()) {
-                step("tab-$tab") { inst.runOnMainSync { dfast.app.ui.home.HomeTabs.select(tab) } }
+            shot("$tag-01-home-open")
+            // the tab strip is tapped the way a person taps it: on the tab's own node, by its name, because
+            // selecting the tab in code does not move the strip and the picture then shows the old tab
+            for ((i, label) in listOf("Search", "YouTube", "Music", "SoundCloud").withIndex()) {
+                step("tab-$label") { tapTab(label) }
                 s(9000)
-                shot("$tag-0${i + 2}-home-$tab")
+                shot("$tag-0${i + 2}-home-${label.lowercase()}")
             }
         }
 
@@ -138,6 +140,28 @@ class ThemeAuditTest {
         s(1000)
     }
 
+    /** taps a home tab by its own name, whether the strip shows it as a word or names it in its description */
+    private fun tapTab(label: String): Boolean {
+        val byDesc = clickByDesc(listOf(label))
+        if (byDesc) return true
+        return clickAny(listOf(label))
+    }
+
+    private fun clickByDesc(wanted: List<String>): Boolean {
+        var clicked = false
+        fun walk(n: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (n == null || clicked) return
+            val d = n.contentDescription?.toString()?.trim().orEmpty()
+            if (d in wanted) {
+                clicked = n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+                if (clicked) return
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(inst.uiAutomation.rootInActiveWindow)
+        return clicked
+    }
+
     private fun dismissSystemDialog(): Boolean {
         val wanted = setOf("ALLOW", "Allow", "السماح", "سماح")
         var clicked = false
@@ -189,11 +213,11 @@ class ThemeAuditTest {
 
     /** the picture also travels on logcat, wide enough to read a label and its contrast, split into whole lines */
     private fun post(name: String, src: Bitmap) {
-        val width = 720
+        val width = 600
         val height = (src.height * width / src.width).coerceAtLeast(1)
         val small = Bitmap.createScaledBitmap(src, width, height, true)
         val bos = java.io.ByteArrayOutputStream()
-        small.compress(Bitmap.CompressFormat.JPEG, 60, bos)
+        small.compress(Bitmap.CompressFormat.JPEG, 50, bos)
         small.recycle()
         val b64 = android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
         var i = 0
