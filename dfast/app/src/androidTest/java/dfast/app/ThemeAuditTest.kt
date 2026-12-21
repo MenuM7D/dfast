@@ -83,8 +83,8 @@ class ThemeAuditTest {
         }
         screen("$tag-11-library") { Intent(ctx, dfast.app.ui.play.LibraryHubActivity::class.java) }
         screen("$tag-12-settings") { Intent(ctx, dfast.app.ui.more.settings.SettingsActivity::class.java) }
-        screen("$tag-12b-settings-end") { Intent(ctx, dfast.app.ui.more.settings.SettingsActivity::class.java) }.also { }
-        screen("$tag-06b-search-results-end") {
+        screen("$tag-12b-settings-end", scroll = true) { Intent(ctx, dfast.app.ui.more.settings.SettingsActivity::class.java) }
+        screen("$tag-06b-search-results-end", scroll = true) {
             Intent(ctx, dfast.app.ui.play.SearchResultsActivity::class.java).putExtra("query", "lofi").putExtra("engine", "scsearch")
         }
         screen("$tag-13-sites") { Intent(ctx, dfast.app.ui.play.SitesActivity::class.java) }
@@ -93,10 +93,11 @@ class ThemeAuditTest {
     }
 
     /** launches one activity, waits for it to settle, and photographs it; a screen that will not open is named */
-    private fun screen(name: String, wait: Long = 12000, intent: () -> Intent) {
+    private fun screen(name: String, wait: Long = 12000, scroll: Boolean = false, intent: () -> Intent) {
         step(name) {
             ActivityScenario.launch<android.app.Activity>(intent()).use {
                 Thread.sleep(wait)
+                if (scroll) { scrollToEnd(); Thread.sleep(1200) }
                 shot(name)
             }
         }
