@@ -25,6 +25,8 @@ import dfast.app.util.Extensions.loadThumbnail
 class MiniPlayer(private val activity: Activity) {
     companion object {
         private val live = java.util.WeakHashMap<Activity, MiniPlayer>()
+        /** screens whose scroll containers already got the bubble's room, so a second bubble cannot pad twice */
+        private val insetDone = java.util.WeakHashMap<View, Boolean>()
 
         /**
          * The bubble rests with half of itself off the screen edge by design. A full-screen surface, the search
@@ -120,6 +122,7 @@ class MiniPlayer(private val activity: Activity) {
             elevation = 10 * d; visibility = View.GONE; setImageResource(R.drawable.ic_music)
         }
         host.addView(bubble, FrameLayout.LayoutParams(dp(56), dp(56)))
+        insetScrollers()
         bubbleSpin.apply { isIndeterminate = true; visibility = View.GONE; elevation = 11 * d; isClickable = false; indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.WHITE) }
         host.addView(bubbleSpin, FrameLayout.LayoutParams(dp(56), dp(56)))
 
@@ -331,6 +334,33 @@ class MiniPlayer(private val activity: Activity) {
         PlayQueue.stateListeners.add(stateListener)
         (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.addObserver(startObserver)
         attach()
+    }
+
+
+    /** A floating bubble over a list hides whatever scrolls under it, wherever the list is scrolled. So every scroll
+     *  container in this screen gets bottom room equal to the bubble's footprint: the last row then ends above it and
+     *  its own controls stay reachable. A list too short to scroll simply carries the padding and shows nothing. */
+    private fun insetScrollers() {
+        val room = dp(120)
+        fun inset(v: View) {
+            if (insetDone[v] == true) return
+            insetDone[v] = true
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, v.paddingBottom + room)
+            when (v) {
+                is android.widget.ScrollView -> v.clipToPadding = false
+                is androidx.core.widget.NestedScrollView -> v.clipToPadding = false
+                is androidx.recyclerview.widget.RecyclerView -> v.clipToPadding = false
+            }
+        }
+        fun walk(v: View) {
+            when (v) {
+                is androidx.recyclerview.widget.RecyclerView -> inset(v)
+                is android.widget.ScrollView -> inset(v)
+                is androidx.core.widget.NestedScrollView -> inset(v)
+            }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(host)
     }
 
     private fun attach() {
