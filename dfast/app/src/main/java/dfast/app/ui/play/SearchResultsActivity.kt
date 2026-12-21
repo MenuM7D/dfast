@@ -1011,7 +1011,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
     /** Tap feedback: the arrow turns into a violet check for a moment, with a light haptic tick. */
     private fun dlButton(url: String, ref: MediaRef? = null): View {
         lateinit var b: android.widget.ImageView
-        b = dfast.app.util.OIcons.view(this, R.drawable.ic_o_download, 22, OrbitColors.ink(this), 8) {
+        b = dfast.app.util.OIcons.view(this, R.drawable.ic_o_download, 22, OrbitColors.ink(this), 4) {
             b.setImageResource(R.drawable.ic_o_check); b.setColorFilter(OrbitColors.accentText(this))
             b.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
             sendToDownload(url, ref)
@@ -1020,11 +1020,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         return b
     }
 
-    private fun headBtn(ref: MediaRef) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_headphones, 22, OrbitColors.ink(this), 8) {
+    private fun headBtn(ref: MediaRef) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_headphones, 22, OrbitColors.ink(this), 4) {
         dfast.app.util.PlayQueue.playNow(this@SearchResultsActivity, ref)
     }
 
-    private fun moreBtn(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_more, 22, OrbitColors.inkSoft(this), 8) { rowMenu(ref, url, onPlayAll) }
+    private fun moreBtn(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null) = dfast.app.util.OIcons.view(this, R.drawable.ic_o_more, 22, OrbitColors.inkSoft(this), 4) { rowMenu(ref, url, onPlayAll) }
 
     private fun rowMenu(ref: MediaRef, url: String, onPlayAll: (() -> Unit)? = null, onArtist: (() -> Unit)? = null) =
         dfast.app.util.PlayQueue.menu(this, ref, { sendToDownload(url, ref) }, onPlayAll, onArtist)
@@ -1042,7 +1042,7 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         }
         // the shape the service sent: a music video is 16:9 and must not be letterboxed into a square
         val wide = !musicSource || dfast.app.util.UrlIds.of(s.url) in wideVideos
-        val tw = if (wide) 112 else 64
+        val tw = if (wide) 96 else 64
         val th = if (wide) 63 else 64
         box.addView(image(queue[i].thumb, tw, th, false), FrameLayout.LayoutParams(dp(tw), dp(th)))
         val d = fmtDur(s.duration)
@@ -1062,7 +1062,11 @@ class SearchResultsActivity : AppCompatActivity(), dfast.app.ui.adapter.SearchSu
         val author = queue[i].author
         val countText = if (s.viewCount > 0 && !dfast.app.util.MusicSearch.carriesCount(author)) getString(R.string.o_views_fmt, compact(s.viewCount)) else ""
         val sub = listOf(if (noAuthor) "" else author, countText).filter { it.isNotEmpty() }.joinToString("\u00A0\u00B7\u00A0")
-        row.addView(texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+        // the title gets the width the row has left, and it wraps at a word: the row used to leave it about 100dp
+        // on a 360dp screen, which broke words in half ("pers / onal qu / estions")
+        val titleCell = texts(s.name, sub, dfast.app.util.UrlIds.of(s.url).let { it.isNotEmpty() && it in downloadedIds }, blockStart = true)
+        titleCell.minimumWidth = dp(120)
+        row.addView(titleCell, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) })
         if (playlistUrl != null && selecting) {
             val ck = dfast.app.util.OIcons.view(this, R.drawable.ic_o_checkbox, 24, 0, 6)
             fun paint() { ck.setColorFilter(if (selected.contains(s.url)) OrbitColors.accentText(this) else (OrbitColors.inkSoft(this) and 0x00FFFFFF) or 0x55000000) }

@@ -220,7 +220,9 @@ class MiniPlayer(private val activity: Activity) {
     private fun idleX() = if (onLeft) -dp(28).toFloat() else (host.width - dp(28)).toFloat()
     private fun snap(animate: Boolean) {
         if (host.width == 0) { host.post { snap(animate) }; return }
-        if (bubbleY < 0) bubbleY = host.height - dp(190).toFloat()
+        // the bubble rests just above the bottom edge instead of 190dp up, where it sat over list rows and covered
+        // their own controls (the row menu, a chevron, a settings row). It still rests half off the edge and still drags.
+        if (bubbleY < 0) bubbleY = host.height - dp(96).toFloat()
         val tx = if (expanded) (if (onLeft) dp(8).toFloat() else (host.width - dp(64)).toFloat()) else idleX()
         if (animate) { bubble.animate().x(tx).y(bubbleY).setDuration(180).start(); bubbleSpin.animate().x(tx).y(bubbleY).setDuration(180).start() } else { bubble.x = tx; bubble.y = bubbleY; bubbleSpin.x = tx; bubbleSpin.y = bubbleY }
         bubble.alpha = if (expanded) 1f else 0.92f

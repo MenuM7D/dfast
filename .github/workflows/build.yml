@@ -468,9 +468,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # theme-audit branch only: the API 24 x86 image never produced a result on these runners, and this branch
+        # exists to photograph screens, so it runs the one lane that works. The app branches keep both.
         include:
-          - api: 24
-            arch: x86
           - api: 29
             arch: x86_64
     defaults:
@@ -513,6 +513,8 @@ jobs:
               grep -nE "^> Task .*FAILED|^Execution failed for task" "$RUNNER_TEMP/androidtest.log" | head -5 || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+            grep -nE "^e: |^error:|FAILURE:|Could not|OutOfMemory|Unresolved" "$RUNNER_TEMP/androidtest.log" | head -8 | sed 's/^/::error::/' || true
+            tail -12 "$RUNNER_TEMP/androidtest.log" | sed 's/^/::error::compile-tail: /' || true
             exit $status
           fi
 
@@ -524,7 +526,32 @@ jobs:
           arch: ${{ matrix.arch }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            adb logcat -G 16M || true
+            cd dfast && ./gradlew connectedGithubDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dfast.app.ThemeAuditTest --no-daemon --stacktrace; st=$?
+            adb logcat -d -s MoodGridShot:I > "$RUNNER_TEMP/theme.log" || true
+            adb logcat -d -s ThemeAudit:W > "$RUNNER_TEMP/theme-steps.log" || true
+            mkdir -p "$RUNNER_TEMP/shots"
+            for n in $(adb shell ls /sdcard/dfast-shots 2>/dev/null | tr -d '\r'); do
+              adb pull "/sdcard/dfast-shots/$n" "$RUNNER_TEMP/shots/$n" >/dev/null 2>&1 || true
+            done
+            echo "::notice::pulled: $(ls "$RUNNER_TEMP/shots" 2>/dev/null | tr '\n' ' ')"
+            echo "::notice::shot lines: $(grep -c MoodGridShot "$RUNNER_TEMP/theme.log" 2>/dev/null || echo 0)"
+            exit $st
+
+      - name: Commit the theme audit pictures onto this branch
+        if: always()
+        run: |
+          mkdir -p audit-shots
+          python3 tools/ci-shots-decode.py "$RUNNER_TEMP/theme.log" audit-shots || echo "::error::the shot decode failed"
+          cp "$RUNNER_TEMP/shots"/*.png audit-shots/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/theme-steps.log" audit-shots/steps.log 2>/dev/null || true
+          ls -l audit-shots | head -40
+          if [ -z "$(ls -A audit-shots 2>/dev/null)" ]; then echo "::error::no pictures were produced"; exit 0; fi
+          git config user.name "ci-shots"; git config user.email "ci-shots@users.noreply.github.com"
+          git add -f audit-shots
+          git commit -q -m "audit: theme pictures for API ${{ matrix.api }} [skip ci]" || exit 0
+          git push origin HEAD:${{ github.ref_name }} 2>&1 | tail -3 || echo "::error::the pictures push failed"
 
       - name: Instrumentation results in the run summary
         if: always()
