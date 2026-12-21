@@ -359,6 +359,25 @@ jobs:
             echo "::error::No release APK was produced."
             exit 1
           fi
+          # Annotations are the only channel a reader without log access can see, so the failing test names and
+          # their first message line go there. Diagnostics only: nothing here changes what the tests assert.
+          python3 -c '
+          import sys, xml.etree.ElementTree as ET
+          for path in sys.argv[1:]:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception as exc:
+                  print("::error::could not read %s: %s" % (path, exc))
+                  continue
+              for case in root.iter("testcase"):
+                  bad = case.find("failure")
+                  if bad is None:
+                      bad = case.find("error")
+                  if bad is None:
+                      continue
+                  text = (bad.get("message") or bad.text or "").strip().replace("\n", " ")
+                  print("::error::FAILED %s.%s :: %s" % (case.get("classname"), case.get("name"), text[:220]))
+          ' $files || true
 
           for apk in "${apks[@]}"; do
             echo "== $apk"
