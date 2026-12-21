@@ -45,6 +45,10 @@ object StreamResolver {
      * path: with NewPipe answering inside [PATIENCE_MS] none of these runs.
      */
     private const val GRACE_MS = 700L
+    /** the budget for proving one candidate before it is handed to the player: a refused link answers in a few ms,
+     *  and a link that cannot answer inside this is not a link this path can prove, so it is used and the player's
+     *  own error stays the fallback */
+    private const val GATE_MS = 700L
     private const val PROBE_MS = 800L
     /** how much of the stream the probe asks for, and how much must actually arrive before the link counts as playable.
      *  A stall shows itself in the first few kilobytes; asking for a quarter of a megabyte only made the gate slow
@@ -238,16 +242,37 @@ object StreamResolver {
             // when yt-dlp produced it, so a NewPipe link that did not play is never served to it
             val age = SystemClock.elapsedRealtime() - it.at
             if (age < TTL_MS && (!skipNewPipe || it.via.startsWith("ytdlp"))) {
-                // a stored link is a promise, not a fact: past REVERIFY_MS it is asked for a byte before it is served.
-                // This is the exact link a prefetch stored minutes ago and nobody ever played (owner's report of
-                // 2026-12-18: the first open of a song failed, closing it and opening it again played it).
-                if (needsVerify(age)) probeLater(it.urls)
-                StartupTrace.mark("resolve-end", "cache")
-                return it.urls
+                // a stored link is a promise, not a fact: past REVERIFY_MS it is proven before it is served. This is
+                // the exact link a prefetch stored minutes ago and nobody ever played (owner's report of 2026-12-18:
+                // the first open of a song failed, closing it and opening it again played it). A refusal drops the
+                // entry and falls through to a fresh resolve; the verdict is read, not logged.
+                if (!needsVerify(age)) { StartupTrace.mark("resolve-end", "cache"); return it.urls }
+                val verdict = withTimeoutOrNull(GATE_MS) { probe(it.urls) } ?: PROBE_UNKNOWN
+                if (verdict != PROBE_BAD) { StartupTrace.mark("resolve-end", "cache"); return it.urls }
+                cache.remove(k)
             }
         }
         StartupTrace.mark("resolve-start")
         val app = ctx.applicationContext
+        // The site's own player call, first and on its own: one request that answers with the audio streams
+        // themselves - the shape SoundCloud's path has. A candidate is proven before it is used, and a refusal moves
+        // to the next candidate from this same answer, never to a new extraction.
+        if (audioOnly && !progressive && urls.isEmpty() && Services.newPipeServes(url)) {
+            val vid = url.getIDFromYoutubeURL()
+            if (!vid.isNullOrEmpty()) {
+                val candidates = runCatching {
+                    kotlinx.coroutines.withContext(Dispatchers.IO) { dfast.app.util.YtAccountApi.musicAudioCandidates(app, vid) }
+                }.getOrDefault(emptyList())
+                if (candidates.isNotEmpty()) StartupTrace.mark("music-player", "candidates=${candidates.size}")
+                for (candidate in candidates) {
+                    val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(candidate)) } ?: PROBE_UNKNOWN
+                    if (verdict == PROBE_BAD) continue // the same answer's next candidate
+                    // OK, or a probe that could not tell: losing the play to an inconclusive check is worse than
+                    // the check itself, so an unknown verdict is used
+                    urls = listOf(candidate); via = "musicplayer"; break
+                }
+            }
+        }
         val scope = CoroutineScope(Dispatchers.IO) // detached: a slow NewPipe call can be abandoned without blocking us
         var urls: List<String> = emptyList()
         var via = ""

@@ -491,6 +491,37 @@ object YtAccountApi {
         return MPage(ch.distinctBy { it.title }, out, parseMessage(r), parseButtonGrids(r))
     }
 
+    /**
+     * The site's own player answer for one song: the audio streams themselves, best first, from a single request -
+     * no page fetch, no signature transform and no format list. That is the shape SoundCloud's own path has, and it
+     * is what the player call inside the site's own page does. The caller proves a candidate before it plays it, and
+     * on a refusal takes the next one from this same answer instead of extracting again.
+     */
+    fun musicAudioCandidates(c: Context, videoId: String): List<String> {
+        if (videoId.isEmpty()) return emptyList()
+        val body = JSONObject().put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true)
+        val r = post(c, "player", body, host = "music.youtube.com", client = "WEB_REMIX",
+            ver = "1.20250120.01.00", needAuth = false) ?: return emptyList()
+        val status = r.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
+        if (status.isNotEmpty() && status != "OK") return emptyList()
+        val sd = r.optJSONObject("streamingData") ?: return emptyList()
+        val found = ArrayList<Pair<Int, String>>()
+        fun take(arr: org.json.JSONArray?) {
+            if (arr == null) return
+            for (i in 0 until arr.length()) {
+                val f = arr.optJSONObject(i) ?: continue
+                if (!f.optString("mimeType").startsWith("audio")) continue
+                val u = f.optString("url")
+                // a ciphered format carries no url here, and reading one is not this path's job
+                if (u.isEmpty()) continue
+                found.add(f.optInt("bitrate", 0) to u)
+            }
+        }
+        take(sd.optJSONArray("adaptiveFormats"))
+        take(sd.optJSONArray("formats"))
+        return found.sortedByDescending { it.first }.map { it.second }.take(3)
+    }
+
     fun musicShelves(c: Context): List<MShelf> = musicPage(c).shelves
 
     /** Videos and songs of the signed-in YouTube Music home. */
