@@ -264,7 +264,12 @@ class PlaybackService : MediaSessionService() {
             }
             "dfast.prev" -> { if (dfast.app.util.PlayNavHook.prev(player)) return START_NOT_STICKY; player?.let { dfast.app.util.PlayQueue.previous(it) }; postCard(); return START_NOT_STICKY }
             "dfast.next" -> { if (dfast.app.util.PlayNavHook.next(player)) return START_NOT_STICKY; player?.seekToNextMediaItem(); postCard(); return START_NOT_STICKY }
-            "dfast.toggle" -> { player?.let { dfast.app.util.PlayQueue.togglePlay(it) }; postCard(); return START_NOT_STICKY }
+            "dfast.toggle" -> {
+                player?.let { dfast.app.util.PlayQueue.togglePlay(it) }
+                // a pause is the person stopping the sound, so it must not be undone by a later restore
+                markStopped(this, player?.isPlaying != true)
+                postCard(); return START_NOT_STICKY
+            }
             "dfast.restore" -> {
                 // put the saved queue back, paused. Nothing is prepared or resolved until the user presses play.
                 val p = player
@@ -433,13 +438,25 @@ class PlaybackService : MediaSessionService() {
         }
 
         /** Starts the service just to put the saved queue back (paused). Does nothing when there is no saved queue or a player already exists. */
+        /** true when the person stopped the sound themselves: nothing may bring it back on its own after that */
+        private const val PREF_STOPPED = "playback_stopped_on_purpose"
+        fun markStopped(context: Context, stopped: Boolean) {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().putBoolean(PREF_STOPPED, stopped).apply()
+        }
+        fun stoppedOnPurpose(context: Context): Boolean =
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_STOPPED, false)
+
         fun restore(context: Context) {
-            if (player != null || !dfast.app.util.QueueStore.hasSaved(context)) return
+            // a stop is a decision, not a gap to fill: after the person stops the sound, the saved queue is never
+            // restored behind their back (owner's report 2026-12-22: it came back on its own and would not stay off)
+            if (player != null || stoppedOnPurpose(context) || !dfast.app.util.QueueStore.hasSaved(context)) return
             runCatching { context.startService(Intent(context, PlaybackService::class.java).setAction("dfast.restore")) }
         }
 
         /** The close (x) button: stops playback AND forgets the saved queue. */
         fun stop(context: Context) {
+            markStopped(context, true)
             // Hardening (not a proven root cause): never stopService() while a startForegroundService() start may
             // still be inside its 5-second window (tap a song, then X). The close is delivered as an action and the
             // service stops itself after satisfying the foreground contract.
