@@ -1,9 +1,11 @@
-<!-- whatsnew-for: 1.0.5.54-beta -->
+<!-- whatsnew-for: 1.0.5.55-beta -->
 <!-- whatsnew:ar -->
-- عناوين الفيديوهات صارت بلغة التطبيق: لو كان التطبيق بالعربية تُطلب العناوين بالعربية من الخدمة نفسها، ولو كان بالإنجليزية تُطلب بالإنجليزية. لا تغيير في الدولة أو المتاح.
-- صف المطوّر صار يقول أربعة أشياء في سطر واحد: الطريق الذي سُلك (الخدمة نفسها أو المستخرج أو المخزن)، وثمن الفحص قبل التشغيل بالمللي ثانية، والزمن من الضغط إلى أول صوت، وهل رُفض رابط.
+- محرّك يوتيوب الداخلي انتقل إلى إصدار أحدث (0.27.1): حُذفت منه طرق العميل القديمة، وصار يستخدم عميل visionOS في طلب التشغيل، وهو ما يُصلح الفشل الذي تراه في يوتيوب.
+- ما لم يُتحقّق منه بعد، ويُختبر على جهازك: هل يعيد المحرّك الجديد روابط الفيديو عندك، وماذا يحدث لفيديو مخصّص للأطفال. الحالتان مذكورتان صراحةً لأنهما لم تُجرَّبا.
+- الرجوع عن هذا التغيير سطر واحد: الإصدار السابق 0.26.5.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- Video titles now come in the app's own language: with the app in Arabic the titles are requested in Arabic from the service itself, and in English when the app is English. Nothing about the region or what is available changes.
-- The developer row now says four things in one line: the path taken (the service's own answer, the extractor, or the cache), the check's cost in milliseconds before playback, the time from tap to first sound, and whether a link was refused.
+- The internal YouTube engine moved to a newer release (0.27.1): the old client methods are gone, and it asks through the visionOS client for playback, which is the fix for the failure you see on YouTube.
+- Not yet verified, and checked on your phone: whether the new engine returns video links on your network, and what happens to a video marked for kids. Both are named here because neither has been tried.
+- Reverting this is one line: the previous engine release, 0.26.5.
 <!-- /whatsnew -->
