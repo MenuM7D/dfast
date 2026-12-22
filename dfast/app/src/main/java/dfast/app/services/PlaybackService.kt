@@ -248,6 +248,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // any start that is not the recovery path or the close is somebody asking for sound: that clears the record
+        // a stop left behind, so a deliberate play after a stop restores normal behaviour instead of refusing to
+        val asked = intent?.action
+        if (asked != "dfast.restore" && asked != "dfast.quit") markStopped(this, false)
         when (intent?.action) {
             // Hardening (not a proven root cause): the close (x) arrives as an action instead of a stopService from
             // outside, so the service is the one that stops itself - after it has put the foreground notification
