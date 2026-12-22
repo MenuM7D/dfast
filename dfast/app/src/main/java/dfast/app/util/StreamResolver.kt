@@ -270,9 +270,16 @@ object StreamResolver {
         if (audioOnly && !progressive && urls.isEmpty() && Services.newPipeServes(url)) {
             val vid = url.getIDFromYoutubeURL()
             if (!vid.isNullOrEmpty()) {
+                // the site's own player, first the music client (the Music tab's own route), then the WEB client for a
+                // plain watch page. Only answers that carry a ready url come back; a ciphered answer is empty here and
+                // the extractor below keeps its turn exactly as it has it today.
                 val candidates = runCatching {
                     kotlinx.coroutines.withContext(Dispatchers.IO) { dfast.app.util.YtAccountApi.musicAudioCandidates(app, vid) }
-                }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList()).ifEmpty {
+                    runCatching {
+                        kotlinx.coroutines.withContext(Dispatchers.IO) { dfast.app.util.YtAccountApi.webAudioCandidates(app, vid) }
+                    }.getOrDefault(emptyList())
+                }
                 if (candidates.isNotEmpty()) StartupTrace.mark("music-player", "candidates=${candidates.size}")
                 for (candidate in candidates) {
                     val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(candidate)) } ?: PROBE_UNKNOWN
@@ -368,6 +375,15 @@ object StreamResolver {
         // Demoting it there is what turned one slow start into a day of yt-dlp-only attempts for that video.
         if (urls.isNotEmpty() && via.startsWith("ytdlp") && npFailed.get() && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
         if (urls.isNotEmpty()) urls.forEach { if (looksLikeManifest(it)) markHls(it) }
+        // The extractor's answer gets the same proof the site's own answer gets, and only for the case this branch is
+        // about: audio-only YouTube. A link that definitively refuses a byte is dropped and the next candidate from
+        // THIS extraction is tried - never a second extraction. The video path and SoundCloud never reach here.
+        if (audioOnly && !progressive && via != "musicplayer" && Services.newPipeServes(url) && urls.isNotEmpty()) {
+            for (i in urls.indices) {
+                val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(urls[i])) } ?: PROBE_UNKNOWN
+                if (verdict != PROBE_BAD) { if (i > 0) urls = urls.drop(i); break }
+            }
+        }
         StartupTrace.mark("resolve-end", via.ifEmpty { "failed" })
         if (urls.isNotEmpty()) { cache[k] = Entry(urls, SystemClock.elapsedRealtime(), via); viaMem[url] = via }
         return urls

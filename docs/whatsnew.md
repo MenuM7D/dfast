@@ -1,11 +1,11 @@
-<!-- whatsnew-for: 1.0.5.52-beta -->
+<!-- whatsnew-for: 1.0.5.53-beta -->
 <!-- whatsnew:ar -->
-- الصوت لم يبقَ يعود من نفسه: لو أوقفت الأغنية وهي شغالة في الخلفية وخرجت ورجعت، تفضل واقفة. تُختبر من الإشعار، ومن شاشة القفل، ومن داخل التطبيق، ومن زر الإغلاق.
-- عنوان النتيجة في القوائم صار يأخذ عرضه كاملًا ولا يكسر الكلمة في نصفها.
-- ملاحظة صريحة: محاكي البناء لا يستطيع تشغيل صوت، فالتأكد من سلوك الإيقاف في الخلفية يكون على جهازك.
+- تشغيل يوتيوب: صار التطبيق يسأل خدمة يوتيوب نفسها بالطريقة التي يسألها موقعها، ويأخذ رابط الصوت الجاهز إن جاءها، وإن جاء مشفّرًا يكمل بالطريقة القديمة.
+- قبل أن يبدأ التشغيل، يتحقق التطبيق من الرابط فعليًا: لو رفض الرابط الطلب يأخذ الرابط التالي من نفس النتيجة بدل أن يفشل ثم ينجح في المحاولة الثانية.
+- بصراحة: هذا فحص قصير قبل بدء التشغيل، وليس مجانيًا. هو الذي يجعل المحاولة الأولى هي التي تعمل.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The sound no longer comes back on its own: if you stop the song while it plays in the background, leave and come back, it stays stopped. Checked from the notification, the lock screen, inside the app and with the close button.
-- A result row's title now takes the width it needs and no longer breaks a word in half.
-- Stated plainly: the build emulator cannot play audio, so the background-stop behaviour is confirmed on your phone.
+- YouTube playback: the app now asks YouTube's own service the way its site does, and takes the ready audio link when one comes back; when the answer is ciphered it continues exactly as before.
+- Before playback starts, the app proves the link: if the link refuses, it takes the next one from the same answer instead of failing and then working on the second try.
+- Stated plainly: this is a short check before playback begins, and it is not free. It is what makes the first attempt the one that plays.
 <!-- /whatsnew -->
