@@ -49,6 +49,12 @@ class PlaybackService : MediaSessionService() {
         )
         p.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // tap to first sound, recorded only: the tap time is already noted where the person taps, so this is
+                // one subtraction at the moment sound begins - no state, no behaviour, nothing about the start moves
+                if (isPlaying) {
+                    val tapped = dfast.app.util.PlayTrace.tapAt()
+                    if (tapped > 0) dfast.app.util.StartupTrace.mark("first-sound", "${android.os.SystemClock.elapsedRealtime() - tapped}ms")
+                }
                 // screen closed, related chain owns the song: get the next one ready now
                 if (isPlaying && !dfast.app.util.PlayNavHook.screenFront && dfast.app.util.PlayChain.owns(p)) dfast.app.util.PlayChain.warm()
             }
