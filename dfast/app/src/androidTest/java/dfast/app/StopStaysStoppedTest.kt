@@ -47,18 +47,31 @@ class StopStaysStoppedTest {
         return condition()
     }
 
-    /** starts a real track through the app's own path, from the service's own charts call - no taps, no fixed ids */
+    /** a two second sine written into the app's own cache, so nothing here depends on the network */
+    private fun localTrack(): java.io.File {
+        val f = java.io.File(ctx.cacheDir, "stop-audit.wav")
+        if (f.exists() && f.length() > 1000) return f
+        val rate = 44100
+        val samples = rate * 2
+        val data = java.io.ByteArrayOutputStream()
+        val d = java.io.DataOutputStream(java.io.BufferedOutputStream(data))
+        fun le16(v: Int) { d.write(v and 0xFF); d.write((v shr 8) and 0xFF) }
+        fun le32(v: Int) { le16(v and 0xFFFF); le16((v shr 16) and 0xFFFF) }
+        d.writeBytes("RIFF"); le32(36 + samples * 2); d.writeBytes("WAVEfmt "); le32(16); le16(1); le16(1)
+        le32(rate); le32(rate * 2); le16(2); le16(16); d.writeBytes("data"); le32(samples * 2)
+        for (i in 0 until samples) {
+            val v = (Math.sin(2.0 * Math.PI * 440.0 * i / rate) * 8000).toInt()
+            le16(v)
+        }
+        d.flush(); d.close()
+        f.writeBytes(data.toByteArray())
+        return f
+    }
+
+    /** starts playback through the same call a person's tap makes, from the local file */
     private fun startPlayback(): Boolean {
-        val tracks = runCatching {
-            kotlinx.coroutines.runBlocking {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    dfast.app.util.SoundCloudCharts.fetch(5)
-                }
-            }
-        }.getOrNull().orEmpty()
-        val t = tracks.firstOrNull { it.url.isNotBlank() }
-        assumeTrue("no track could be fetched on this runner", t != null)
-        val ref = MediaRef(t!!.url, t.title, t.author, t.thumb, t.duration, true)
+        val file = localTrack()
+        val ref = MediaRef(file.absolutePath, "Stop audit", "audit", "", "0:02", true)
         inst.runOnMainSync { PlayQueue.playNow(ctx, ref) }
         return waitUntil(45) { soundPlaying() }
     }
