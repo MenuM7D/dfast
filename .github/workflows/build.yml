@@ -513,6 +513,7 @@ jobs:
               grep -nE "^> Task .*FAILED|^Execution failed for task" "$RUNNER_TEMP/androidtest.log" | head -5 || true
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+            grep -nE "^e: |^error:|FAILURE:|Could not|Unresolved" "$RUNNER_TEMP/androidtest.log" | head -10 | sed 's/^/::error::/' || true
             exit $status
           fi
 
