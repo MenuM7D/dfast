@@ -270,9 +270,16 @@ object StreamResolver {
         if (audioOnly && !progressive && urls.isEmpty() && Services.newPipeServes(url)) {
             val vid = url.getIDFromYoutubeURL()
             if (!vid.isNullOrEmpty()) {
+                // the site's own player, first the music client (the Music tab's own route), then the WEB client for a
+                // plain watch page. Only answers that carry a ready url come back; a ciphered answer is empty here and
+                // the extractor below keeps its turn exactly as it has it today.
                 val candidates = runCatching {
                     kotlinx.coroutines.withContext(Dispatchers.IO) { dfast.app.util.YtAccountApi.musicAudioCandidates(app, vid) }
-                }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList()).ifEmpty {
+                    runCatching {
+                        kotlinx.coroutines.withContext(Dispatchers.IO) { dfast.app.util.YtAccountApi.webAudioCandidates(app, vid) }
+                    }.getOrDefault(emptyList())
+                }
                 if (candidates.isNotEmpty()) StartupTrace.mark("music-player", "candidates=${candidates.size}")
                 for (candidate in candidates) {
                     val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(candidate)) } ?: PROBE_UNKNOWN

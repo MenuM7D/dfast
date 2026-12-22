@@ -522,6 +522,35 @@ object YtAccountApi {
         return found.sortedByDescending { it.first }.map { it.second }.take(3)
     }
 
+    /**
+     * The site's own player answer for a plain YouTube watch page: the WEB client on www.youtube.com, which is what
+     * the site itself calls. Only the audio formats that come back with a ready url are returned - a ciphered format
+     * carries no url here, and reading one would mean running the site's player script, which this app does not do.
+     * So this path is a gift when it answers and a no-op when it does not: the extractor keeps its turn either way.
+     */
+    fun webAudioCandidates(c: Context, videoId: String): List<String> {
+        if (videoId.isEmpty()) return emptyList()
+        val body = JSONObject().put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true)
+        val r = post(c, "player", body, host = "www.youtube.com", client = "WEB", needAuth = false) ?: return emptyList()
+        val status = r.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
+        if (status.isNotEmpty() && status != "OK") return emptyList()
+        val sd = r.optJSONObject("streamingData") ?: return emptyList()
+        val found = ArrayList<Pair<Int, String>>()
+        fun take(arr: org.json.JSONArray?) {
+            if (arr == null) return
+            for (i in 0 until arr.length()) {
+                val f = arr.optJSONObject(i) ?: continue
+                if (!f.optString("mimeType").startsWith("audio")) continue
+                val u = f.optString("url")
+                if (u.isEmpty()) continue          // ciphered: not this path's job
+                found.add(f.optInt("bitrate", 0) to u)
+            }
+        }
+        take(sd.optJSONArray("adaptiveFormats"))
+        take(sd.optJSONArray("formats"))
+        return found.sortedByDescending { it.first }.map { it.second }.take(3)
+    }
+
     fun musicShelves(c: Context): List<MShelf> = musicPage(c).shelves
 
     /** Videos and songs of the signed-in YouTube Music home. */
