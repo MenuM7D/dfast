@@ -1,9 +1,11 @@
-<!-- whatsnew-for: 1.0.5.51-beta -->
+<!-- whatsnew-for: 1.0.5.52-beta -->
 <!-- whatsnew:ar -->
-- مربع البحث يحتفظ بالكلمات التي كتبتها عند تبديل المنصة، ويعيد البحث بها على المنصة التي اخترتها، ويبدأ بالصفوف والشريحة الجديدة وحدها. أما الرابط الملصوق فيبدأ نظيفًا كما كان، ولا تنتقل نتيجة من منصة إلى أخرى.
-- يوتيوب ميوزك صار يسأل الخدمة بالطريقة نفسها التي يسألها الموقع، ويتأكد من الرابط قبل تسليمه للمشغّل، فأول محاولة هي التي تعمل بدل أن تفشل ثم تنجح في الثانية.
+- الصوت لم يبقَ يعود من نفسه: لو أوقفت الأغنية وهي شغالة في الخلفية وخرجت ورجعت، تفضل واقفة. تُختبر من الإشعار، ومن شاشة القفل، ومن داخل التطبيق، ومن زر الإغلاق.
+- عنوان النتيجة في القوائم صار يأخذ عرضه كاملًا ولا يكسر الكلمة في نصفها.
+- ملاحظة صريحة: محاكي البناء لا يستطيع تشغيل صوت، فالتأكد من سلوك الإيقاف في الخلفية يكون على جهازك.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The search box keeps the words you typed when you switch platform, runs them again on the platform you chose, and starts with only the new service's rows and chip. A pasted link still starts clean, and nothing carries over from one service to another.
-- YouTube Music now asks the service the way the site itself does and checks the link before handing it to the player, so the first attempt is the one that plays instead of failing and then working on the second.
+- The sound no longer comes back on its own: if you stop the song while it plays in the background, leave and come back, it stays stopped. Checked from the notification, the lock screen, inside the app and with the close button.
+- A result row's title now takes the width it needs and no longer breaks a word in half.
+- Stated plainly: the build emulator cannot play audio, so the background-stop behaviour is confirmed on your phone.
 <!-- /whatsnew -->
