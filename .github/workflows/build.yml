@@ -312,6 +312,28 @@ jobs:
       - name: Unit tests must pass before a release is built
         run: ./gradlew testGithubDebugUnitTest --tests 'dfast.app.util.*' --no-daemon --stacktrace
 
+      - name: Name the failing unit test
+        if: failure()
+        run: |
+          files=$(find app/build/test-results -name 'TEST-*.xml' 2>/dev/null | head -20)
+          for f in $files; do
+            python3 - "$f" <<'PY' || true
+          import sys, xml.etree.ElementTree as ET
+          try:
+              root = ET.parse(sys.argv[1]).getroot()
+          except Exception:
+              sys.exit(0)
+          for case in root.iter("testcase"):
+              bad = case.find("failure")
+              if bad is None:
+                  bad = case.find("error")
+              if bad is None:
+                  continue
+              text = (bad.get("message") or bad.text or "").strip().replace("\n", " ")
+              print("::error::FAILED %s.%s :: %s" % (case.get("classname"), case.get("name"), text[:200]))
+          PY
+          done
+
       - name: Build signed release APKs
         env:
           DFAST_REQUIRE_TRIM: "1"
