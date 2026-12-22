@@ -66,9 +66,9 @@ class NewPipeUtil(context: Context) {
     // phone running the app in Arabic got English channel and search titles while YouTube itself showed Arabic. The
     // app's own language is now always sent, and the country follows it unless the person set one.
     private val appLocale = LocaleUtil.currentLocale()
-    private val countryCode = sharedPreferences.getString("locale", "")!!.ifEmpty {
-        appLocale.country.ifEmpty { "US" }
-    }
+    // the region stays exactly as it was: changing it would change what the service offers, which is a different
+    // decision from the one this fixes. Only the language follows the app.
+    private val countryCode = sharedPreferences.getString("locale", "")!!.ifEmpty { "US" }
     private val language = appLocale.language.ifEmpty { "en" }
 
     init {
