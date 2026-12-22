@@ -343,11 +343,14 @@ jobs:
         env:
           DFAST_REQUIRE_TRIM: "1"
         run: |
+          set +e
           if [ "${{ steps.beta.outputs.beta }}" = "true" ]; then
-            ./gradlew ${{ steps.flavors.outputs.tasks }} -PdfastAbis=arm64-v8a --no-daemon --stacktrace
+            ./gradlew ${{ steps.flavors.outputs.tasks }} -PdfastAbis=arm64-v8a --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
           else
-            ./gradlew ${{ steps.flavors.outputs.tasks }} --no-daemon --stacktrace
+            ./gradlew ${{ steps.flavors.outputs.tasks }} --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
           fi
+          st=${PIPESTATUS[0]}
+          exit $st
 
       - name: Slim the universal APK (no x86 / x86_64 libraries, same signing key)
         run: |
