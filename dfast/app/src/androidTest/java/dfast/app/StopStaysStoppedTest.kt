@@ -33,6 +33,11 @@ class StopStaysStoppedTest {
 
     private fun soundPlaying(): Boolean = PlaybackService.player?.isPlaying == true
 
+    /** the case name goes to logcat so a reader outside the runner can see which cases actually ran, not just that
+     *  the job was green - a green run full of skipped cases proves nothing */
+    private fun done(case: String, passed: Boolean) =
+        android.util.Log.i("StopAudit", "$case " + if (passed) "PASSED" else "FAILED")
+
     private fun waitUntil(seconds: Int, condition: () -> Boolean): Boolean {
         val until = System.currentTimeMillis() + seconds * 1000L
         while (System.currentTimeMillis() < until) {
@@ -84,7 +89,9 @@ class StopStaysStoppedTest {
         assertTrue("the pause did not stop the sound", waitUntil(15) { !soundPlaying() })
         killService()                     // the service goes away, exactly what made it come back before
         reenter()
-        assertTrue("sound came back after a pause and a re-entry", !soundPlaying())
+        val quiet = !soundPlaying()
+        done("notification-pause", quiet)
+        assertTrue("sound came back after a pause and a re-entry", quiet)
     }
 
     @Test
@@ -94,7 +101,9 @@ class StopStaysStoppedTest {
         assertTrue("the in-app pause did not stop the sound", waitUntil(15) { !soundPlaying() })
         killService()
         reenter()
-        assertTrue("sound came back after an in-app pause and a re-entry", !soundPlaying())
+        val quiet = !soundPlaying()
+        done("in-app-pause", quiet)
+        assertTrue("sound came back after an in-app pause and a re-entry", quiet)
     }
 
     @Test
@@ -104,7 +113,9 @@ class StopStaysStoppedTest {
         assertTrue("the close did not stop the sound", waitUntil(15) { !soundPlaying() })
         killService()
         reenter()
-        assertTrue("sound came back after the close and a re-entry", !soundPlaying())
+        val quiet = !soundPlaying()
+        done("close-x", quiet)
+        assertTrue("sound came back after the close and a re-entry", quiet)
     }
 
     @Test
@@ -112,6 +123,8 @@ class StopStaysStoppedTest {
         assumeTrue("playback never started on this runner", startPlayback())
         killService()                     // killed while nothing was stopped: the case that must keep working
         reenter()
-        assertTrue("a service killed while nothing was stopped did not restore", waitUntil(30) { soundPlaying() })
+        val restored = waitUntil(30) { soundPlaying() }
+        done("killed-service-restores", restored)
+        assertTrue("a service killed while nothing was stopped did not restore", restored)
     }
 }

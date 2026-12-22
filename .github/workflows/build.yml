@@ -525,7 +525,10 @@ jobs:
           arch: ${{ matrix.arch }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; st=$?
+            adb logcat -d -s StopAudit:I | sed 's/^/::notice::/' || true
+            exit $st
 
       - name: Instrumentation results in the run summary
         if: always()
