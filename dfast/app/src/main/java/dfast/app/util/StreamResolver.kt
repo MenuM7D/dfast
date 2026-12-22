@@ -375,6 +375,15 @@ object StreamResolver {
         // Demoting it there is what turned one slow start into a day of yt-dlp-only attempts for that video.
         if (urls.isNotEmpty() && via.startsWith("ytdlp") && npFailed.get() && !progressive && !skipNewPipe && Services.newPipeServes(url)) markNewPipeBad(url, soft = true)
         if (urls.isNotEmpty()) urls.forEach { if (looksLikeManifest(it)) markHls(it) }
+        // The extractor's answer gets the same proof the site's own answer gets, and only for the case this branch is
+        // about: audio-only YouTube. A link that definitively refuses a byte is dropped and the next candidate from
+        // THIS extraction is tried - never a second extraction. The video path and SoundCloud never reach here.
+        if (audioOnly && !progressive && via != "musicplayer" && Services.newPipeServes(url) && urls.isNotEmpty()) {
+            for (i in urls.indices) {
+                val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(urls[i])) } ?: PROBE_UNKNOWN
+                if (verdict != PROBE_BAD) { if (i > 0) urls = urls.drop(i); break }
+            }
+        }
         StartupTrace.mark("resolve-end", via.ifEmpty { "failed" })
         if (urls.isNotEmpty()) { cache[k] = Entry(urls, SystemClock.elapsedRealtime(), via); viaMem[url] = via }
         return urls
