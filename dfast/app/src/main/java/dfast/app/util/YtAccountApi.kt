@@ -48,7 +48,10 @@ object YtAccountApi {
             val ts = System.currentTimeMillis() / 1000
             val origin = "https://$host"
             val body = extra.put("context", JSONObject().put("client", JSONObject()
-                .put("clientName", client).put("clientVersion", ver).put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })))
+                .put("clientName", client).put("clientVersion", ver)
+                .put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })
+                // the region decides which titles and which catalogue the service answers with; it follows the app
+                .put("gl", dfast.app.util.LocaleUtil.currentLocale().country.ifEmpty { "US" })))
             val conn = URL("$origin/youtubei/v1/$path?prettyPrint=false").openConnection() as HttpURLConnection
             conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 15000; conn.readTimeout = 20000
             conn.setRequestProperty("Content-Type", "application/json")
