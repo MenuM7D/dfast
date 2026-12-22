@@ -282,7 +282,9 @@ object StreamResolver {
                 }
                 if (candidates.isNotEmpty()) StartupTrace.mark("music-player", "candidates=${candidates.size}")
                 for (candidate in candidates) {
+                    val t0 = SystemClock.elapsedRealtime()
                     val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(candidate)) } ?: PROBE_UNKNOWN
+                    StartupTrace.mark("gate", "${SystemClock.elapsedRealtime() - t0}ms site " + (if (verdict == PROBE_BAD) "refused" else "ok"))
                     if (verdict == PROBE_BAD) continue // the same answer's next candidate
                     // OK, or a probe that could not tell: losing the play to an inconclusive check is worse than
                     // the check itself, so an unknown verdict is used
@@ -380,7 +382,11 @@ object StreamResolver {
         // THIS extraction is tried - never a second extraction. The video path and SoundCloud never reach here.
         if (audioOnly && !progressive && via != "musicplayer" && Services.newPipeServes(url) && urls.isNotEmpty()) {
             for (i in urls.indices) {
+                val t0 = SystemClock.elapsedRealtime()
                 val verdict = withTimeoutOrNull(GATE_MS) { probe(listOf(urls[i])) } ?: PROBE_UNKNOWN
+                // the gate's own cost, on the row the developer screen shows: the number he reads is this one, not
+                // the whole resolve
+                StartupTrace.mark("gate", "${SystemClock.elapsedRealtime() - t0}ms " + (if (verdict == PROBE_BAD) "refused" else "ok"))
                 if (verdict != PROBE_BAD) { if (i > 0) urls = urls.drop(i); break }
             }
         }

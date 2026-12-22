@@ -48,7 +48,8 @@ object YtAccountApi {
             val ts = System.currentTimeMillis() / 1000
             val origin = "https://$host"
             val body = extra.put("context", JSONObject().put("client", JSONObject()
-                .put("clientName", client).put("clientVersion", ver).put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })))
+                .put("clientName", client).put("clientVersion", ver)
+                .put("hl", dfast.app.util.LocaleUtil.currentLocale().language.ifEmpty { "en" })))
             val conn = URL("$origin/youtubei/v1/$path?prettyPrint=false").openConnection() as HttpURLConnection
             conn.requestMethod = "POST"; conn.doOutput = true; conn.connectTimeout = 15000; conn.readTimeout = 20000
             conn.setRequestProperty("Content-Type", "application/json")
@@ -514,35 +515,6 @@ object YtAccountApi {
                 val u = f.optString("url")
                 // a ciphered format carries no url here, and reading one is not this path's job
                 if (u.isEmpty()) continue
-                found.add(f.optInt("bitrate", 0) to u)
-            }
-        }
-        take(sd.optJSONArray("adaptiveFormats"))
-        take(sd.optJSONArray("formats"))
-        return found.sortedByDescending { it.first }.map { it.second }.take(3)
-    }
-
-    /**
-     * The site's own player answer for a plain YouTube watch page: the WEB client on www.youtube.com, which is what
-     * the site itself calls. Only the audio formats that come back with a ready url are returned - a ciphered format
-     * carries no url here, and reading one would mean running the site's player script, which this app does not do.
-     * So this path is a gift when it answers and a no-op when it does not: the extractor keeps its turn either way.
-     */
-    fun webAudioCandidates(c: Context, videoId: String): List<String> {
-        if (videoId.isEmpty()) return emptyList()
-        val body = JSONObject().put("videoId", videoId).put("contentCheckOk", true).put("racyCheckOk", true)
-        val r = post(c, "player", body, host = "www.youtube.com", client = "WEB", needAuth = false) ?: return emptyList()
-        val status = r.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
-        if (status.isNotEmpty() && status != "OK") return emptyList()
-        val sd = r.optJSONObject("streamingData") ?: return emptyList()
-        val found = ArrayList<Pair<Int, String>>()
-        fun take(arr: org.json.JSONArray?) {
-            if (arr == null) return
-            for (i in 0 until arr.length()) {
-                val f = arr.optJSONObject(i) ?: continue
-                if (!f.optString("mimeType").startsWith("audio")) continue
-                val u = f.optString("url")
-                if (u.isEmpty()) continue          // ciphered: not this path's job
                 found.add(f.optInt("bitrate", 0) to u)
             }
         }

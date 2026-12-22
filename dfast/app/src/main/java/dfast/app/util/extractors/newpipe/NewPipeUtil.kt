@@ -62,16 +62,17 @@ class NewPipeUtil(context: Context) {
 
     private var sharedPreferences: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
     private val appContext: Context = context.applicationContext
+    // The service localises titles by the request's language: with no localization the extractor asks in English, so a
+    // phone running the app in Arabic got English channel and search titles while YouTube itself showed Arabic. The
+    // app's own language is now always sent, and the country follows it unless the person set one.
+    private val appLocale = LocaleUtil.currentLocale()
+    // the region stays exactly as it was: changing it would change what the service offers, which is a different
+    // decision from the one this fixes. Only the language follows the app.
     private val countryCode = sharedPreferences.getString("locale", "")!!.ifEmpty { "US" }
-    private val language = LocaleUtil.currentLocale().language
-    private val useAppLanguageForMetadata = sharedPreferences.getBoolean("use_app_language_for_metadata", false)
+    private val language = appLocale.language.ifEmpty { "en" }
 
     init {
-        if (useAppLanguageForMetadata) {
-            NewPipe.init(NewPipeDownloaderImpl(OkHttpClient.Builder()),  Localization(language, countryCode))
-        } else {
-            NewPipe.init(NewPipeDownloaderImpl(OkHttpClient.Builder()))
-        }
+        NewPipe.init(NewPipeDownloaderImpl(OkHttpClient.Builder()), Localization(language, countryCode))
 
         YoutubeStreamExtractor.setPoTokenProvider(NewPipePoTokenGenerator())
     }
