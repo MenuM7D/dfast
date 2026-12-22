@@ -53,7 +53,7 @@ class StopStaysStoppedTest {
         }.getOrNull().orEmpty()
         val t = tracks.firstOrNull { it.url.isNotBlank() }
         assumeTrue("no track could be fetched on this runner", t != null)
-        val ref = MediaRef(t!!.url, t.name, t.author, t.thumb, t.duration, true)
+        val ref = MediaRef(t!!.url, t.title, t.author, t.thumb, t.duration, true)
         inst.runOnMainSync { PlayQueue.playNow(ctx, ref) }
         return waitUntil(45) { soundPlaying() }
     }
