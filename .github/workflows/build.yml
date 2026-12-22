@@ -310,7 +310,15 @@ jobs:
           echo "Beta mode: $beta"
 
       - name: Unit tests must pass before a release is built
-        run: ./gradlew testGithubDebugUnitTest --tests 'dfast.app.util.*' --no-daemon --stacktrace
+        run: |
+          set +e
+          ./gradlew testGithubDebugUnitTest --tests 'dfast.app.util.*' --no-daemon --stacktrace > /tmp/ut.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -nE "^e: |FAILED|^> Task .*FAILED|error:" /tmp/ut.log | head -30 | while IFS= read -r l; do echo "::error::UTLOG $l"; done
+            tail -25 /tmp/ut.log | while IFS= read -r l; do echo "::error::UTTAIL $l"; done
+          fi
+          exit $code
 
       - name: Name the failing unit test
         if: failure()
