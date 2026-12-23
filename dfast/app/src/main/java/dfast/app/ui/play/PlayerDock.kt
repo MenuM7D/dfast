@@ -97,7 +97,14 @@ class PlayerDock(c: Context) : FrameLayout(c) {
     private val shBtn = icon(R.drawable.ic_pd_share, 40)
     private val acts = LinearLayout(context).apply { visibility = View.GONE }
     private val fsBtn = icon(R.drawable.ic_pd_maximize, 40)
-    private val timeTv = TextView(context).apply { setTextColor(Color.WHITE); textSize = 12f; text = "0:00 / 0:00" }
+    private val timeTv = TextView(context).apply {
+        setTextColor(Color.WHITE); textSize = 13f; text = "0:00 / 0:00"
+        // the theme audit named this the lowest-contrast text on the screen: a thin scrim over a bright video left the
+        // white clock with nothing behind it. The shadow and the stronger bottom scrim give it its own dark edge in
+        // both themes, and the size goes up one step because it is the number he reads while a video loads.
+        setShadowLayer(3f, 0f, 1f, 0xFF000000.toInt())
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+    }
     private val seek = DockSeek(context, accent)
     private val top = LinearLayout(context)
     private val spacer = View(context)
@@ -111,7 +118,7 @@ class PlayerDock(c: Context) : FrameLayout(c) {
 
     private fun scrim(up: Boolean) = GradientDrawable(
         if (up) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.BOTTOM_TOP,
-        intArrayOf(0xAA000000.toInt(), 0x00000000))
+        intArrayOf(if (up) 0xAA000000.toInt() else 0xCC000000.toInt(), 0x00000000))
 
     init {
         layoutDirection = View.LAYOUT_DIRECTION_LTR

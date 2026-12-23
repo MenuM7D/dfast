@@ -550,12 +550,26 @@ jobs:
           arch: ${{ matrix.arch }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && timeout 900 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          script: cd dfast && (timeout 900 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace; s=$?; bash scripts/pull_shots.sh; exit $s)
 
       - name: Say plainly when the emulator ran out of its budget
         if: failure()
         run: |
           echo "::error::the instrumentation step on API ${{ matrix.api }} ended without finishing - a hang or a timeout, not a test result"
+
+      - name: Say the measured contrast out loud
+        if: always()
+        run: |
+          echo "pulled frames:"; ls -l dfast/shots 2>/dev/null || true
+          grep -rhoE "dock-clock[^\"<]*" dfast/app/build/outputs/androidTest-results 2>/dev/null | sort -u | head -10 | while IFS= read -r l; do echo "::notice::$l"; done
+
+      - name: Upload the frames the instrumentation test drew
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-api-${{ matrix.api }}
+          path: dfast/shots
+          if-no-files-found: ignore
 
       - name: Instrumentation results in the run summary
         if: always()
