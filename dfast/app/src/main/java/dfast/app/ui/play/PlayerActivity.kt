@@ -939,8 +939,24 @@ class PlayerActivity : AppCompatActivity() {
         // one short label with the ring: loading while the first attempt is still going, retrying once a retry is really in flight.
         // a retry in flight says so on its own: the fresh lookup resets the byte clock, so waiting alone left the screen wordless
         if (::retryLabel.isInitialized) {
-            retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream)
+            // a retry says why it is happening: an unexplained retry is the one thing he cannot live with (device
+            // report of 2026-12-23). The reason is the same string the ladder already records for the trace.
+            val why = if (retryingNow) retryWhy(lastReason) else 0
+            retryLabel.text = getString(if (retryingNow) R.string.retrying else R.string.loading_stream) +
+                (if (why != 0) " \u00b7 " + getString(why) else "")
             retryLabel.visibility = if (retryingNow || waiting) View.VISIBLE else View.GONE
+        }
+    }
+
+    /** The retry label's second half: what actually failed, in the person's language, or 0 when the reason is not one we can name. */
+    private fun retryWhy(reason: String): Int {
+        val r = reason.lowercase()
+        return when {
+            r.contains("no-bytes") || r.contains("stall") -> R.string.retry_why_stall
+            r.contains("bad_http") || r.contains("403") || r.contains("404") || r.contains("410") || r.contains("refus") -> R.string.retry_why_refused
+            r.contains("timeout") || r.contains("no answer") -> R.string.retry_why_timeout
+            r.contains("decode") || r.contains("parser") || r.contains("unrecognized") -> R.string.retry_why_decode
+            else -> 0
         }
     }
 

@@ -1067,6 +1067,10 @@
     <string name="o_clear_history_body">سيُحذف كل ما بحثت عنه على هذا الجهاز. لا يمكن التراجع.</string>
     <string name="retrying">جارٍ إعادة المحاولة</string>
     <string name="loading_stream">جارٍ التحميل</string>
+    <string name="retry_why_stall">البث وقف يبعت بيانات</string>
+    <string name="retry_why_refused">السيرفر رفض الرابط</string>
+    <string name="retry_why_timeout">مفيش رد في الوقت</string>
+    <string name="retry_why_decode">الرد مش مفهوم</string>
     <string name="o_chip_tracks">المقاطع</string>
     <string name="o_chip_likes">الإعجابات</string>
     <string name="o_chip_people">أشخاص</string>

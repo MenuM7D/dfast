@@ -105,6 +105,9 @@ class PlayerDock(c: Context) : FrameLayout(c) {
     private val bottom = LinearLayout(context)
     private val skipFx = TextView(context)
     private var lastInfo = Triple("", "", false)
+    /** the item the clock currently belongs to, and whether a source change is still loading (its clock is not painted) */
+    private var lastClockKey: String? = null
+    private var clockDirty = true
 
     private fun scrim(up: Boolean) = GradientDrawable(
         if (up) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.BOTTOM_TOP,
@@ -214,10 +217,16 @@ class PlayerDock(c: Context) : FrameLayout(c) {
         if (info != lastInfo) refreshStates()
         val prevOk = canPrev()
         if (prevBtn.isEnabled != prevOk) { prevBtn.isEnabled = prevOk; prevBtn.alpha = if (prevOk) 0.75f else 0.3f }
-        if (p != null && !seek.isDragging()) {
-            val dur = p.duration.takeIf { it > 0 } ?: 0L
-            seek.set(if (dur > 0) p.currentPosition.toFloat() / dur else 0f, if (dur > 0) p.bufferedPosition.toFloat() / dur else 0f)
-            timeTv.text = fmtClock(p.currentPosition) + " / " + (if (dur > 0) fmtClock(dur) else "--:--")
+        if (!seek.isDragging()) {
+            // the clock belongs to the video on screen, not to whatever the player last knew: a new item blanks it
+            // until it is READY, a rebuffer of the same item keeps it (see dfast.app.util.dockTimeText)
+            val key = p?.let { "${it.currentMediaItemIndex}:${it.currentMediaItem?.mediaId.orEmpty()}" }
+            if (key != lastClockKey) { lastClockKey = key; clockDirty = true }
+            if (p != null && p.playbackState == Player.STATE_READY) clockDirty = false
+            val dur = p?.duration?.takeIf { it > 0 } ?: 0L
+            val known = p != null && !clockDirty && dfast.app.util.dockHasRealTime(true, dur)
+            seek.set(if (known) p!!.currentPosition.toFloat() / dur else 0f, if (known) p!!.bufferedPosition.toFloat() / dur else 0f)
+            timeTv.text = dfast.app.util.dockTimeText(if (known) p!!.currentPosition else 0L, dur, known)
         }
         // auto-hide only while really playing; paused, ended or loading keeps the controls on screen
         val really = p != null && p.isPlaying
