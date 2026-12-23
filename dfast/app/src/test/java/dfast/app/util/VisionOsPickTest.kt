@@ -28,4 +28,9 @@ class VisionOsPickTest {
         assertTrue(YtVisionOs.pick(listOf(v(720))).isEmpty())
         assertTrue(YtVisionOs.pick(emptyList()).isEmpty())
     }
+
+    @Test fun aReadyMadeFileIsTheWholeAnswerOnItsOwn() {
+        val ready = YtVisionOs.F("video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"", 360, 600_000, "ready", progressive = true)
+        assertEquals(listOf("ready"), YtVisionOs.pick(listOf(ready, v(1080), a(128_000))))
+    }
 }

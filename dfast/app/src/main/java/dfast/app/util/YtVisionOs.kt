@@ -28,8 +28,12 @@ object YtVisionOs {
     private const val OS_VERSION = "26.6.0.23O770"
     private const val UA = "com.google.visionos.youtube/1.04 (RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; en) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
 
-    /** One stream from the answer. [mime] is the full mimeType, so "audio/mp4" and "video/mp4" are told apart. */
-    data class F(val mime: String, val height: Int, val bitrate: Int, val url: String)
+    /**
+     * One stream from the answer. [mime] is the full mimeType, so "audio/mp4" and "video/mp4" are told apart.
+     * [progressive] marks a stream from the answer's `formats` array - a ready-made file that already carries both
+     * picture and sound - as opposed to an adaptive stream, which carries one or the other.
+     */
+    data class F(val mime: String, val height: Int, val bitrate: Int, val url: String, val progressive: Boolean = false)
 
     /** A video link and the audio link that goes with it; one element when the answer carries a ready-made file. */
     fun candidates(videoId: String, language: String, timeoutMs: Int = 6_000): List<String> = try {
@@ -67,17 +71,17 @@ object YtVisionOs {
     fun parse(sd: JSONObject?): List<F> {
         if (sd == null) return emptyList()
         val out = ArrayList<F>()
-        fun take(arr: JSONArray?) {
+        fun take(arr: JSONArray?, ready: Boolean) {
             if (arr == null) return
             for (i in 0 until arr.length()) {
                 val f = arr.optJSONObject(i) ?: continue
                 val u = f.optString("url")
                 if (u.isEmpty()) continue
-                out.add(F(f.optString("mimeType"), f.optInt("height", 0), f.optInt("bitrate", 0), u))
+                out.add(F(f.optString("mimeType"), f.optInt("height", 0), f.optInt("bitrate", 0), u, ready))
             }
         }
-        take(sd.optJSONArray("formats"))
-        take(sd.optJSONArray("adaptiveFormats"))
+        take(sd.optJSONArray("formats"), true)
+        take(sd.optJSONArray("adaptiveFormats"), false)
         return out
     }
 
@@ -89,14 +93,15 @@ object YtVisionOs {
     fun pick(formats: List<F>): List<String> {
         fun isVideo(f: F) = f.mime.startsWith("video/")
         fun isAudio(f: F) = f.mime.startsWith("audio/")
-        val progressive = formats.filter { isVideo(it) && it.mime.contains("mp4") && it.height > 0 }
-            .maxByOrNull { it.height }
-        val audio = formats.filter { isAudio(it) && it.mime.contains("mp4") }
-            .maxByOrNull { it.bitrate }
-        if (progressive != null && audio == null) return listOf(progressive.url)
-        val video = formats.filter { isVideo(it) && it.height > 0 }
+        // a ready-made file already carries picture and sound, so it is the whole answer on its own
+        formats.filter { it.progressive && isVideo(it) && it.height > 0 }.maxByOrNull { it.height }
+            ?.let { return listOf(it.url) }
+        // adaptive: the tallest h264 picture plus the best m4a sound, and nothing at all unless both exist
+        val video = formats.filter { !it.progressive && isVideo(it) && it.height > 0 }
             .sortedWith(compareByDescending<F> { if (it.mime.contains("avc1")) 1 else 0 }.thenByDescending { it.height })
             .firstOrNull()
+        val audio = formats.filter { !it.progressive && isAudio(it) && it.mime.contains("mp4") }
+            .maxByOrNull { it.bitrate }
         if (video == null || audio == null) return emptyList()
         return listOf(video.url, audio.url)
     }
