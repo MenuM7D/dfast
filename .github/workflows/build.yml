@@ -538,7 +538,11 @@ jobs:
             exit $status
           fi
 
+      # A hang must fail this job in minutes, not sit on the 45-minute job cap: the suite has never needed more than
+      # about twelve minutes of emulator time, so fifteen is a budget and twenty-five is the hard stop. On 2026-12-23
+      # API 24 hung here on three separate branches and only the job cap ended it.
       - name: Playback foreground tests on API ${{ matrix.api }}
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -546,7 +550,12 @@ jobs:
           arch: ${{ matrix.arch }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd dfast && ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+          script: cd dfast && timeout 900 ./gradlew connectedGithubDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Say plainly when the emulator ran out of its budget
+        if: failure()
+        run: |
+          echo "::error::the instrumentation step on API ${{ matrix.api }} ended without finishing - a hang or a timeout, not a test result"
 
       - name: Instrumentation results in the run summary
         if: always()
