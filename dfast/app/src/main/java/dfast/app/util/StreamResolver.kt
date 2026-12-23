@@ -292,6 +292,26 @@ object StreamResolver {
                 }
             }
         }
+        // The client we choose, asked through our own player call: the visionOS client is the one that still answers
+        // with plain playable links, and asking it ourselves means a client change is one profile in our code rather
+        // than a library we cannot validate. A plain video only, proven before it is used, and a fall-through that
+        // leaves every rung below untouched when the answer carries nothing.
+        if (!audioOnly && !progressive && urls.isEmpty()) {
+            val vid = url.getIDFromYoutubeURL()
+            if (!vid.isNullOrEmpty() && Services.newPipeServes(url)) {
+                val cands = runCatching {
+                    kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        dfast.app.util.YtVisionOs.candidates(vid, dfast.app.util.LocaleUtil.currentLocale().language)
+                    }
+                }.getOrDefault(emptyList())
+                if (cands.isNotEmpty()) {
+                    val t0 = SystemClock.elapsedRealtime()
+                    val verdict = withTimeoutOrNull(GATE_MS) { probe(cands.take(1)) } ?: PROBE_UNKNOWN
+                    StartupTrace.mark("gate", "${SystemClock.elapsedRealtime() - t0}ms visionos " + (if (verdict == PROBE_BAD) "refused" else "ok"))
+                    if (verdict != PROBE_BAD) { urls = cands; via = "visionos" }
+                }
+            }
+        }
         var triedYtdlp = false
         /** set when NewPipe itself came back empty or threw, never when it was merely slower than the race */
         val npFailed = java.util.concurrent.atomic.AtomicBoolean(false)
