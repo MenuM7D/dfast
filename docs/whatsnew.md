@@ -1,11 +1,13 @@
-<!-- whatsnew-for: 1.0.5.55-beta -->
+<!-- whatsnew-for: 1.0.5.56-beta -->
 <!-- whatsnew:ar -->
-- محرّك يوتيوب الداخلي انتقل إلى إصدار أحدث (0.27.1): حُذفت منه طرق العميل القديمة، وصار يستخدم عميل visionOS في طلب التشغيل، وهو ما يُصلح الفشل الذي تراه في يوتيوب.
-- ما لم يُتحقّق منه بعد، ويُختبر على جهازك: هل يعيد المحرّك الجديد روابط الفيديو عندك، وماذا يحدث لفيديو مخصّص للأطفال. الحالتان مذكورتان صراحةً لأنهما لم تُجرَّبا.
-- الرجوع عن هذا التغيير سطر واحد: الإصدار السابق 0.26.5.
+- المدة والوقت في المشغل بقوا بتوع الفيديو اللي على الشاشة: قبل ما الفيديو الجديد يجهز بيظهر 0:00 / --:-- بدل أرقام الفيديو اللي قبله.
+- رسالة إعادة المحاولة بقت تقول السبب: البث وقف، أو السيرفر رفض الرابط، أو مفيش رد في الوقت.
+- يوتيوب بقى يُسأل بكلاینت visionOS من كودنا إحنا، وهو الكلاينت اللي لسه بيرجّع روابط تشتغل. لو مرجّعش حاجة، كل الطرق القديمة شغالة زي ما هي.
+- اللي لسه مش متأكد منه: إن يوتيوب يرد على الكلاينت ده بروابط تشتغل من شبكتك. اتجرّب على موبايلك، مش من هنا.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The internal YouTube engine moved to a newer release (0.27.1): the old client methods are gone, and it asks through the visionOS client for playback, which is the fix for the failure you see on YouTube.
-- Not yet verified, and checked on your phone: whether the new engine returns video links on your network, and what happens to a video marked for kids. Both are named here because neither has been tried.
-- Reverting this is one line: the previous engine release, 0.26.5.
+- The player's duration and elapsed time now belong to the video on screen: while the new one is being prepared it shows 0:00 / --:-- instead of the previous video's numbers.
+- The retry label now names the reason: the stream stopped sending data, the server refused the link, or no answer in time.
+- YouTube is now asked through the visionOS client from our own code, which is the client that still returns working links. If it answers with nothing, every old path stays exactly as it was.
+- Not yet verified: that YouTube answers that client with working links on your network. That is checked on your phone, not from here.
 <!-- /whatsnew -->
