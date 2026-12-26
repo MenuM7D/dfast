@@ -1,0 +1,68 @@
+package dfast.app.util
+
+import android.content.Context
+import androidx.preference.PreferenceManager
+
+/**
+ * ONE decision about whether the player may make sound, asked by every route that can start it.
+ *
+ * Why this exists: 1.0.5.52 added a stop latch and it did not hold. The latch was read in exactly one place
+ * (`PlaybackService.restore`), ten other routes never asked it, and `PlaybackService.onStartCommand` cleared it for
+ * every start that was not the restore or the close - so any passing start wiped "he stopped this" and the next
+ * restore, queue advance or recovery played on its own (owner's report 2026-12-26, the third time).
+ *
+ * The rule is deliberately small: a stop is a decision, and after it only a person may start the sound again. Every
+ * automatic route - a restore, a queue advance, a stall recovery, a service start nobody asked for - is refused
+ * until an explicit play action arrives.
+ */
+object PlayGate {
+    private const val PREF = "playback_stopped_on_purpose"
+
+    /** Every way the player can be asked to start. The route decides whether a stop may be lifted. */
+    enum class Route(val explicitUserAction: Boolean) {
+        /** a tap on a song, a video, a queue the person started, the play button, the notification or headset play */
+        USER_PLAY(true),
+        /** putting the saved queue back behind the person's back */
+        RESTORE(false),
+        /** the queue moving on by itself (end of track, prefetch hand-off) */
+        QUEUE_ADVANCE(false),
+        /** the stall watchdog or the failure ladder re-starting the same item */
+        RECOVERY(false),
+        /** a service start that carries no play intent of its own */
+        SERVICE_START(false),
+        ;
+
+        companion object {
+            fun ofAction(action: String?): Route = when (action) {
+                null, "", "dfast.restore" -> RESTORE
+                "dfast.toggle", "dfast.next", "dfast.prev" -> USER_PLAY
+                "dfast.quit" -> SERVICE_START
+                else -> SERVICE_START
+            }
+        }
+    }
+
+    /** The decision, with no Android in it so it can be tested directly: only an explicit user action lifts a stop. */
+    fun mayStart(stopped: Boolean, route: Route): Boolean = !stopped || route.explicitUserAction
+
+    /** True when this route must not make sound right now. */
+    fun blocked(context: Context, route: Route): Boolean {
+        val stopped = stoppedOnPurpose(context)
+        val allowed = mayStart(stopped, route)
+        if (!allowed) android.util.Log.d("DFastPlay", "play gate: refused ${route.name} (stopped on purpose)")
+        return !allowed
+    }
+
+    /** A person asked for sound: the stop is over, and every route may work again. */
+    fun userPlayed(context: Context) = set(context, false)
+
+    /** The person stopped the sound themselves (pause, or the close): only an explicit play may undo this. */
+    fun userStopped(context: Context) = set(context, true)
+
+    fun stoppedOnPurpose(context: Context): Boolean =
+        runCatching { PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF, false) }.getOrDefault(false)
+
+    private fun set(context: Context, stopped: Boolean) {
+        runCatching { PreferenceManager.getDefaultSharedPreferences(context).edit().putBoolean(PREF, stopped).apply() }
+    }
+}

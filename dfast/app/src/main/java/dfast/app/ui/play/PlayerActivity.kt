@@ -398,7 +398,7 @@ class PlayerActivity : AppCompatActivity() {
         // the stream was told to play and is not playing, and the listener did not pause it: put it back to play first.
         // A start that quietly ends up paused looks exactly like a dead link on screen, so this is checked before bytes.
         if (!p.playWhenReady) {
-            if (!userPaused) {
+            if (!userPaused && !dfast.app.util.PlayGate.blocked(this, dfast.app.util.PlayGate.Route.RECOVERY)) {
                 android.util.Log.d("DFastStartup", "watchdog: found it paused at ${p.currentPosition}ms, resuming")
                 p.playWhenReady = true
                 handler.postDelayed(watchdog, 4_000)
@@ -415,7 +415,9 @@ class PlayerActivity : AppCompatActivity() {
                 idleReprepared = true
                 stalledAt = p.currentPosition // where it died, so the song continues instead of starting over
                 android.util.Log.d("DFastStartup", "watchdog: idle with the song loaded, preparing it again at ${stalledAt}ms")
-                runCatching { p.seekTo(p.currentMediaItemIndex, stalledAt); p.prepare(); p.play() }
+                if (!dfast.app.util.PlayGate.blocked(this, dfast.app.util.PlayGate.Route.RECOVERY)) {
+                    runCatching { p.seekTo(p.currentMediaItemIndex, stalledAt); p.prepare(); p.play() }
+                }
                 handler.postDelayed(watchdog, 4_000)
                 return@Runnable
             }

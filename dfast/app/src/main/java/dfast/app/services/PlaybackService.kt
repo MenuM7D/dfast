@@ -82,6 +82,12 @@ class PlaybackService : MediaSessionService() {
                 val cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(CMD_SHUFFLE).add(CMD_REPEAT).build()
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(s).setAvailableSessionCommands(cmds).build()
             }
+            override fun onPlayerCommandRequest(s: MediaSession, c: MediaSession.ControllerInfo, playerCommand: Int): Int {
+                // play pressed on the notification, the lock screen or a headset is the person's own hand, not the app
+                // starting on its own: it lifts a stop, exactly like a tap inside the app
+                if (playerCommand == androidx.media3.common.Player.COMMAND_PLAY_PAUSE) dfast.app.util.PlayGate.userPlayed(this@PlaybackService)
+                return androidx.media3.session.SessionResult.RESULT_SUCCESS
+            }
             override fun onCustomCommand(s: MediaSession, c: MediaSession.ControllerInfo, cmd: androidx.media3.session.SessionCommand, args: android.os.Bundle): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> {
                 when (cmd.customAction) {
                     "dfast_shuffle" -> dfast.app.util.PlayState.setShuffle(!dfast.app.util.PlayState.shuffleOn())
@@ -254,30 +260,24 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // any start that is not the recovery path or the close is somebody asking for sound: that clears the record
-        // a stop left behind, so a deliberate play after a stop restores normal behaviour instead of refusing to
-        val asked = intent?.action
-        if (asked != "dfast.restore" && asked != "dfast.quit") markStopped(this, false)
+        // ONE decision for every start: a person asking for sound lifts a stop, and nothing else does. This used to
+        // clear the record for any start that was not the restore or the close, so a bubble refresh or a queue push
+        // wiped "he stopped this" and the next automatic route played on its own (owner's report 2026-12-26).
+        if (intent?.action == "dfast.quit") return quitNow()
+        val route = routeOf(intent)
+        if (route == dfast.app.util.PlayGate.Route.USER_PLAY) dfast.app.util.PlayGate.userPlayed(this)
+        if (dfast.app.util.PlayGate.blocked(this, route)) return START_NOT_STICKY
         when (intent?.action) {
             // Hardening (not a proven root cause): the close (x) arrives as an action instead of a stopService from
             // outside, so the service is the one that stops itself - after it has put the foreground notification
             // up. A stopService that landed inside the 5-second window of a startForegroundService killed the app
             // with "did not then call Service.startForeground()".
-            "dfast.quit" -> {
-                player?.clearMediaItems()
-                dfast.app.util.QueueStore.clear(this)
-                player?.stop()
-                placeholderForeground()
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-                return START_NOT_STICKY
-            }
             "dfast.prev" -> { if (dfast.app.util.PlayNavHook.prev(player)) return START_NOT_STICKY; player?.let { dfast.app.util.PlayQueue.previous(it) }; postCard(); return START_NOT_STICKY }
             "dfast.next" -> { if (dfast.app.util.PlayNavHook.next(player)) return START_NOT_STICKY; player?.seekToNextMediaItem(); postCard(); return START_NOT_STICKY }
             "dfast.toggle" -> {
                 player?.let { dfast.app.util.PlayQueue.togglePlay(it) }
                 // a pause is the person stopping the sound, so it must not be undone by a later restore
-                markStopped(this, player?.isPlaying != true)
+                if (player?.isPlaying != true) dfast.app.util.PlayGate.userStopped(this) else dfast.app.util.PlayGate.userPlayed(this)
                 postCard(); return START_NOT_STICKY
             }
             "dfast.restore" -> {
@@ -390,6 +390,30 @@ class PlaybackService : MediaSessionService() {
         return super.onStartCommand(intent, flags, startId)
     }
 
+    /** Which kind of start this is: the gate needs to know whether a person asked right now. */
+    private fun routeOf(intent: Intent?): dfast.app.util.PlayGate.Route {
+        val a = intent?.action
+        return when {
+            a == "dfast.restore" -> dfast.app.util.PlayGate.Route.RESTORE
+            a == "dfast.toggle" || a == "dfast.next" || a == "dfast.prev" -> dfast.app.util.PlayGate.Route.USER_PLAY
+            intent?.getStringArrayListExtra("s_urls") != null || intent?.getStringArrayListExtra("q_uris") != null ||
+                intent?.getStringExtra("uri") != null -> dfast.app.util.PlayGate.Route.USER_PLAY
+            else -> dfast.app.util.PlayGate.Route.SERVICE_START
+        }
+    }
+
+    /** The close (x): always honoured, never gated - it is the person telling the app to stop for good. */
+    private fun quitNow(): Int {
+        dfast.app.util.PlayGate.userStopped(this)
+        player?.clearMediaItems()
+        dfast.app.util.QueueStore.clear(this)
+        player?.stop()
+        placeholderForeground()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        return START_NOT_STICKY
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -451,11 +475,9 @@ class PlaybackService : MediaSessionService() {
         /** true when the person stopped the sound themselves: nothing may bring it back on its own after that */
         private const val PREF_STOPPED = "playback_stopped_on_purpose"
         fun markStopped(context: Context, stopped: Boolean) {
-            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                .edit().putBoolean(PREF_STOPPED, stopped).apply()
+            if (stopped) dfast.app.util.PlayGate.userStopped(context) else dfast.app.util.PlayGate.userPlayed(context)
         }
-        fun stoppedOnPurpose(context: Context): Boolean =
-            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_STOPPED, false)
+        fun stoppedOnPurpose(context: Context): Boolean = dfast.app.util.PlayGate.stoppedOnPurpose(context)
 
         fun restore(context: Context) {
             // a stop is a decision, not a gap to fill: after the person stops the sound, the saved queue is never
