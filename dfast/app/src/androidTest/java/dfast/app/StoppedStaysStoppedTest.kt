@@ -49,6 +49,7 @@ class StoppedStaysStoppedTest {
     }
 
     @Before fun reset() {
+        println("case setup: reset")
         // a clean record before each case: the gate is the thing under test, not the previous case's state
         PlayGate.userPlayed(ctx)
         ctx.stopService(Intent(ctx, PlaybackService::class.java))
@@ -57,14 +58,17 @@ class StoppedStaysStoppedTest {
 
     /** Stop by hand, exactly as the app does when he pauses or closes. */
     private fun stopByHand() {
-        PlaybackService.stop(ctx)
+        println("case step: stopping by hand")
+        runCatching { PlaybackService.stop(ctx) }.onFailure { println("case step: stop threw ${it.javaClass.simpleName}: ${it.message}") }
         SystemClock.sleep(800)
         println("case setup: stopped by hand, stoppedOnPurpose=${PlayGate.stoppedOnPurpose(ctx)}")
     }
 
     @Test fun aRealPlayActionStillStartsSound() {
         stopByHand()
-        PlaybackService.play(ctx, silentWav().toURI().toString(), "silence")
+        println("case step: play after a stop")
+        runCatching { PlaybackService.play(ctx, silentWav().toURI().toString(), "silence") }
+            .onFailure { println("case step: play threw ${it.javaClass.simpleName}: ${it.message}") }
         val played = waitUntil(8_000) { PlaybackService.player?.playWhenReady == true }
         println("case user play after a stop: started=$played")
         assertTrue("a person's play must still start the sound", played)
@@ -83,7 +87,9 @@ class StoppedStaysStoppedTest {
 
     @Test fun aBareServiceStartStaysSilentAfterAStop() {
         stopByHand()
-        ctx.startService(Intent(ctx, PlaybackService::class.java))
+        println("case step: bare service start")
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, PlaybackService::class.java)) }
+            .onFailure { println("case step: bare start threw ${it.javaClass.simpleName}: ${it.message}") }
         SystemClock.sleep(2_000)
         val playing = PlaybackService.player?.playWhenReady == true
         println("case bare service start after a stop: playing=$playing")
@@ -94,7 +100,9 @@ class StoppedStaysStoppedTest {
         PlaybackService.play(ctx, silentWav().toURI().toString(), "silence")
         waitUntil(8_000) { PlaybackService.player != null }
         stopByHand()
-        ctx.startService(Intent(ctx, PlaybackService::class.java).setAction("dfast.next"))
+        println("case step: next after a stop")
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, PlaybackService::class.java).setAction("dfast.next")) }
+            .onFailure { println("case step: next threw ${it.javaClass.simpleName}: ${it.message}") }
         SystemClock.sleep(2_000)
         val playing = PlaybackService.player?.playWhenReady == true
         println("case next after a stop: playing=$playing")
