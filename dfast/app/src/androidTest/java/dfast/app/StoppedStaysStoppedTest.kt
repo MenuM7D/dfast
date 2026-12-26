@@ -64,6 +64,37 @@ class StoppedStaysStoppedTest {
         println("case setup: stopped by hand, stoppedOnPurpose=${PlayGate.stoppedOnPurpose(ctx)}")
     }
 
+    /** The study's first hole, driven: the silent reopen carries the same extras a tap does, and must stay silent. */
+    @Test fun aSilentReopenAfterAStopStaysSilent() {
+        stopByHand()
+        println("case step: silent reopen (user = false)")
+        PlaybackService.playStream(ctx, listOf(silentWav().toURI().toString()), "silence", "", "", user = false)
+        SystemClock.sleep(2_500)
+        val playing = PlaybackService.player?.playWhenReady == true
+        println("case silent reopen after a stop: playing=$playing")
+        assertFalse("an automatic reopen must not restart a stopped track", playing)
+    }
+
+    /** The study's second hole, driven: a pause from a controller (lock screen, notification, headset) is a stop. */
+    @Test fun aControllerPauseLeavesTheGateSet() {
+        println("case step: controller connect")
+        val token = androidx.media3.session.SessionToken(ctx, android.content.ComponentName(ctx, PlaybackService::class.java))
+        val ctrl = androidx.media3.session.MediaController.Builder(ctx, token).buildAsync().get(15, java.util.concurrent.TimeUnit.SECONDS)
+        try {
+            PlayGate.userPlayed(ctx)
+            PlaybackService.play(ctx, silentWav().toURI().toString(), "silence")
+            waitUntil(8_000) { ctrl.isPlaying }
+            println("case step: controller pause (playing=${ctrl.isPlaying}, stoppedOnPurpose=${PlayGate.stoppedOnPurpose(ctx)})")
+            ctrl.pause()
+            SystemClock.sleep(1_500)
+            val stopped = PlayGate.stoppedOnPurpose(ctx)
+            println("case controller pause: gate set=$stopped")
+            assertTrue("a controller pause is the person stopping, so the gate must be set", stopped)
+        } finally {
+            runCatching { ctrl.release() }
+        }
+    }
+
     @Test fun aRealPlayActionStillStartsSound() {
         stopByHand()
         println("case step: play after a stop")
