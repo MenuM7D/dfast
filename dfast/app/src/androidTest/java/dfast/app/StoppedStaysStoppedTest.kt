@@ -1,0 +1,103 @@
+package dfast.app
+
+import android.content.Intent
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dfast.app.services.PlaybackService
+import dfast.app.util.PlayGate
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * The bug itself, driven: after a person stops the sound, every automatic route must stay silent, and a real play
+ * action must still work.
+ *
+ * No network: the item is a silent WAV written to the app's own cache, so a route that starts playback really does
+ * start it and a route that is refused really is refused. Each case prints its own line, because a suite that reports
+ * nothing and a suite that passes look identical in CI - that trap has cost this bug twice.
+ */
+@RunWith(AndroidJUnit4::class)
+class StoppedStaysStoppedTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val ctx get() = inst.targetContext
+
+    private fun silentWav(): File {
+        val f = File(ctx.cacheDir, "silence.wav")
+        if (f.exists() && f.length() > 44) return f
+        val seconds = 5; val rate = 8000; val samples = seconds * rate
+        val data = ByteArray(samples * 2)
+        val out = java.io.ByteArrayOutputStream()
+        fun le32(v: Int) = byteArrayOf((v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte(), ((v shr 16) and 0xFF).toByte(), ((v shr 24) and 0xFF).toByte())
+        fun le16(v: Int) = byteArrayOf((v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte())
+        out.write("RIFF".toByteArray()); out.write(le32(36 + data.size)); out.write("WAVE".toByteArray())
+        out.write("fmt ".toByteArray()); out.write(le32(16)); out.write(le16(1)); out.write(le16(1))
+        out.write(le32(rate)); out.write(le32(rate * 2)); out.write(le16(2)); out.write(le16(16))
+        out.write("data".toByteArray()); out.write(le32(data.size)); out.write(data)
+        f.writeBytes(out.toByteArray())
+        return f
+    }
+
+    private fun waitUntil(ms: Long, cond: () -> Boolean): Boolean {
+        val end = SystemClock.elapsedRealtime() + ms
+        while (SystemClock.elapsedRealtime() < end) { if (cond()) return true; SystemClock.sleep(200) }
+        return cond()
+    }
+
+    @Before fun reset() {
+        // a clean record before each case: the gate is the thing under test, not the previous case's state
+        PlayGate.userPlayed(ctx)
+        ctx.stopService(Intent(ctx, PlaybackService::class.java))
+        SystemClock.sleep(500)
+    }
+
+    /** Stop by hand, exactly as the app does when he pauses or closes. */
+    private fun stopByHand() {
+        PlaybackService.stop(ctx)
+        SystemClock.sleep(800)
+        println("case setup: stopped by hand, stoppedOnPurpose=${PlayGate.stoppedOnPurpose(ctx)}")
+    }
+
+    @Test fun aRealPlayActionStillStartsSound() {
+        stopByHand()
+        PlaybackService.play(ctx, silentWav().toURI().toString(), "silence")
+        val played = waitUntil(8_000) { PlaybackService.player?.playWhenReady == true }
+        println("case user play after a stop: started=$played")
+        assertTrue("a person's play must still start the sound", played)
+    }
+
+    @Test fun restoreStaysSilentAfterAStop() {
+        PlaybackService.play(ctx, silentWav().toURI().toString(), "silence")
+        waitUntil(8_000) { PlaybackService.player != null }
+        stopByHand()
+        PlaybackService.restore(ctx)
+        SystemClock.sleep(2_000)
+        val playing = PlaybackService.player?.playWhenReady == true
+        println("case restore after a stop: playing=$playing")
+        assertFalse("the saved queue must not come back after a stop", playing)
+    }
+
+    @Test fun aBareServiceStartStaysSilentAfterAStop() {
+        stopByHand()
+        ctx.startService(Intent(ctx, PlaybackService::class.java))
+        SystemClock.sleep(2_000)
+        val playing = PlaybackService.player?.playWhenReady == true
+        println("case bare service start after a stop: playing=$playing")
+        assertFalse("a service start nobody asked for must not make sound", playing)
+    }
+
+    @Test fun nextStaysSilentWhenNothingIsPlayingAfterAStop() {
+        PlaybackService.play(ctx, silentWav().toURI().toString(), "silence")
+        waitUntil(8_000) { PlaybackService.player != null }
+        stopByHand()
+        ctx.startService(Intent(ctx, PlaybackService::class.java).setAction("dfast.next"))
+        SystemClock.sleep(2_000)
+        val playing = PlaybackService.player?.playWhenReady == true
+        println("case next after a stop: playing=$playing")
+        assertFalse("advancing a stopped queue must not start it", playing)
+    }
+}
