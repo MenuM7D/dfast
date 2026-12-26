@@ -398,11 +398,11 @@ class PlayerActivity : AppCompatActivity() {
         // the stream was told to play and is not playing, and the listener did not pause it: put it back to play first.
         // A start that quietly ends up paused looks exactly like a dead link on screen, so this is checked before bytes.
         if (!p.playWhenReady) {
-            if (!userPaused && !dfast.app.util.PlayGate.blocked(this, dfast.app.util.PlayGate.Route.RECOVERY)) {
-                android.util.Log.d("DFastStartup", "watchdog: found it paused at ${p.currentPosition}ms, resuming")
-                p.playWhenReady = true
-                handler.postDelayed(watchdog, 4_000)
-            }
+            // the paused-to-play correction that used to live here is deleted: it turned a pause from the notification,
+            // the lock screen, the headset or the mini player back into play whenever this screen was alive, which is
+            // the clearest direct cause the stop study found. A pause is a decision; recovery only continues a request
+            // that is still active, and a paused player is not one.
+            android.util.Log.d("DFastStartup", "watchdog: paused at ${p.currentPosition}ms, leaving it paused")
             return@Runnable
         }
         // still resolving (no stream handed to the player yet): not a stall, just give the lookup time.

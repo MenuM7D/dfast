@@ -39,6 +39,17 @@ object PlayGate {
      *  carries exactly the same stream extras a tap does, which is how a silent reopen was being read as his play. */
     const val EXTRA_USER = "gate_user"
 
+    /**
+     * Which playback attempt this is. A stop (pause or close) bumps it, so work that was queued before the stop - a
+     * resolver finishing, an auto-next, an error listener choosing the next track, an intent already posted - can tell
+     * that it is stale and must not start anything. A boolean latch cannot do this: the work was already in flight.
+     */
+    private val generation = java.util.concurrent.atomic.AtomicInteger(0)
+    fun gen(): Int = generation.get()
+    fun bumpGeneration(): Int = generation.incrementAndGet()
+    /** true while the caller's work still belongs to the current playback attempt */
+    fun current(gen: Int): Boolean = gen == generation.get()
+
     /** Which route a start command is, decided by who asked - the action name or the extra a user action sets - never by
      *  what the intent carries. */
     fun routeOf(action: String?, userExtra: Boolean): Route = when {
@@ -64,7 +75,10 @@ object PlayGate {
     fun userPlayed(context: Context) = set(context, false)
 
     /** The person stopped the sound themselves (pause, or the close): only an explicit play may undo this. */
-    fun userStopped(context: Context) = set(context, true)
+    fun userStopped(context: Context) {
+        set(context, true)
+        bumpGeneration()
+    }
 
     fun stoppedOnPurpose(context: Context): Boolean =
         runCatching { PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF, false) }.getOrDefault(false)

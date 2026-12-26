@@ -85,12 +85,9 @@ class PlaybackService : MediaSessionService() {
             override fun onPlayerCommandRequest(s: MediaSession, c: MediaSession.ControllerInfo, playerCommand: Int): Int {
                 // play pressed on the notification, the lock screen or a headset is the person's own hand, not the app
                 // starting on its own: it lifts a stop, exactly like a tap inside the app
-                // a pause from the lock screen, the notification or a headset is the person stopping: it SETS the gate.
-                // Only an actual play lifts it.
-                if (playerCommand == androidx.media3.common.Player.COMMAND_PLAY_PAUSE) {
-                    if (player?.isPlaying == true) dfast.app.util.PlayGate.userStopped(this@PlaybackService)
-                    else dfast.app.util.PlayGate.userPlayed(this@PlaybackService)
-                }
+                // the direction is read from the command's own effect in the player listener below, never from
+                // isPlaying here: while the track is buffering isPlaying is false, so a Pause pressed during loading
+                // would have been read as a play
                 return androidx.media3.session.SessionResult.RESULT_SUCCESS
             }
             override fun onCustomCommand(s: MediaSession, c: MediaSession.ControllerInfo, cmd: androidx.media3.session.SessionCommand, args: android.os.Bundle): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> {
@@ -121,6 +118,14 @@ class PlaybackService : MediaSessionService() {
             override fun onPlaybackStateChanged(playbackState: Int) { postCard() }
         })
         p.addListener(object : Player.Listener {
+            // the person's own play/pause, from the notification, the lock screen or a headset: Media3 says the change
+            // came from a user request, and the direction is the new state - play lifts the stop, pause sets it
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    if (playWhenReady) dfast.app.util.PlayGate.userPlayed(this@PlaybackService)
+                    else dfast.app.util.PlayGate.userStopped(this@PlaybackService)
+                }
+            }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { refreshButtons() }
             override fun onRepeatModeChanged(repeatMode: Int) { refreshButtons() }
         })
