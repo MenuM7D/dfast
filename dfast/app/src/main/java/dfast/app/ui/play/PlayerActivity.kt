@@ -252,6 +252,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun fmtDurSec(sec: Long): String = if (sec >= 3600) "%d:%02d:%02d".format(sec / 3600, sec % 3600 / 60, sec % 60) else "%d:%02d".format(sec / 60, sec % 60)
 
     private fun openAuto(n: MediaRef) {
+        if (!stillCurrent()) return
         if (!isFinishing && dfast.app.util.PlayChain.next(PlaybackService.player)) return
         history.push(ref)
         startActivity(navIntent(n.copy(audio = dfast.app.util.AutoplayPick.audioFor(userAudio, false)), queueRefs))
@@ -582,6 +583,7 @@ class PlayerActivity : AppCompatActivity() {
             if (isDestroyed) return@launch
             if (urls.isEmpty()) { noPicture(); return@launch }
             if (mine) { expectedLocalUri = null; skipLocal = true; forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos }
+            if (!stillCurrent()) return@launch
             PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos, user = !reopeningNow)
         }
     }
@@ -851,6 +853,7 @@ class PlayerActivity : AppCompatActivity() {
             // debug only: which stream link this open was given, so two opens of one song can be compared in runs.csv
             if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
             if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "open stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
+            if (!stillCurrent()) return
             PlaybackService.playStream(this@PlayerActivity, urls, ref.title, ref.author, ref.thumb, openedUrl, viewer = true, startMs = now, user = !reopeningNow)
             PlaybackService.player?.let { watchHealth(it) }
             updateSpinner()
@@ -911,6 +914,7 @@ class PlayerActivity : AppCompatActivity() {
         autoRetries[openedUrl] = tries + 1
         android.util.Log.d("DFastStartup", "$reason: reopening this song from stage 0 (attempt ${tries + 1})")
         StartupTrace.mark("reopen", "$reason ${tries + 1}")
+        if (!stillCurrent()) { autoRecoveringFor = ""; return false }
         StreamResolver.forgetStreams(openedUrl)
         stage = 0; forceYtdlp = false; progressiveMode = false // qChosen is his choice, so it survives the reopen
         retryingNow = true; loadFailed = false
@@ -918,6 +922,21 @@ class PlayerActivity : AppCompatActivity() {
         handler.removeCallbacks(watchdog); handler.removeCallbacks(retryDeadline)
         lifecycleScope.launch { startPlayback() }
         return true
+    }
+
+    /**
+     * The playback attempt this screen's work belongs to. A stop (pause or close) bumps [dfast.app.util.PlayGate]'s
+     * generation, so a resolver that finishes after it, an auto-next, a reopen or a posted retry can tell it is stale
+     * and drop itself instead of starting sound. A boolean latch cannot do this: the work was queued before the stop.
+     */
+    private var attemptGen: Int = dfast.app.util.PlayGate.gen()
+
+    /** True when this screen's work still belongs to the current attempt; says so in the log when it does not. */
+    private fun stillCurrent(): Boolean {
+        val now = dfast.app.util.PlayGate.gen()
+        if (attemptGen == now) return true
+        android.util.Log.d("DFastStartup", "gate: dropping late work from attempt $attemptGen (now $now)")
+        return false
     }
 
     private fun updateSpinner() {

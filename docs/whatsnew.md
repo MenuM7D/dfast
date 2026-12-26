@@ -1,13 +1,13 @@
-<!-- whatsnew-for: 1.0.5.56-beta -->
+<!-- whatsnew-for: 1.0.5.57-beta -->
 <!-- whatsnew:ar -->
-- المدة والوقت في المشغل بقوا بتوع الفيديو اللي على الشاشة: قبل ما الفيديو الجديد يجهز بيظهر 0:00 / --:-- بدل أرقام الفيديو اللي قبله.
-- رسالة إعادة المحاولة بقت تقول السبب: البث وقف، أو السيرفر رفض الرابط، أو مفيش رد في الوقت.
-- يوتيوب بقى يُسأل بكلاینت visionOS من كودنا إحنا، وهو الكلاينت اللي لسه بيرجّع روابط تشتغل. لو مرجّعش حاجة، كل الطرق القديمة شغالة زي ما هي.
-- اللي لسه مش متأكد منه: إن يوتيوب يرد على الكلاينت ده بروابط تشتغل من شبكتك. اتجرّب على موبايلك، مش من هنا.
+- الأغنية اللي بتوقفها مش هترجع تشتغل لوحدها تاني. القاعدة بقت واحدة في كل التطبيق: بعد ما توقف أو تقفل أغنية بإيدك، مفيش حاجة تشغّل الصوت غير إنت - من التطبيق أو من الإشعار أو شاشة القفل أو السماعات. أي تشغيل بيبدأ لوحده مرفوض: فتح التطبيق، رجوع الخدمة، التنقل بين الشاشات، انتقال القائمة، التشغيل التلقائي، أو أي محاولة اتبعتت قبل ما توقف.
+- الوقت والمدة في المشغل بقوا بتوع الفيديو اللي على الشاشة، ورسالة إعادة المحاولة بقت تقول السبب.
+- الوقت تحت الفيديو بقى أوضح في الوضعين. لو الشريط الغامق تحته باين تقيل، قوللي.
+- اللي لسه مش متأكد منه: المحاكي ما طلّعش نتائج اختبارات الأندرويد على النسخة دي، فالموبايل بتاعك هو الإثبات. لو حاجة رجعت تشتغل لوحدها تاني، قوللي وأنا أفتح الموضوع فورًا.
 <!-- /whatsnew -->
 <!-- whatsnew:en -->
-- The player's duration and elapsed time now belong to the video on screen: while the new one is being prepared it shows 0:00 / --:-- instead of the previous video's numbers.
-- The retry label now names the reason: the stream stopped sending data, the server refused the link, or no answer in time.
-- YouTube is now asked through the visionOS client from our own code, which is the client that still returns working links. If it answers with nothing, every old path stays exactly as it was.
-- Not yet verified: that YouTube answers that client with working links on your network. That is checked on your phone, not from here.
+- A track you stop will not start again on its own. The rule is now one rule for the whole app: after you stop or close a track by hand, nothing starts the sound except you - from the app, the notification, the lock screen or your headphones. Anything automatic is refused: opening the app, the service coming back, moving between screens, a queue advancing, autoplay, or a start that was already on its way when you stopped.
+- The player's time and duration belong to the video on screen, and the retry label now names the reason.
+- The clock under the video reads clearer in both themes. If the darker strip under it looks heavy, tell me.
+- Not yet verified: the emulator produced no Android test results on this build, so your phone is the proof. If anything starts on its own again, tell me and it gets reopened immediately.
 <!-- /whatsnew -->
