@@ -32,14 +32,21 @@ object PlayGate {
         SERVICE_START(false),
         ;
 
-        companion object {
-            fun ofAction(action: String?): Route = when (action) {
-                null, "", "dfast.restore" -> RESTORE
-                "dfast.toggle", "dfast.next", "dfast.prev" -> USER_PLAY
-                "dfast.quit" -> SERVICE_START
-                else -> SERVICE_START
-            }
-        }
+        companion object
+    }
+
+    /** The extra only a real user action sets. The intent's payload says nothing about who asked: an automatic reopen
+     *  carries exactly the same stream extras a tap does, which is how a silent reopen was being read as his play. */
+    const val EXTRA_USER = "gate_user"
+
+    /** Which route a start command is, decided by who asked - the action name or the extra a user action sets - never by
+     *  what the intent carries. */
+    fun routeOf(action: String?, userExtra: Boolean): Route = when {
+        action == "dfast.restore" -> Route.RESTORE
+        action == "dfast.toggle" || action == "dfast.next" || action == "dfast.prev" -> Route.USER_PLAY
+        action == "dfast.quit" -> Route.SERVICE_START
+        userExtra -> Route.USER_PLAY
+        else -> Route.SERVICE_START
     }
 
     /** The decision, with no Android in it so it can be tested directly: only an explicit user action lifts a stop. */

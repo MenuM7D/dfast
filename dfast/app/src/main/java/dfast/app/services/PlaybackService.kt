@@ -85,7 +85,12 @@ class PlaybackService : MediaSessionService() {
             override fun onPlayerCommandRequest(s: MediaSession, c: MediaSession.ControllerInfo, playerCommand: Int): Int {
                 // play pressed on the notification, the lock screen or a headset is the person's own hand, not the app
                 // starting on its own: it lifts a stop, exactly like a tap inside the app
-                if (playerCommand == androidx.media3.common.Player.COMMAND_PLAY_PAUSE) dfast.app.util.PlayGate.userPlayed(this@PlaybackService)
+                // a pause from the lock screen, the notification or a headset is the person stopping: it SETS the gate.
+                // Only an actual play lifts it.
+                if (playerCommand == androidx.media3.common.Player.COMMAND_PLAY_PAUSE) {
+                    if (player?.isPlaying == true) dfast.app.util.PlayGate.userStopped(this@PlaybackService)
+                    else dfast.app.util.PlayGate.userPlayed(this@PlaybackService)
+                }
                 return androidx.media3.session.SessionResult.RESULT_SUCCESS
             }
             override fun onCustomCommand(s: MediaSession, c: MediaSession.ControllerInfo, cmd: androidx.media3.session.SessionCommand, args: android.os.Bundle): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> {
@@ -392,14 +397,8 @@ class PlaybackService : MediaSessionService() {
 
     /** Which kind of start this is: the gate needs to know whether a person asked right now. */
     private fun routeOf(intent: Intent?): dfast.app.util.PlayGate.Route {
-        val a = intent?.action
-        return when {
-            a == "dfast.restore" -> dfast.app.util.PlayGate.Route.RESTORE
-            a == "dfast.toggle" || a == "dfast.next" || a == "dfast.prev" -> dfast.app.util.PlayGate.Route.USER_PLAY
-            intent?.getStringArrayListExtra("s_urls") != null || intent?.getStringArrayListExtra("q_uris") != null ||
-                intent?.getStringExtra("uri") != null -> dfast.app.util.PlayGate.Route.USER_PLAY
-            else -> dfast.app.util.PlayGate.Route.SERVICE_START
-        }
+        // who asked, not what the intent carries: an automatic reopen carries the same stream extras a tap does
+        return dfast.app.util.PlayGate.routeOf(intent?.action, intent?.getBooleanExtra(dfast.app.util.PlayGate.EXTRA_USER, false) == true)
     }
 
     /** The close (x): always honoured, never gated - it is the person telling the app to stop for good. */
@@ -443,31 +442,31 @@ class PlaybackService : MediaSessionService() {
         @Volatile var player: Player? = null
         val listeners = mutableListOf<() -> Unit>()
 
-        fun play(context: Context, uri: String, title: String, art: String? = null) {
-            val i = Intent(context, PlaybackService::class.java).putExtra("uri", uri).putExtra("title", title).putExtra("art", art)
+        fun play(context: Context, uri: String, title: String, art: String? = null, user: Boolean = true) {
+            val i = Intent(context, PlaybackService::class.java).putExtra("uri", uri).putExtra("title", title).putExtra("art", art).putExtra(dfast.app.util.PlayGate.EXTRA_USER, user)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 
         data class QueueItem(val uri: String, val title: String, val author: String, val art: String)
 
-        fun playQueue(context: Context, items: List<QueueItem>, start: Int = 0, shuffle: Boolean = false) {
+        fun playQueue(context: Context, items: List<QueueItem>, start: Int = 0, shuffle: Boolean = false, user: Boolean = true) {
             if (items.isEmpty()) return
             val i = Intent(context, PlaybackService::class.java)
                 .putStringArrayListExtra("q_uris", ArrayList(items.map { it.uri }))
                 .putStringArrayListExtra("q_titles", ArrayList(items.map { it.title }))
                 .putStringArrayListExtra("q_authors", ArrayList(items.map { it.author }))
                 .putStringArrayListExtra("q_arts", ArrayList(items.map { it.art }))
-                .putExtra("q_start", start).putExtra("q_shuffle", shuffle)
+                .putExtra("q_start", start).putExtra("q_shuffle", shuffle).putExtra(dfast.app.util.PlayGate.EXTRA_USER, user)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 
         /** The song the player screen itself opened last. Alone in the player it is replaced by the next one; next to a real queue it is kept. */
         @Volatile var lastViewer: String = ""
 
-        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false) {
+        fun playStream(context: Context, urls: List<String>, title: String, author: String, art: String, page: String = "", viewer: Boolean = false, startMs: Long = 0L, fresh: Boolean = false, keep: Boolean = false, user: Boolean = true) {
             if (urls.isEmpty()) return
             val i = Intent(context, PlaybackService::class.java)
-                .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh).putExtra("s_keep", keep)
+                .putStringArrayListExtra("s_urls", ArrayList(urls)).putExtra("viewer", viewer).putExtra("title", title).putExtra("author", author).putExtra("art", art).putExtra("page", page).putExtra("s_start", startMs).putExtra("s_fresh", fresh).putExtra("s_keep", keep).putExtra(dfast.app.util.PlayGate.EXTRA_USER, user)
             androidx.core.content.ContextCompat.startForegroundService(context, i)
         }
 

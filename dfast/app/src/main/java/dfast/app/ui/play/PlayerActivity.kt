@@ -582,7 +582,7 @@ class PlayerActivity : AppCompatActivity() {
             if (isDestroyed) return@launch
             if (urls.isEmpty()) { noPicture(); return@launch }
             if (mine) { expectedLocalUri = null; skipLocal = true; forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos }
-            PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos)
+            PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos, user = !reopeningNow)
         }
     }
 
@@ -613,7 +613,7 @@ class PlayerActivity : AppCompatActivity() {
                        else withContext(Dispatchers.IO) { StreamResolver.playable(this@PlayerActivity, key, false, false, skipNewPipe = true) }
             if (isDestroyed || urls.size < 2) return@launch // nothing better to offer: keep what plays today
             forceYtdlp = true; stage = maxOf(stage, 1); seekOnReady = pos
-            PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos)
+            PlaybackService.playStream(this@PlayerActivity, urls, md.title?.toString() ?: ref.title, md.artist?.toString() ?: ref.author, md.artworkUri?.toString() ?: ref.thumb, key, viewer = true, startMs = pos, user = !reopeningNow)
         }
     }
 
@@ -851,7 +851,7 @@ class PlayerActivity : AppCompatActivity() {
             // debug only: which stream link this open was given, so two opens of one song can be compared in runs.csv
             if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
             if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "open stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
-            PlaybackService.playStream(this@PlayerActivity, urls, ref.title, ref.author, ref.thumb, openedUrl, viewer = true, startMs = now)
+            PlaybackService.playStream(this@PlayerActivity, urls, ref.title, ref.author, ref.thumb, openedUrl, viewer = true, startMs = now, user = !reopeningNow)
             PlaybackService.player?.let { watchHealth(it) }
             updateSpinner()
         }
@@ -1765,7 +1765,7 @@ class PlayerActivity : AppCompatActivity() {
                 if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
                 if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "reopen stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
                 PlaybackService.playStream(this, urls, ref.title, ref.author, ref.thumb, ref.url, viewer = true,
-                    fresh = !intent.getBooleanExtra("chain", false) && !reopeningNow)
+                    fresh = !intent.getBooleanExtra("chain", false) && !reopeningNow, user = !reopeningNow)
                 var tries = 0
                 fun attach() {
                     val p = PlaybackService.player

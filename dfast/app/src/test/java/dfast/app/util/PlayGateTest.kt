@@ -25,10 +25,17 @@ class PlayGateTest {
     }
 
     @Test fun theServiceActionsMapToTheRightRoutes() {
-        assertTrue(PlayGate.Route.ofAction("dfast.restore").explicitUserAction.not())
-        assertTrue(PlayGate.Route.ofAction(null).explicitUserAction.not())
-        assertTrue(PlayGate.Route.ofAction("dfast.toggle").explicitUserAction)
-        assertTrue(PlayGate.Route.ofAction("dfast.next").explicitUserAction)
-        assertTrue(PlayGate.Route.ofAction("dfast.prev").explicitUserAction)
+        assertFalse(PlayGate.routeOf("dfast.restore", false).explicitUserAction)
+        assertFalse(PlayGate.routeOf(null, false).explicitUserAction)
+        assertTrue(PlayGate.routeOf("dfast.toggle", false).explicitUserAction)
+        assertTrue(PlayGate.routeOf("dfast.next", false).explicitUserAction)
+        assertTrue(PlayGate.routeOf("dfast.prev", false).explicitUserAction)
+    }
+
+    /** The study's first hole: an automatic reopen carries exactly the extras a tap does, so the payload proves nothing. */
+    @Test fun aStreamPayloadIsNotAUserAction() {
+        assertFalse("a start with no user extra is automatic, whatever it carries", PlayGate.routeOf(null, false).explicitUserAction)
+        assertTrue("only the extra a real action sets makes it a play", PlayGate.routeOf(null, true).explicitUserAction)
+        assertFalse("a silent reopen after a stop must stay silent", PlayGate.mayStart(stopped = true, route = PlayGate.routeOf(null, false)))
     }
 }
