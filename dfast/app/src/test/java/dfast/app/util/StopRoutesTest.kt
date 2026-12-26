@@ -30,8 +30,12 @@ class StopRoutesTest {
                 "nothing may lift a stop except an explicit play action"),
             Route("restore", service.contains("PlayGate.stoppedOnPurpose(context)"),
                 "the saved queue must not come back after a stop"),
-            Route("session play (notification, lock screen, headset)", service.contains("onPlayerCommandRequest") && service.contains("COMMAND_PLAY_PAUSE") && service.contains("PlayGate.userStopped(this@PlaybackService)"),
-                "play lifts the stop and pause sets it: a controller pause is the person stopping"),
+            // 1.0.5.57: the direction comes from the playWhenReady change Media3 marks as a user request, not from
+            // isPlaying at command time (false while buffering, which read a Pause as a play)
+            Route("session play/pause (notification, lock screen, headset)",
+                service.contains("onPlayWhenReadyChanged") && service.contains("PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST") &&
+                    service.contains("PlayGate.userStopped(this@PlaybackService)") && service.contains("PlayGate.userPlayed(this@PlaybackService)"),
+                "play lifts the stop and pause sets it, both taken from the command's own effect"),
             Route("route from who asked, not from the payload", service.contains("PlayGate.routeOf(") && !service.contains("getStringArrayListExtra(\"s_urls\") != null ||"),
                 "an automatic reopen carries the same extras a tap does"),
             Route("close (x)", service.contains("\"dfast.quit\") return quitNow()"),
