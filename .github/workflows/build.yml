@@ -594,3 +594,19 @@ jobs:
             echo "::error::no instrumentation test results were produced on API ${{ matrix.api }}"
             exit 1
           fi
+          # name every failing case in the annotations: a red job that does not say which case failed costs a run to find out
+          for f in $files; do
+            python3 - "$f" <<'PY' || true
+          import sys, xml.etree.ElementTree as ET
+          try:
+              root = ET.parse(sys.argv[1]).getroot()
+          except Exception:
+              sys.exit(0)
+          for case in root.iter("testcase"):
+              bad = case.find("failure") or case.find("error")
+              if bad is None:
+                  continue
+              text = (bad.get("message") or bad.text or "").strip().replace("\n", " ")
+              print("::error::FAILED %s.%s :: %s" % (case.get("classname"), case.get("name"), text[:240]))
+          PY
+          done
