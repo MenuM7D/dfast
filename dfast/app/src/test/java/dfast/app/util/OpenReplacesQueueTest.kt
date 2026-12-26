@@ -25,7 +25,10 @@ class OpenReplacesQueueTest {
         assertTrue(a.contains("ref.url, viewer = true,"))
         // a silent recovery is a reopen of the same song, not a new session: it replaces the item in place so the
         // queue and the index behind it survive. That is the one non-fresh path this guard now allows.
-        assertTrue(a.contains("fresh = !intent.getBooleanExtra(\"chain\", false) && !reopeningNow)"))
+        // 1.0.5.57: the same line now also says WHO asked. A silent recovery is automatic, so it carries
+        // user = false and the play gate refuses it after the person stopped the sound (was:
+        // "fresh = !intent.getBooleanExtra(\"chain\", false) && !reopeningNow)" - the extra argument is the change).
+        assertTrue(a.contains("fresh = !intent.getBooleanExtra(\"chain\", false) && !reopeningNow, user = !reopeningNow)"))
         // retries and quality switches (same song, a position to keep) and the chain's own Next never ask for a fresh session
         assertTrue(!Regex("\\bfresh = |s_fresh").containsMatchIn(src("util/PlayChain.kt")))
     }
