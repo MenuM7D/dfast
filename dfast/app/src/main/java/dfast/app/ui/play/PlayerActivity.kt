@@ -853,7 +853,7 @@ class PlayerActivity : AppCompatActivity() {
             // debug only: which stream link this open was given, so two opens of one song can be compared in runs.csv
             if (dfast.app.BuildConfig.DEBUG) dfast.app.util.PlayTrace.note("stream8", dfast.app.util.PlayTrace.streamId(urls[0]))
             if (dfast.app.BuildConfig.DEBUG) android.util.Log.d("DFastStartup", "open stream8=${dfast.app.util.PlayTrace.streamId(urls[0])}")
-            if (!stillCurrent()) return
+            if (!stillCurrent()) return@launch
             PlaybackService.playStream(this@PlayerActivity, urls, ref.title, ref.author, ref.thumb, openedUrl, viewer = true, startMs = now, user = !reopeningNow)
             PlaybackService.player?.let { watchHealth(it) }
             updateSpinner()
